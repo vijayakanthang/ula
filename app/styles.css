@@ -314,7 +314,7 @@ main {
   min-height: 54px;
 }
 .switcher span {
-  background: url(/hills.webp) 79% 50% / cover;
+  background: url(/hills-mobile.webp) 79% 50% / cover;
   width: 32px;
   height: 32px;
   border-radius: 8px;
@@ -668,7 +668,7 @@ main {
     padding: 22px 20px 115px;
     background:
       linear-gradient(#ffedc8 5%, #ffedc8 48%, transparent 78%),
-      url(/hills.webp) 84% bottom/auto 175px no-repeat,
+      url(/hills-mobile.webp) 84% bottom/auto 175px no-repeat,
       #ffedc8;
     border-radius: 20px;
   }

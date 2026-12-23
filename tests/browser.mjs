@@ -20,6 +20,8 @@ try {
   await page.getByPlaceholder("0.00").first().fill("240");
   await button("Save expense").click();
   await page.getByText("Lake picnic", { exact: false }).first().waitFor();
+  await page.goBack();
+  await page.locator(".hero").waitFor();
   await page.reload({ waitUntil: "networkidle" });
   await page.getByText("₹49,000", { exact: false }).first().waitFor();
   for (const name of [
