@@ -16,3 +16,7 @@
   for = "/sw.js"
   [headers.values]
     Cache-Control = "no-cache"
+
+# Package App Router pages, public assets and the dynamic /api endpoint.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
