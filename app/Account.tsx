@@ -5,7 +5,148 @@ import { ArrowRight, CircleUserRound, Eye, EyeOff, LogOut } from "lucide-react";
 import type { Shared } from "./contracts";
 import s from "./account.module.css";
 
-export default function Account({ session: { user, trips }, act }: Shared) {
+const settings = {
+  profile: [
+    "Change name",
+    "This changes your account name for future trips and signs out other sessions.",
+    "Name updated.",
+  ],
+  password: [
+    "Change password",
+    "Changing your password signs out other sessions and invalidates your recovery key.",
+    "Password changed. Generate a new recovery key.",
+  ],
+  recoveryKey: [
+    "Generate recovery key",
+    "A single-use key lets you reset your password. Generating one invalidates your previous key.",
+    "Save this key in a password manager now. It won’t be shown again.",
+  ],
+  revokeSessions: [
+    "Sign out other sessions",
+    "Only this session will stay signed in.",
+    "Other sessions signed out.",
+  ],
+  deleteAccount: [
+    "Delete account",
+    "Leave every trip and withdraw pending requests first. Deletion is permanent. Contributions to shared trips may remain.",
+    "",
+  ],
+};
+type Setting = keyof typeof settings;
+
+function download({ user, trips, listings }: Shared["session"]) {
+  if (!user) return;
+  const data = {
+    profile: { id: user.id, name: user.name },
+    pendingRequests: listings.filter((l) => l.pending).map((l) => l.id),
+    trips: trips
+      .filter((t) => t.self)
+      .map((t) => ({
+        id: t.id,
+        name: t.name,
+        place: t.place,
+        start: t.start,
+        end: t.end,
+        membership: t.members.find((m) => m.id === t.self),
+        personalExpenses: t.personal?.filter((e) => e.by === t.self),
+        messages: t.messages
+          .filter((m) => m.author === t.self)
+          .map(({ time, text, options }) => ({ time, text, options })),
+        photos: t.photos
+          .filter((p) => p.author === t.self)
+          .map(({ title, place, day, price, consent }) => ({
+            title,
+            place,
+            day,
+            price,
+            consent,
+          })),
+        comments: t.photos.flatMap(
+          (p) =>
+            p.comments
+              ?.filter((c: { author: string }) => c.author === t.self)
+              .map((c: { text: string }) => c.text) ?? [],
+        ),
+      })),
+  };
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(
+    new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+  );
+  link.download = "ula-personal-data.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+
+function VerifyEmail() {
+  const [sent, setSent] = useState(false),
+    [message, setMessage] = useState(""),
+    [busy, setBusy] = useState(false);
+  return (
+    <details>
+      <summary>Verify email</summary>
+      <form
+        className="stack"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          const data = Object.fromEntries(new FormData(event.currentTarget));
+          setBusy(true);
+          try {
+            const r = await fetch("/api/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(data),
+            });
+            if (!r.ok) setMessage((await r.json()).message);
+            else if (sent) location.reload();
+            else {
+              setMessage("Check your email. Your code expires in ten minutes.");
+              setSent(true);
+            }
+          } catch {
+            setMessage("Connection lost. Retry when online.");
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <label>
+          Account email
+          <input name="email" type="email" required readOnly={sent} />
+        </label>
+        {sent && (
+          <label>
+            Verification code
+            <input
+              required
+              name="code"
+              inputMode="numeric"
+              pattern="[0-9]{6}"
+              autoComplete="one-time-code"
+            />
+          </label>
+        )}
+        <small role="status">{message}</small>
+        <button disabled={busy}>{sent ? "Verify code" : "Send code"}</button>
+        {sent && (
+          <button type="button" onClick={() => setSent(false)}>
+            Start again
+          </button>
+        )}
+      </form>
+    </details>
+  );
+}
+export default function Account(props: Shared) {
+  return <AccountForm key={props.session.user?.id ?? "guest"} {...props} />;
+}
+
+function AccountForm({ session, act }: Shared) {
+  const { user, trips } = session;
+  const [setting, select] = useState<Setting>();
+  const [notice, setNotice] = useState("");
+  const [code, setCode] = useState("");
+  const [recover, setRecover] = useState(false);
   const [register, setRegister] = useState(false);
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -28,11 +169,26 @@ export default function Account({ session: { user, trips }, act }: Shared) {
     if (busy) return;
     setBusy(true);
     try {
-      if (user) return await act("logout");
+      const form = event.currentTarget;
       const data = new FormData(event.currentTarget);
+      if (user) {
+        if (!setting) return;
+        const response = await act(setting, {
+          current: data.get("current"),
+          password: data.get("password"),
+          name: data.get("name"),
+        });
+        form.reset();
+        select(undefined);
+        setNotice(settings[setting][2]);
+        if (setting === "recoveryKey") setCode(response.code);
+        return;
+      }
       const email = String(data.get("email")).trim();
       const password = String(data.get("password"));
-      if (register) {
+      if (recover) {
+        await act("recover", { email, password, code: data.get("code") });
+      } else if (register) {
         await act("register", {
           email,
           password,
@@ -51,7 +207,7 @@ export default function Account({ session: { user, trips }, act }: Shared) {
 
   return (
     <div className={s.account}>
-      <form className="card stack" onSubmit={submit} aria-busy={busy}>
+      <div className="card stack" aria-busy={busy}>
         {user ? (
           <>
             <div className="row">
@@ -63,23 +219,163 @@ export default function Account({ session: { user, trips }, act }: Shared) {
                 </span>
               </div>
             </div>
-            <button type="submit" disabled={busy}>
+            {user.verified ? (
+              <small className="positive">Email verified</small>
+            ) : user.emailEnabled ? (
+              <VerifyEmail />
+            ) : null}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                setCode("");
+                setNotice("");
+                try {
+                  await act("logout");
+                } catch {
+                  /* Parent shows errors */
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
               <LogOut size={17} aria-hidden />
-              {busy ? "Signing out…" : "Sign out"}
+              Sign out
             </button>
+            <div role="status" className={s.notice}>
+              {notice}
+              {code && (
+                <>
+                  <code>{code}</code>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCode("");
+                      setNotice("");
+                    }}
+                  >
+                    I’ve saved my key
+                  </button>
+                </>
+              )}
+            </div>
+            {!code &&
+              (setting ? (
+                <form key={setting} onSubmit={submit} className="stack">
+                  <h3>{settings[setting][0]}</h3>
+                  <small>{settings[setting][1]}</small>
+                  {setting === "profile" && (
+                    <label>
+                      Name
+                      <input
+                        name="name"
+                        defaultValue={user.name}
+                        maxLength={80}
+                        required
+                        pattern=".*\S.*"
+                        autoComplete="name"
+                      />
+                    </label>
+                  )}
+                  <label>
+                    Current password
+                    <input
+                      name="current"
+                      type="password"
+                      autoComplete="current-password"
+                      required
+                      maxLength={128}
+                    />
+                  </label>
+                  {setting === "password" && (
+                    <label>
+                      New password
+                      <input
+                        name="password"
+                        type="password"
+                        minLength={10}
+                        maxLength={128}
+                        required
+                        autoComplete="new-password"
+                      />
+                      <small>10–128 characters</small>
+                    </label>
+                  )}
+                  {setting === "deleteAccount" && (
+                    <label className={s.confirm}>
+                      <input type="checkbox" required />I understand this is
+                      permanent
+                    </label>
+                  )}
+                  <button
+                    disabled={busy}
+                    className={
+                      setting === "deleteAccount" ? s.delete : "primary"
+                    }
+                  >
+                    {busy ? "Please wait…" : settings[setting][0]}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => select(undefined)}
+                  >
+                    Cancel
+                  </button>
+                </form>
+              ) : (
+                <>
+                  <h3>Profile & security</h3>
+                  <div className={s.actions}>
+                    {(Object.keys(settings) as Setting[]).map((k) => (
+                      <button
+                        key={k}
+                        disabled={busy}
+                        className={k === "deleteAccount" ? s.danger : undefined}
+                        onClick={() => {
+                          select(k);
+                          setNotice("");
+                        }}
+                      >
+                        {settings[k][0]}
+                        <ArrowRight size={16} aria-hidden />
+                      </button>
+                    ))}
+                  </div>
+                  <h3>Private export</h3>
+                  <small>
+                    Download your profile, requests, memberships, personal
+                    expenses, messages, comments and photo details as JSON. Keep
+                    the file private.
+                  </small>
+                  <button onClick={() => download(session)} disabled={busy}>
+                    Download my data
+                  </button>
+                </>
+              ))}
           </>
         ) : (
-          <>
-            <h2>{register ? "Create your account" : "Welcome back"}</h2>
+          <form onSubmit={submit} className="stack">
+            <h2>
+              {recover
+                ? "Reset your password"
+                : register
+                  ? "Create your account"
+                  : "Welcome back"}
+            </h2>
             <div className="tabs">
               {["Sign in", "Create account"].map((text, i) => (
                 <button
                   key={text}
                   type="button"
-                  className={register === Boolean(i) ? "active" : ""}
-                  aria-pressed={register === Boolean(i)}
+                  className={
+                    !recover && register === Boolean(i) ? "active" : ""
+                  }
+                  aria-pressed={!recover && register === Boolean(i)}
                   disabled={busy}
                   onClick={() => {
+                    setRecover(false);
                     setRegister(Boolean(i));
                     setVisible(false);
                   }}
@@ -111,17 +407,37 @@ export default function Account({ session: { user, trips }, act }: Shared) {
               />
             </label>
             <div>
-              <label htmlFor="account-password">Password</label>
+              {recover && (
+                <label>
+                  Recovery key
+                  <input
+                    name="code"
+                    type="password"
+                    required
+                    maxLength={100}
+                    autoComplete="off"
+                  />
+                  <small>
+                    Use your saved key once. Resetting signs out other sessions
+                    and invalidates this key.
+                  </small>
+                </label>
+              )}
+              <label htmlFor="account-password">
+                {recover ? "New password" : "Password"}
+              </label>
               <div className={s.password}>
                 <input
                   id="account-password"
-                  key={String(register)}
+                  key={recover ? "recover" : String(register)}
                   name="password"
                   type={visible ? "text" : "password"}
                   required
                   minLength={10}
                   maxLength={128}
-                  autoComplete={register ? "new-password" : "current-password"}
+                  autoComplete={
+                    register || recover ? "new-password" : "current-password"
+                  }
                   aria-describedby="password-length"
                 />
                 <button
@@ -143,12 +459,30 @@ export default function Account({ session: { user, trips }, act }: Shared) {
               </label>
             )}
             <button type="submit" className="primary" disabled={busy}>
-              {busy ? "Please wait…" : register ? "Create account" : "Sign in"}
+              {busy
+                ? "Please wait…"
+                : recover
+                  ? "Reset password"
+                  : register
+                    ? "Create account"
+                    : "Sign in"}
               <ArrowRight size={17} aria-hidden />
             </button>
-          </>
+            {!register && !recover && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setRecover(true);
+                  setVisible(false);
+                }}
+              >
+                Use a recovery key
+              </button>
+            )}
+          </form>
         )}
-      </form>
+      </div>
       <p className="muted">
         Demo edits stay in this browser. Shared trips are saved to your account
         and sync with your group.

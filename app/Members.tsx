@@ -5,6 +5,7 @@ import { Check, Copy, Pencil, Users, Link2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import type { Shared } from "./contracts";
 import { outstanding, paise } from "./finance";
+import { canTransition } from "./membership";
 import s from "./members.module.css";
 
 function Invite({ code, guest }: { code: string; guest?: string }) {
@@ -67,6 +68,48 @@ function Invite({ code, guest }: { code: string; guest?: string }) {
   );
 }
 
+function Links({
+  trip,
+  act,
+  id,
+}: {
+  trip: Shared["trip"];
+  act: Shared["act"];
+  id?: string;
+}) {
+  const code = id ? trip.claims?.[id] : trip.code;
+  const expires = id ? trip.claimExpires?.[id] : trip.codeExpires;
+  const guest = trip.members.find((m) => m.id === id)?.name;
+  const closed = ["Completed", "Cancelled"].includes(trip.stage);
+  const active = !!code && !!expires && expires > Date.now();
+  return (
+    <div className="stack">
+      {closed ? (
+        <p>Invitations are paused while this trip is closed.</p>
+      ) : active ? (
+        <>
+          <Invite key={code} code={code} guest={guest} />
+          <p className="muted">Expires {new Date(expires).toLocaleString()}</p>
+        </>
+      ) : (
+        <p>{code ? "Link expired. " : ""}New links last seven days.</p>
+      )}
+      <div className="row">
+        {!closed && (
+          <button onClick={() => act("invite", { guest: id }).catch(() => {})}>
+            {active ? "Replace link" : "Create link"}
+          </button>
+        )}
+        {code && (
+          <button onClick={() => act("revoke", { guest: id }).catch(() => {})}>
+            Revoke link
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 const stages = ["Planning", "Active", "Settling", "Completed", "Cancelled"];
 export default function Members({ trip, me, update, act, go }: Shared) {
   const leader = me.role === "Leader",
@@ -79,12 +122,17 @@ export default function Members({ trip, me, update, act, go }: Shared) {
   const pending =
     outstanding(trip) > 0 || trip.payments.some((p) => !p.confirmed);
   const open = trip.open;
+  const current = trip.members.filter((m) => !trip.departed?.includes(m.id));
+  const nominee = current.find((m) => m.id === trip.transferTo);
+  const run = (action: string, member?: string) =>
+    act(action, { member }).catch(() => {});
+
   return (
     <div className="stack">
       <section className="card stack">
         <div className={s.heading}>
           <h2>
-            <Users size={21} /> Members ({trip.members.length})
+            <Users size={21} /> Members ({current.length})
           </h2>
         </div>
         {demo && (
@@ -98,7 +146,31 @@ export default function Members({ trip, me, update, act, go }: Shared) {
             </button>
           </div>
         )}
-        {trip.members.map((m) => (
+        {nominee && (leader || nominee.id === me.id) && (
+          <div className={s.panel}>
+            <p>
+              {leader
+                ? "Waiting for " + nominee.name + " to accept leadership."
+                : "You’ve been invited to lead this trip."}{" "}
+              On acceptance, the current leader becomes co-leader and guest
+              settlement permissions reset to the new leader.
+            </p>
+            <div className="row">
+              {!leader && (
+                <button
+                  className="primary"
+                  onClick={() => run("acceptTransfer")}
+                >
+                  Accept leadership
+                </button>
+              )}
+              <button onClick={() => run("cancelTransfer")}>
+                {leader ? "Cancel transfer" : "Decline"}
+              </button>
+            </div>
+          </div>
+        )}
+        {current.map((m) => (
           <div className={s.member} key={m.id}>
             <div className={s.heading}>
               <div className={s.person}>
@@ -113,24 +185,57 @@ export default function Members({ trip, me, update, act, go }: Shared) {
                   <div className="muted">{m.role}</div>
                 </div>
               </div>
-              {leader && (m.role === "Member" || m.role === "Co-leader") && (
-                <button
-                  onClick={() =>
-                    update({
-                      members: trip.members.map((x) =>
-                        x.id === m.id
-                          ? {
-                              ...x,
-                              role:
-                                m.role === "Member" ? "Co-leader" : "Member",
-                            }
-                          : x,
-                      ),
-                    })
-                  }
-                >
-                  {m.role === "Member" ? "Make co-leader" : "Make member"}
-                </button>
+              {leader && m.id !== me.id && !demo && (
+                <details className={s.controls}>
+                  <summary>Manage {m.name}</summary>
+                  <div className="row">
+                    {m.role !== "Guest" && (
+                      <>
+                        <button
+                          onClick={() =>
+                            update({
+                              members: trip.members.map((x) =>
+                                x.id === m.id
+                                  ? {
+                                      ...x,
+                                      role:
+                                        m.role === "Member"
+                                          ? "Co-leader"
+                                          : "Member",
+                                    }
+                                  : x,
+                              ),
+                            })
+                          }
+                        >
+                          {m.role === "Member"
+                            ? "Make co-leader"
+                            : "Make member"}
+                        </button>
+                        {!nominee && (
+                          <button onClick={() => run("transfer", m.id)}>
+                            Offer leadership
+                          </button>
+                        )}
+                      </>
+                    )}
+                    <button
+                      className="negative"
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            "Remove " +
+                              m.name +
+                              "? Their shared history and balances will remain. Their personal expenses and private receipts will be deleted, and their name and photos will be removed from public stories. Removing an account also revokes all invitation links.",
+                          )
+                        )
+                          void run("remove", m.id);
+                      }}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </details>
               )}
               {admin && !demo && m.role === "Guest" && (
                 <button
@@ -140,23 +245,71 @@ export default function Members({ trip, me, update, act, go }: Shared) {
                       return;
                     }
                     setGuest(m.id);
-                    if (!trip.claims?.[m.id])
-                      void act("invite", { guest: m.id });
+                    if (
+                      !trip.claims?.[m.id] &&
+                      !["Cancelled", "Completed"].includes(trip.stage)
+                    )
+                      void act("invite", { guest: m.id }).catch(() => {});
                   }}
                 >
                   {guest === m.id ? "Hide link" : "Invite " + m.name}
                 </button>
               )}
             </div>
-            {admin && !demo && guest === m.id && trip.claims?.[m.id] && (
-              <Invite
-                key={trip.claims[m.id]}
-                code={trip.claims[m.id]}
-                guest={m.name}
-              />
+            {admin && !demo && m.role === "Guest" && guest === m.id && (
+              <Links trip={trip} act={act} id={m.id} />
             )}
           </div>
         ))}
+        {trip.departed?.length ? (
+          <details className={s.controls}>
+            <summary>Former members ({trip.departed.length})</summary>
+            <p>
+              {trip.members
+                .filter((m) => trip.departed?.includes(m.id))
+                .map((m) => m.name)
+                .join(", ")}
+            </p>
+            <p>Balances stay in Money. Guest settlement permissions apply.</p>
+          </details>
+        ) : null}
+        {leader && !demo && (
+          <label>
+            Who can settle on behalf of guests?
+            <select
+              value={trip.guestManager ?? ""}
+              onChange={(e) => run("guestManager", e.target.value)}
+            >
+              <option value="">Leader only</option>
+              {current
+                .filter((m) => m.role !== "Guest" && m.id !== me.id)
+                .map((m) => (
+                  <option key={m.id} value={m.id}>
+                    Leader and {m.name}
+                  </option>
+                ))}
+            </select>
+          </label>
+        )}
+        {!leader && !demo && (
+          <div className="row">
+            <button
+              className="negative"
+              onClick={() => {
+                if (
+                  window.confirm(
+                    "Leave this trip? You’ll lose access. Your shared history and balances will stay with the group. Your personal expenses and private receipts will be deleted, and your name and photos will be removed from public stories. Co-leader departures revoke all invitation links.",
+                  )
+                )
+                  void act("leave")
+                    .then(() => go("Trips"))
+                    .catch(() => {});
+              }}
+            >
+              Leave trip
+            </button>
+          </div>
+        )}
         {admin && !demo && (
           <form
             className={s.heading}
@@ -184,12 +337,12 @@ export default function Members({ trip, me, update, act, go }: Shared) {
         )}
       </section>
 
-      {admin && !demo && trip.code && (
+      {admin && !demo && (
         <section className="card stack">
           <h2>
             <Link2 size={20} /> Invite friends
           </h2>
-          <Invite key={trip.code} code={trip.code} />
+          <Links trip={trip} act={act} />
         </section>
       )}
       {admin && trip.requests.length > 0 && (
@@ -300,7 +453,7 @@ export default function Members({ trip, me, update, act, go }: Shared) {
           <div>
             <strong>{trip.name}</strong>
             <p>
-              {trip.place} · {trip.start} – {trip.end}
+              {trip.place} · {trip.start?trip.start+" – "+trip.end:"Dates flexible"}
             </p>
           </div>
         )}
@@ -313,10 +466,34 @@ export default function Members({ trip, me, update, act, go }: Shared) {
                   key={stage}
                   className={stage === trip.stage ? "active" : ""}
                   aria-pressed={stage === trip.stage}
-                  disabled={stage === "Completed" && pending}
-                  onClick={() => update({ stage })}
+                  disabled={
+                    stage === trip.stage ||
+                    !canTransition(trip.stage, stage) ||
+                    (stage === "Completed" && pending)
+                  }
+                  onClick={() => {
+                    if (
+                      trip.stage === "Completed" &&
+                      !window.confirm(
+                        "Reopen for settlement? This unpublishes the trip story.",
+                      )
+                    )
+                      return;
+                    if (
+                      stage === "Cancelled" &&
+                      !window.confirm(
+                        "Cancel this trip and close its listing? History and balances will remain.",
+                      )
+                    )
+                      return;
+                    update({ stage });
+                  }}
                 >
-                  {stage}
+                  {stage !== trip.stage &&
+                  ["Cancelled", "Completed"].includes(trip.stage) &&
+                  canTransition(trip.stage, stage)
+                    ? "Reopen · " + stage
+                    : stage}
                 </button>
               ))}
             </div>
@@ -330,6 +507,7 @@ export default function Members({ trip, me, update, act, go }: Shared) {
         )}
       </section>
 
+      {leader&&!demo&&trip.members.filter(x=>x.role!=="Guest").length===1&&!trip.open&&!trip.story&&<details className="card"><summary>Delete this trip</summary><p>Only the leader has an account on this private trip. All trip data, including guest balances, will be removed.</p><button className="negative" onClick={()=>{if(confirm("Permanently delete this private trip and its ledger?"))void act("deleteTrip").catch(()=>{})}}>Delete permanently</button></details>}
       {leader && !demo && !["Cancelled", "Completed"].includes(trip.stage) && (
         <section className="card stack">
           <div className={s.heading}>

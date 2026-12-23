@@ -118,3 +118,20 @@ test("enforces computed splits and checks balances of the resulting trip", () =>
   assert.throws(() => apply(t, m, { tracker: t.members[1].id }));
   assert.throws(() => apply(t, m, { end: "tomorrow" }));
 });
+
+test("departed members retain historical amounts but cannot incur new charges", () => {
+  const t = demo();
+  const [leader, former] = t.members;
+  t.departed = [former.id];
+  former.role = "Guest";
+  const first = t.expenses[0];
+  const edit = (row: object) =>
+    apply(t, leader, { expenses: [row, ...t.expenses.slice(1)] });
+  assert.doesNotThrow(() => edit({ ...first, title: "Corrected" }));
+  assert.throws(() => edit({ ...first, id: "new" }));
+  assert.throws(() => edit({ ...first, paid: { [former.id]: first.amount } }));
+  const split = { ...first.split };
+  split[leader.id]--;
+  split[former.id]++;
+  assert.throws(() => edit({ ...first, split, weights: split }));
+});

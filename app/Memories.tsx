@@ -176,6 +176,7 @@ function Upload({
           <input
             type="number"
             name="price"
+            inputMode="decimal"
             min="0"
             step="0.01"
             placeholder="Optional"
@@ -225,6 +226,9 @@ function StoryEditor({
     trip.expenses.reduce((total, e) => total + e.amount, 0) /
       Math.max(1, trip.members.length),
   );
+  const names = trip.members
+    .filter((m) => trip.nameConsent?.[m.id] && !trip.departed?.includes(m.id))
+    .map((m) => m.name);
   const ready = !!(title.trim() && text.trim());
   return (
     <section className="card stack">
@@ -236,8 +240,8 @@ function StoryEditor({
       </div>
       <p className="muted">
         Anyone on Explore can read this story. It includes the destination,
-        average spend and activity titles excluding stays. Leave out personal
-        details and check each image before sharing.
+        average spend, approved display names and activities excluding stays.
+        Leave out personal details and check each image before sharing.
       </p>
       {preview ? (
         <article className={s.preview}>
@@ -245,6 +249,7 @@ function StoryEditor({
           <strong>
             {trip.place} · ₹{(cost / 100).toLocaleString("en-IN")} per person
           </strong>
+          {names.length > 0 && <div>Travelled with {names.join(", ")}</div>}
           <p>{text.trim()}</p>
           {plan.map((stop, i) => (
             <div key={i}>
@@ -342,7 +347,9 @@ export default function Memories(props: Props) {
   return <Album key={props.trip.id + ":" + props.me.id} {...props} />;
 }
 
-function Album({ trip, me, update }: Props) {
+function Album({ trip, me, update, go }: Props) {
+  const [offerId, setOfferId] = useState("");
+  const [draftError, setDraftError] = useState(false);
   const [day, setDay] = useState(0);
   const [panel, setPanel] = useState<"album" | "upload" | "story">("album");
   const [discussion, setDiscussion] = useState("");
@@ -383,6 +390,8 @@ function Album({ trip, me, update }: Props) {
         close={close}
         save={(added) => {
           update({ photos: [...added, ...photos] });
+          setDraftError(false);
+          setOfferId(Number(added[0].price) > 0 ? added[0].id : "");
           if (day) setDay(added[0].day);
           close();
         }}
@@ -401,6 +410,8 @@ function Album({ trip, me, update }: Props) {
         }}
       />
     );
+  // Offer a single draft per batch, only once the upload appears in the album.
+  const offer = photos.find((p) => p.id === offerId);
   const expanded = photos.find((p) => p.id === full);
   return (
     <div className="stack">
@@ -415,6 +426,50 @@ function Album({ trip, me, update }: Props) {
           <ImagePlus size={18} /> Add photos
         </button>
       </div>
+      {offer && (
+        <section className={s.offer} aria-label="Photo expense">
+          <div aria-live="polite">
+            <strong>Draft an expense for ₹{offer.price}?</strong>
+            <div>
+              Review one expense for this upload before adding it to the trip.
+            </div>
+            {draftError && (
+              <span role="alert" className="negative">
+                Couldn’t open the draft. Your photos are saved. Add the expense
+                manually in Money.
+              </span>
+            )}
+          </div>
+          <div className="row">
+            <button
+              className="primary"
+              onClick={() => {
+                try {
+                  sessionStorage.setItem(
+                    "ula-expense:" + trip.id,
+                    JSON.stringify({
+                      title: (
+                        offer.title ||
+                        offer.place ||
+                        "Trip expense"
+                      ).slice(0, 100),
+                      amount: offer.price,
+                    }),
+                  );
+                } catch {
+                  setDraftError(true);
+                  return;
+                }
+                setOfferId("");
+                go("Expense");
+              }}
+            >
+              Draft expense
+            </button>
+            <button onClick={() => setOfferId("")}>Skip</button>
+          </div>
+        </section>
+      )}
       <div className={s.banner}>
         {story ? <Earth size={20} /> : <LockKeyhole size={19} />}
         <div>
@@ -427,33 +482,51 @@ function Album({ trip, me, update }: Props) {
             "Only trip members can see this album. The leader can publish a story with approved photos after the trip."
           )}
         </div>
-        <div className="row">
-          {canPublish && (
-            <button onClick={() => setPanel("story")}>
-              {story ? "Edit story" : "Create story"}
-            </button>
-          )}
-          {story && me.role === "Leader" && (
-            <button
-              onClick={() => {
-                if (
-                  confirm(
-                    "Remove this story from Explore? Your album will stay private.",
+        {(canPublish || (story && me.role === "Leader")) && (
+          <div className="row">
+            {canPublish && (
+              <button onClick={() => setPanel("story")}>
+                {story ? "Edit story" : "Create story"}
+              </button>
+            )}
+            {story && me.role === "Leader" && (
+              <button
+                onClick={() => {
+                  if (
+                    confirm(
+                      "Remove this story from Explore? Your album will stay private.",
+                    )
                   )
-                )
-                  update({ story: null });
-              }}
-            >
-              Unpublish
-            </button>
-          )}
-        </div>
+                    update({ story: null });
+                }}
+              >
+                Unpublish
+              </button>
+            )}
+          </div>
+        )}
+        <label className={s.check}>
+          <input
+            type="checkbox"
+            checked={trip.nameConsent?.[me.id] ?? false}
+            onChange={(e) =>
+              update({
+                nameConsent: { ...trip.nameConsent, [me.id]: e.target.checked },
+              })
+            }
+          />
+          <span>
+            Show my display name ({me.name}) in this trip’s public story on
+            Explore
+          </span>
+        </label>
       </div>
       {photos.length > 0 && (
         <div className="tabs">
           {[0, ...days].map((d) => (
             <button
               key={d}
+              aria-pressed={day === d}
               className={day === d ? "active" : ""}
               onClick={() => setDay(d)}
             >

@@ -168,3 +168,46 @@ button.cover {
     grid-template-columns: 1fr;
   }
 }
+.offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: white;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.banner .check {
+  flex-basis: 100%;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.check input {
+  margin: 0;
+}
+.details {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 560px) {
+  .banner,
+  .offer,
+  .details {
+    padding: 14px;
+  }
+  .check,
+  .details button {
+    min-height: 44px;
+  }
+  .between > button {
+    flex-shrink: 0;
+  }
+  .banner > div:first-of-type {
+    flex-basis: calc(100% - 32px);
+  }
+}

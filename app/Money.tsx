@@ -3,6 +3,9 @@ import { useState } from "react";
 import { ArrowRight, Plus, Pencil, Trash2 } from "lucide-react";
 import { uid, type Props } from "./model";
 import {
+  categories,
+  groupSpending,
+  expensesCsv,
   allocate,
   balances,
   paise,
@@ -35,19 +38,71 @@ function toggle(fields: Fields, id: string, value: string) {
   return next;
 }
 
+async function resize(file: File) {
+  const image = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 1280 / Math.max(image.width, image.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error();
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const src = canvas.toDataURL("image/jpeg", 0.8);
+    if (!src.startsWith("data:image/jpeg;base64,")) throw new Error();
+    return src;
+  } finally {
+    image.close();
+  }
+}
+
+function download(rows: Expense[], members: Props["trip"]["members"]) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(
+    new Blob(["\uFEFF", expensesCsv(rows, members)], {
+      type: "text/csv;charset=utf-8",
+    }),
+  );
+  link.download = "ula-expenses.csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
 function Editor({
+  personal,
   trip,
   me,
   update,
   expense,
   close,
-}: Props & { expense?: Expense; close: () => void }) {
-  const [title, setTitle] = useState(expense?.title ?? "");
+}: Props & { personal: boolean; expense?: Expense; close: () => void }) {
+  const [receipt, setReceipt] = useState(expense?.receipt);
+  const [busy, setBusy] = useState(false);
+  const [warning, setWarning] = useState("");
+  const participants = trip.members.filter(
+    (m) =>
+      !trip.departed?.includes(m.id) ||
+      expense?.paid[m.id] ||
+      expense?.split[m.id] !== undefined,
+  );
+  const [draft] = useState(() => {
+    try {
+      return !expense
+        ? JSON.parse(sessionStorage.getItem("ula-expense:" + trip.id) || "{}")
+        : {};
+    } catch {
+      return {};
+    }
+  });
+  const [title, setTitle] = useState(expense?.title ?? draft.title ?? "");
   const [date, setDate] = useState(
     expense?.date || new Date().toISOString().slice(0, 10),
   );
   const [category, setCategory] = useState(expense?.category ?? "Food");
-  const [raw, setRaw] = useState(expense ? String(expense.amount / 100) : "");
+  const [raw, setRaw] = useState(
+    expense ? String(expense.amount / 100) : (draft.amount ?? ""),
+  );
   const [payers, setPayers] = useState<Fields>(
     expense ? strings(expense.paid, 100) : { [me.id]: "" },
   );
@@ -58,7 +113,7 @@ function Editor({
           expense.weights,
           mode === "Shares" || mode === "Equal" ? 1 : 100,
         )
-      : Object.fromEntries(trip.members.map((m) => [m.id, "1"])),
+      : Object.fromEntries(participants.map((m) => [m.id, "1"])),
   );
   const amount = paise(raw);
   const single = Object.keys(payers).length === 1;
@@ -93,28 +148,51 @@ function Editor({
       className="card stack"
       onSubmit={(e) => {
         e.preventDefault();
-        if (error || payerError || !title.trim()) return;
+        if (
+          busy ||
+          !(amount > 0) ||
+          amount > 1e11 ||
+          (!personal && (error || payerError)) ||
+          !title.trim()
+        )
+          return;
         const item: Expense = {
           id: expense?.id ?? uid(),
           title: title.trim(),
           date,
           category,
           amount,
-          mode,
-          paid,
-          weights,
-          split,
+          ...(receipt ? { receipt } : {}),
+          ...(expense?.disputedBy ? { disputedBy: expense.disputedBy } : {}),
+          ...(personal
+            ? {
+                mode: "Equal" as const,
+                paid: { [me.id]: amount },
+                weights: { [me.id]: 1 },
+                split: { [me.id]: amount },
+              }
+            : { mode, paid, weights, split }),
           by: expense?.by ?? me.id,
         };
-        update({
-          expenses: expense
-            ? trip.expenses.map((x) => (x.id === item.id ? item : x))
-            : [item, ...trip.expenses],
-        });
+        if (personal)
+          update({
+            personal: [
+              item,
+              ...(trip.personal ?? []).filter((x) => x.id !== item.id),
+            ],
+          });
+        else
+          update({
+            expenses: expense
+              ? trip.expenses.map((x) => (x.id === item.id ? item : x))
+              : [item, ...trip.expenses],
+          });
         close();
       }}
     >
-      <h3>{expense ? "Edit" : "Add"} expense</h3>
+      <h3>
+        {expense ? "Edit" : "Add"} {personal ? "personal " : ""}expense
+      </h3>
       <label>
         Description
         <input
@@ -142,11 +220,9 @@ function Editor({
             value={category}
             onChange={(e) => setCategory(e.target.value)}
           >
-            {["Food", "Travel", "Stay", "Activities", "Shopping", "Other"].map(
-              (c) => (
-                <option key={c}>{c}</option>
-              ),
-            )}
+            {categories.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
           </select>
         </label>
         <label>
@@ -159,123 +235,175 @@ function Editor({
           />
         </label>
       </div>
-      <h3>Paid by</h3>
-      <div className={s.people}>
-        {trip.members.map(({ id, name }) => (
-          <button
-            type="button"
-            key={id}
-            aria-pressed={id in payers}
-            className={id in payers ? "active" : ""}
-            onClick={() => setPayers(toggle(payers, id, ""))}
-          >
-            {name}
+      <label>
+        Receipt photo · {personal ? "Private" : "Visible to the group"}
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          disabled={busy}
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            e.target.value = "";
+            setBusy(true);
+            setWarning("");
+            try {
+              const data = await resize(file);
+              if (data.length > 350000) throw Error();
+              setReceipt(data);
+            } catch {
+              setWarning("Choose a smaller JPEG, PNG or WebP photo.");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+      </label>
+      {warning && <small role="alert">{warning}</small>}
+      {receipt && (
+        <div className="row">
+          <a download="receipt.jpg" href={receipt}>
+            Download receipt
+          </a>
+          <button type="button" onClick={() => setReceipt(undefined)}>
+            Remove receipt
           </button>
-        ))}
-      </div>
-      {!single &&
-        trip.members
-          .filter((m) => m.id in payers)
-          .map(({ id, name }) => (
-            <label key={id} className={s.line}>
-              {name} paid (₹)
-              <input
-                inputMode="decimal"
-                value={payers[id]}
-                onChange={(e) => setPayers({ ...payers, [id]: e.target.value })}
-              />
-            </label>
-          ))}
-      {payerError && amount > 0 && (
-        <small className="negative">
-          Enter positive payments totalling {money(amount)}. Entered{" "}
-          {money(Object.values(paid).reduce((a, v) => a + (v || 0), 0))}.
-        </small>
-      )}
-      <h3>Split between</h3>
-      <div className={s.people}>
-        {modes.map((m) => (
-          <button
-            type="button"
-            key={m}
-            className={mode === m ? "active" : ""}
-            onClick={() => {
-              if (mode === m) return;
-              setMode(m);
-              setFields(
-                Object.fromEntries(
-                  Object.keys(fields).map((id) => [
-                    id,
-                    m === "Shares" || m === "Equal" ? "1" : "",
-                  ]),
-                ),
-              );
-            }}
-          >
-            {m === "Percent" ? "Percentage" : m}
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={() =>
-            setFields(
-              Object.keys(fields).length === trip.members.length
-                ? {}
-                : Object.fromEntries(
-                    trip.members.map(({ id }) => [
-                      id,
-                      fields[id] ?? (mode === "Shares" ? "1" : ""),
-                    ]),
-                  ),
-            )
-          }
-        >
-          {Object.keys(fields).length === trip.members.length
-            ? "Clear all"
-            : "Select all"}
-        </button>
-      </div>
-      {trip.members.map(({ id, name }) => (
-        <div className={s.line} key={id}>
-          <label>
-            <input
-              type="checkbox"
-              checked={id in fields}
-              onChange={() =>
-                setFields(toggle(fields, id, mode === "Shares" ? "1" : ""))
-              }
-            />{" "}
-            {name}
-          </label>
-          {id in fields && mode !== "Equal" && (
-            <input
-              aria-label={name + " " + mode}
-              placeholder={
-                mode === "Exact" ? "₹" : mode === "Percent" ? "%" : "Shares"
-              }
-              inputMode={mode === "Shares" ? "numeric" : "decimal"}
-              value={fields[id]}
-              onChange={(e) => setFields({ ...fields, [id]: e.target.value })}
-            />
-          )}
-          {id in split && <strong>{money(split[id])}</strong>}
         </div>
-      ))}
-      {mode !== "Equal" && (
-        <small>
-          Total ·{" "}
-          {mode === "Exact"
-            ? money(sum(weights) || 0)
-            : mode === "Percent"
-              ? (sum(weights) || 0) / 100 + "%"
-              : (sum(weights) || 0) + " shares"}
-        </small>
       )}
-      {raw && error && <small className="negative">{error}</small>}
+      {!personal && (
+        <>
+          <h3>Paid by</h3>
+          <div className={s.people}>
+            {participants.map(({ id, name }) => (
+              <button
+                type="button"
+                key={id}
+                aria-pressed={id in payers}
+                className={id in payers ? "active" : ""}
+                onClick={() => setPayers(toggle(payers, id, ""))}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          {!single &&
+            trip.members
+              .filter((m) => m.id in payers)
+              .map(({ id, name }) => (
+                <label key={id} className={s.line}>
+                  {name} paid (₹)
+                  <input
+                    inputMode="decimal"
+                    value={payers[id]}
+                    onChange={(e) =>
+                      setPayers({ ...payers, [id]: e.target.value })
+                    }
+                  />
+                </label>
+              ))}
+          {payerError && amount > 0 && (
+            <small className="negative">
+              Enter positive payments totalling {money(amount)}. Entered{" "}
+              {money(Object.values(paid).reduce((a, v) => a + (v || 0), 0))}.
+            </small>
+          )}
+          <h3>Split between</h3>
+          <div className={s.people}>
+            {modes.map((m) => (
+              <button
+                type="button"
+                key={m}
+                className={mode === m ? "active" : ""}
+                onClick={() => {
+                  if (mode === m) return;
+                  setMode(m);
+                  setFields(
+                    Object.fromEntries(
+                      Object.keys(fields).map((id) => [
+                        id,
+                        m === "Shares" || m === "Equal" ? "1" : "",
+                      ]),
+                    ),
+                  );
+                }}
+              >
+                {m === "Percent" ? "Percentage" : m}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() =>
+                setFields(
+                  Object.keys(fields).length === participants.length
+                    ? {}
+                    : Object.fromEntries(
+                        participants.map(({ id }) => [
+                          id,
+                          fields[id] ?? (mode === "Shares" ? "1" : ""),
+                        ]),
+                      ),
+                )
+              }
+            >
+              {Object.keys(fields).length === participants.length
+                ? "Clear all"
+                : "Select all"}
+            </button>
+          </div>
+          {participants.map(({ id, name }) => (
+            <div className={s.line} key={id}>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={id in fields}
+                  onChange={() =>
+                    setFields(toggle(fields, id, mode === "Shares" ? "1" : ""))
+                  }
+                />{" "}
+                {name}
+              </label>
+              {id in fields && mode !== "Equal" && (
+                <input
+                  aria-label={name + " " + mode}
+                  placeholder={
+                    mode === "Exact" ? "₹" : mode === "Percent" ? "%" : "Shares"
+                  }
+                  inputMode={mode === "Shares" ? "numeric" : "decimal"}
+                  value={fields[id]}
+                  onChange={(e) =>
+                    setFields({ ...fields, [id]: e.target.value })
+                  }
+                />
+              )}
+              {id in split && <strong>{money(split[id])}</strong>}
+            </div>
+          ))}
+          {mode !== "Equal" && (
+            <small>
+              Total ·{" "}
+              {mode === "Exact"
+                ? money(sum(weights) || 0)
+                : mode === "Percent"
+                  ? (sum(weights) || 0) / 100 + "%"
+                  : (sum(weights) || 0) + " shares"}
+            </small>
+          )}
+        </>
+      )}
+      {amount > 1e11 && (
+        <small className="negative">Enter up to ₹1,00,00,00,000.</small>
+      )}
+      {raw && !personal && error && <small className="negative">{error}</small>}
       <div className="row">
         <button
           className="primary"
-          disabled={!!error || payerError || !title.trim()}
+          disabled={
+            busy ||
+            !(amount > 0) ||
+            amount > 1e11 ||
+            (!personal && (!!error || payerError)) ||
+            !title.trim()
+          }
         >
           Save expense
         </button>
@@ -302,16 +430,54 @@ export default function Money(props: Props & { initial?: string }) {
     props.initial === "Expense" ? null : undefined,
   );
   const [proposal, setProposal] = useState("");
+  const [limits, setLimits] = useState<Fields>(() =>
+    strings(budget?.categories ?? {}, 100),
+  );
+  const caps = Object.fromEntries(
+    Object.entries(limits)
+      .filter(([, v]) => v)
+      .map(([k, v]) => [k, paise(v)]),
+  );
+  const invalidCaps =
+    Object.values(caps).some((v) => !(v > 0)) || sum(caps) > paise(proposal);
+  const personal = tab === "Personal";
+  const [filter, setFilter] = useState("");
+  const [search, setSearch] = useState("");
+  const [dayFilter, setDayFilter] = useState("");
+  const [person, setPerson] = useState("");
+  const rows: Expense[] = personal
+    ? (trip.personal ?? []).filter((e) => !e.archived)
+    : expenses;
+  const visible = rows.filter(
+    (e) =>
+      (!dayFilter || dayFilter === (e.date || "Undated")) &&
+      (!filter || filter === e.category) &&
+      (!person || e.paid[person] || person in e.split) &&
+      e.title.toLowerCase().includes(search.trim().toLowerCase()),
+  );
+  const spending = groupSpending(visible, "category");
+  const days = groupSpending(visible, "date");
+  const trash = personal
+    ? (trip.personal ?? []).filter((e) => e.archived)
+    : (trip.deletedExpenses ?? []);
+  const archive = (id: string, archived: boolean) =>
+    update({
+      personal: (trip.personal ?? []).map((e) =>
+        e.id === id ? { ...e, archived } : e,
+      ),
+    });
   const [upi, setUpi] = useState(me.upi ?? "");
   const total = expenses.reduce((a, e) => a + e.amount, 0);
   const net = balances(trip);
-  const voters = members.filter((m) => m.role !== "Guest");
+  const voters = members.filter(
+    (m) => m.role !== "Guest" && !trip.departed?.includes(m.id),
+  );
   const votes = budget?.votes ?? {};
   const approved = voters.filter((m) => votes[m.id]).length;
   const accepted = approved === voters.length;
   const canAct = (id: string) =>
     id === me.id ||
-    (me.role === "Leader" &&
+    ((me.role === "Leader" || me.id === trip.guestManager) &&
       members.some((m) => m.id === id && m.role === "Guest"));
   const pending: Payment[] = payments.filter((p) => !p.confirmed);
   const transfers = suggestions(trip);
@@ -319,11 +485,11 @@ export default function Money(props: Props & { initial?: string }) {
     <section className="stack">
       <div className={s.line}>
         <h2>Money</h2>
-        {allowed && editing === undefined && (
+        {(allowed || personal) && editing === undefined && (
           <button
             className="primary"
             onClick={() => {
-              setTab("Expenses");
+              if (!personal) setTab("Expenses");
               setEditing(null);
             }}
           >
@@ -346,12 +512,23 @@ export default function Money(props: Props & { initial?: string }) {
         </div>
       </div>
       <div className="tabs">
-        {["Expenses", "Balances", "Settle up", "Budget"].map((t) => (
+        {[
+          "Expenses",
+          "Balances",
+          "Settle up",
+          "Budget",
+          "Personal",
+          "History",
+        ].map((t) => (
           <button
             key={t}
             className={tab === t ? "active" : ""}
             onClick={() => {
               setTab(t);
+              setDayFilter("");
+              setFilter("");
+              setSearch("");
+              setPerson("");
               setEditing(undefined);
             }}
           >
@@ -359,73 +536,264 @@ export default function Money(props: Props & { initial?: string }) {
           </button>
         ))}
       </div>
-      {tab === "Expenses" &&
+      {(tab === "Expenses" || personal) &&
         (editing !== undefined ? (
           <Editor
+            personal={personal}
             {...props}
             expense={editing ?? undefined}
-            close={() => setEditing(undefined)}
+            close={() => {
+              sessionStorage.removeItem("ula-expense:" + trip.id);
+              setEditing(undefined);
+            }}
           />
         ) : (
           <>
-            {!expenses.length && (
-              <div className="card">
-                Add your first expense to start splitting costs.
-              </div>
+            {personal && (
+              <p>
+                {trip.id === "demo"
+                  ? "Saved in this browser."
+                  : "Only you can see these expenses."}{" "}
+                Personal spending stays outside the shared budget and balances.
+              </p>
             )}
-            {expenses.map((e: Expense) => (
-              <details className={"card " + s.item} key={e.id}>
-                <summary>
-                  <span>
-                    {e.title}
-                    <small className="muted">
-                      {e.category} · Paid by{" "}
-                      {Object.keys(e.paid).map(name).join(", ")}
-                      {e.date && " · " + e.date}
-                    </small>
-                  </span>
-                  <strong>{money(e.amount)}</strong>
-                </summary>
-                <p>
-                  {e.mode} split · Added by {name(e.by)}
-                </p>
-                {members
-                  .filter((m) => m.id in e.paid || m.id in e.split)
-                  .map(({ id, name }) => (
-                    <div className={s.line} key={id}>
-                      <span>{name}</span>
-                      <span>
-                        Paid {money(e.paid[id] || 0)} · Share{" "}
-                        {money(e.split[id] || 0)}
-                      </span>
+            <div className="card stack">
+              <div className={s.filters}>
+                <input
+                  aria-label="Search expenses"
+                  type="search"
+                  value={search}
+                  placeholder="Search expenses"
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                <select
+                  aria-label="Filter category"
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                >
+                  <option value="">All categories</option>
+                  {categories.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Filter date"
+                  value={dayFilter}
+                  onChange={(e) => setDayFilter(e.target.value)}
+                >
+                  <option value="">All dates</option>
+                  {groupSpending(rows, "date").map(({ label }) => (
+                    <option key={label}>{label}</option>
+                  ))}
+                </select>
+                {!personal && (
+                  <select
+                    aria-label="Filter member"
+                    value={person}
+                    onChange={(e) => setPerson(e.target.value)}
+                  >
+                    <option value="">All members</option>
+                    {members.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+              <div className={s.line}>
+                <strong>
+                  {visible.length} shown ·{" "}
+                  {money(spending.reduce((a, g) => a + g.total, 0))}
+                </strong>
+                <button
+                  disabled={!visible.length}
+                  onClick={() => download(visible, members)}
+                >
+                  Export CSV
+                </button>
+              </div>
+              {!!visible.length && (
+                <details>
+                  <summary>Spending by category</summary>
+                  {spending.map((g) => (
+                    <div key={g.label} className={s.line}>
+                      {g.label}
+                      <strong>{money(g.total)}</strong>
+                      <progress
+                        className={s.progress}
+                        value={g.total}
+                        max={spending[0].total}
+                      />
                     </div>
                   ))}
-                {allowed && (admin || e.by === me.id) && (
-                  <div className="row">
-                    <button
-                      onClick={() => {
-                        setEditing(e);
-                        window.scrollTo(0, 0);
-                      }}
-                    >
-                      <Pencil size={15} /> Edit
-                    </button>
-                    <button
-                      onClick={() => {
-                        if (confirm("Delete " + e.title + "?"))
-                          update({
-                            expenses: expenses.filter((x) => x.id !== e.id),
-                          });
-                      }}
-                    >
-                      <Trash2 size={15} /> Delete
-                    </button>
-                  </div>
-                )}
-              </details>
+                </details>
+              )}
+              {!visible.length && (
+                <small>
+                  {rows.length
+                    ? "No expenses match these filters."
+                    : "Add your first expense to get started."}
+                </small>
+              )}
+            </div>
+            {days.map((day) => (
+              <section key={day.label} className="stack">
+                <div className={s.line}>
+                  <h3>{day.label}</h3>
+                  <strong>{money(day.total)}</strong>
+                </div>
+                {day.items.map((e) => (
+                  <details className={"card " + s.item} key={e.id}>
+                    <summary>
+                      <span>
+                        {e.title}
+                        <small className="muted">
+                          {e.category}
+                          {!personal &&
+                            " · Paid by " +
+                              Object.keys(e.paid).map(name).join(", ")}
+                          {e.receipt && " · Receipt"}
+                          {!!e.disputedBy?.length && " · Disputed"}
+                        </small>
+                      </span>
+                      <strong>{money(e.amount)}</strong>
+                    </summary>
+                    {e.receipt && (
+                      <p>
+                        <a href={e.receipt} download="receipt.jpg">
+                          Download receipt
+                        </a>
+                      </p>
+                    )}
+                    {!personal && (
+                      <>
+                        <p>
+                          {e.mode} split · Added by {name(e.by)}
+                        </p>
+                        {members
+                          .filter((m) => m.id in e.paid || m.id in e.split)
+                          .map(({ id, name }) => (
+                            <div className={s.line} key={id}>
+                              <span>{name}</span>
+                              <span>
+                                Paid {money(e.paid[id] || 0)} · Share{" "}
+                                {money(e.split[id] || 0)}
+                              </span>
+                            </div>
+                          ))}
+                        {!!e.disputedBy?.length && (
+                          <p>
+                            Disputed by {e.disputedBy.map(name).join(", ")}.
+                            Balances still include this expense.
+                          </p>
+                        )}
+                        <button
+                          onClick={() =>
+                            update({
+                              expenses: expenses.map((row) =>
+                                row.id === e.id
+                                  ? {
+                                      ...e,
+                                      disputedBy: e.disputedBy?.includes(me.id)
+                                        ? e.disputedBy.filter(
+                                            (id) => id !== me.id,
+                                          )
+                                        : [...(e.disputedBy ?? []), me.id],
+                                    }
+                                  : row,
+                              ),
+                            })
+                          }
+                        >
+                          {e.disputedBy?.includes(me.id)
+                            ? "Resolve my dispute"
+                            : "Dispute expense"}
+                        </button>
+                      </>
+                    )}
+                    {(personal || (allowed && (admin || e.by === me.id))) && (
+                      <div className="row">
+                        <button
+                          onClick={() => {
+                            setEditing(e);
+                            window.scrollTo(0, 0);
+                          }}
+                        >
+                          <Pencil size={15} /> Edit
+                        </button>
+                        <button
+                          onClick={() => {
+                            if (!confirm("Delete " + e.title + "?")) return;
+                            if (personal) archive(e.id, true);
+                            else
+                              update({
+                                expenses: expenses.filter((x) => x.id !== e.id),
+                              });
+                          }}
+                        >
+                          <Trash2 size={15} /> Delete
+                        </button>
+                      </div>
+                    )}
+                  </details>
+                ))}
+              </section>
             ))}
+            {!!trash.length && (
+              <details className="card">
+                <summary>Deleted expenses ({trash.length})</summary>
+                {trash.map((e) => (
+                  <div className={s.line} key={e.id}>
+                    {e.title} · {money(e.amount)}
+                    {(personal || (allowed && (admin || e.by === me.id))) && (
+                      <button
+                        onClick={() =>
+                          personal
+                            ? archive(e.id, false)
+                            : update({ expenses: [e, ...expenses] })
+                        }
+                      >
+                        Restore
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </details>
+            )}
           </>
         ))}
+      {tab === "History" && (
+        <div className="card stack">
+          <h3>Shared ledger history</h3>
+          {!trip.ledgerHistory?.length && <p>No changes recorded yet.</p>}
+          {trip.ledgerHistory?.map(
+            ({ before, after, action, actor, time }, i) => {
+              const row = after ?? before!;
+              return (
+                <div className={s.line} key={i}>
+                  <span>
+                    {action} ·{" "}
+                    {"title" in row
+                      ? row.title
+                      : name(row.from) + " → " + name(row.to)}
+                    <small>
+                      {name(actor)} · {new Date(time).toLocaleString()}
+                    </small>
+                  </span>
+                  <strong>
+                    {before &&
+                      after &&
+                      before.amount !== after.amount &&
+                      money(before.amount) + " → "}
+                    {money(row.amount)}
+                  </strong>
+                </div>
+              );
+            },
+          )}
+        </div>
+      )}
       {tab === "Balances" && (
         <div className="card stack">
           {members.map(({ id, name }) => (
@@ -598,6 +966,37 @@ export default function Money(props: Props & { initial?: string }) {
                   {approved} of {voters.length} approvals · Everyone except
                   guests must approve.
                 </p>
+                <small>
+                  Planned per person ·{" "}
+                  {money(
+                    Math.round(
+                      budget.amount /
+                        members.filter((m) => !trip.departed?.includes(m.id))
+                          .length,
+                    ),
+                  )}
+                </small>
+                {Object.entries<number>(budget.categories ?? {}).map(
+                  ([label, limit]) => {
+                    const spent = expenses.reduce(
+                      (a, e) => a + (e.category === label ? e.amount : 0),
+                      0,
+                    );
+                    return (
+                      <div className={s.line} key={label}>
+                        {label}
+                        <strong className={spent > limit ? "negative" : ""}>
+                          {money(spent)} / {money(limit)}
+                        </strong>
+                        <progress
+                          className={s.progress}
+                          value={Math.min(spent, limit)}
+                          max={limit}
+                        />
+                      </div>
+                    );
+                  },
+                )}
                 {voters.map((m) => (
                   <div key={m.id} className={s.line}>
                     {m.name}
@@ -640,6 +1039,7 @@ export default function Money(props: Props & { initial?: string }) {
                   update({
                     budget: {
                       amount: paise(proposal),
+                      categories: caps,
                       version: (budget?.version || 0) + 1,
                       votes: {},
                       by: me.id,
@@ -659,7 +1059,36 @@ export default function Money(props: Props & { initial?: string }) {
                 <small className="muted">
                   Each proposal starts a fresh vote.
                 </small>
-                <button className="primary" disabled={!(paise(proposal) > 0)}>
+                <details>
+                  <summary>Category limits (optional)</summary>
+                  <div className={s.filters}>
+                    {categories.map((c) => (
+                      <label key={c}>
+                        {c} (₹)
+                        <input
+                          inputMode="decimal"
+                          value={limits[c] ?? ""}
+                          onChange={(e) =>
+                            setLimits({ ...limits, [c]: e.target.value })
+                          }
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </details>
+                {invalidCaps && (
+                  <small className="negative">
+                    Use positive limits within the trip budget.
+                  </small>
+                )}
+                <button
+                  className="primary"
+                  disabled={
+                    invalidCaps ||
+                    !(paise(proposal) > 0) ||
+                    paise(proposal) > 1e11
+                  }
+                >
                   Propose budget
                 </button>
               </form>

@@ -1,0 +1,183 @@
+import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
+import { z } from "zod";
+import { NextRequest, NextResponse } from "next/server";
+import { read, save, keys } from "./store";
+const derive = promisify(scrypt);
+export const hash = (s: string) => createHash("sha256").update(s).digest("hex");
+const emailSchema = z.string().trim().email().max(254).toLowerCase();
+const failure = (message: string, status = 400) =>
+  NextResponse.json({ message }, { status });
+async function passwordFields(password: string) {
+  const salt = randomBytes(16).toString("hex");
+  const digest = (await derive(
+    z.string().min(10).max(128).parse(password),
+    salt,
+    64,
+  )) as Buffer;
+  return { salt, digest: digest.toString("hex") };
+}
+async function matches(password: string, account: any) {
+  const value = (await derive(
+    z.string().max(128).parse(password),
+    account?.salt || randomBytes(16).toString("hex"),
+    64,
+  )) as Buffer;
+  return (
+    !!account?.digest &&
+    timingSafeEqual(value, Buffer.from(account.digest, "hex"))
+  );
+}
+export async function identify(req: NextRequest) {
+  const sid = req.cookies.get("ula")?.value;
+  const session = sid ? await read("session-" + hash(sid)) : null;
+  const data = session?.data;
+  if (!data?.key || data.expiry <= Date.now())
+    return { sid, session, user: null };
+  const account = await read(data.key);
+  if (!account?.data.profile || data.version !== account.data.version)
+    return { sid, session, user: null };
+  const profile = account.data.profile;
+  return {
+    sid,
+    session,
+    user: {
+      ...profile,
+      emailEnabled: !!(
+        process.env.RESEND_API_KEY && process.env.ULA_EMAIL_FROM
+      ),
+      staff: profile.id === process.env.ULA_MODERATOR_ID,
+    },
+    account,
+  };
+}
+type Identity = Awaited<ReturnType<typeof identify>>;
+export async function accounts(
+  req: NextRequest,
+  action: string,
+  d: any,
+  identity: Identity,
+) {
+  const { session, user, sid } = identity;
+  if (action === "logout") {
+    if (sid && session)
+      await save("session-" + hash(sid), { expiry: 0 }, session.etag);
+    const res = NextResponse.json({});
+    res.cookies.delete("ula");
+    return res;
+  }
+  const publicAction = ["register", "login", "recover"].includes(action);
+  if (!publicAction && !user) return failure("Sign in again.", 401);
+  const key = publicAction
+    ? "account-" + hash(emailSchema.parse(d.email))
+    : session.data.key;
+  const record = publicAction ? await read(key) : identity.account;
+  const old = record?.data;
+  const conflict = () => failure("Account changed. Try again.", 409);
+  if (publicAction) {
+    const limitKey = "attempts-" + key;
+    const prior = await read(limitKey);
+    const window =
+      prior?.data.until > Date.now()
+        ? prior.data
+        : { until: Date.now() + 600000, count: 0 };
+    if (window.count >= 12)
+      return failure("Too many attempts. Wait ten minutes.", 429);
+    if (
+      !(await save(
+        limitKey,
+        { ...window, count: window.count + 1 },
+        prior?.etag,
+      ))
+    )
+      return conflict();
+  }
+  let version = old?.version || crypto.randomUUID();
+  if (action === "register") {
+    if (old?.digest || d.adult !== true)
+      return failure("Unable to register. Check eligibility or sign in.");
+    const profile = {
+      name: z.string().trim().min(1).max(80).parse(d.name),
+      id: crypto.randomUUID(),
+    };
+    if (
+      !(await save(
+        key,
+        { profile, version, ...(await passwordFields(d.password)) },
+        record?.etag,
+      ))
+    )
+      return conflict();
+  } else if (action === "login") {
+    if (!(await matches(d.password, old)))
+      return failure("Check your email and password.");
+    if (!old.version && !(await save(key, { ...old, version }, record.etag)))
+      return conflict();
+  } else {
+    if (action === "recover") {
+      if (
+        !old?.recovery ||
+        hash(z.string().trim().max(100).parse(d.code)) !== old.recovery
+      )
+        return failure("Check your email and recovery key.");
+    } else if (!(await matches(d.current, old)))
+      return failure("Check your current password.");
+    if (action === "recoveryKey") {
+      const code = randomBytes(24).toString("base64url");
+      if (!(await save(key, { ...old, recovery: hash(code) }, record.etag)))
+        return conflict();
+      return NextResponse.json(
+        { code },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    if (action === "deleteAccount") {
+      for (const k of await keys("trip-")) {
+        const r = await read(k);
+        if (!r?.data.trip) continue;
+        if (
+          r?.data.users[user.id] ||
+          Object.values(r?.data.pending || {}).includes(user.id)
+        )
+          return failure(
+            "Leave shared trips and withdraw outstanding requests before deleting your account.",
+          );
+      }
+      if (!(await save(key, { deleted: true }, record.etag))) return conflict();
+      const res = NextResponse.json({});
+      res.cookies.delete("ula");
+      return res;
+    }
+    version = crypto.randomUUID();
+    const updated = { ...old, version };
+    if (action === "recover" || action === "password") {
+      Object.assign(updated, await passwordFields(d.password));
+      delete updated.recovery;
+    }
+    if (action === "profile")
+      updated.profile = {
+        ...old.profile,
+        name: z.string().trim().min(1).max(80).parse(d.name),
+      };
+    if (!(await save(key, updated, record.etag))) return conflict();
+  }
+  const value = randomBytes(32).toString("hex"),
+    ttl = 2592000;
+  if (
+    !(await save("session-" + hash(value), {
+      key,
+      version,
+      expiry: Date.now() + ttl * 1000,
+    }))
+  )
+    return conflict();
+  const res = NextResponse.json({});
+  res.cookies.set("ula", value, {
+    httpOnly: true,
+    path: "/",
+    secure: req.nextUrl.protocol === "https:",
+    sameSite: "lax",
+    maxAge: ttl,
+  });
+  return res;
+}

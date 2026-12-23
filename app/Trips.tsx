@@ -26,6 +26,30 @@ function Library({ session: { user, trips }, invite, go, act }: Shared) {
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(true);
   const [code, setCode] = useState(invite);
+  const [preview, setPreview] = useState<{
+    name: string;
+    leader: string;
+    start: string;
+    end: string;
+    guest?: string;
+  } | null>();
+  useEffect(() => {
+    setPreview(undefined);
+    if (!/^[a-z0-9]{12}$/i.test(code)) return;
+    const ctrl = new AbortController();
+    fetch("/api", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "preview", data: { code } }),
+      signal: ctrl.signal,
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((x) => {
+        if (!ctrl.signal.aborted) setPreview(x);
+      })
+      .catch(() => {});
+    return () => ctrl.abort();
+  }, [code]);
   useEffect(() => {
     try {
       const previous = localStorage.getItem(storage);
@@ -51,7 +75,10 @@ function Library({ session: { user, trips }, invite, go, act }: Shared) {
     .map((v) => v.trim())
     .filter(Boolean);
   const badDates = end && start && end < start;
-  const valid = name.trim() && place.trim() && start && end && !badDates;
+  const valid =
+    name.trim() &&
+    place.trim() &&
+    ((!start && !end) || (start && end && !badDates));
   const tooMany = guests.length > 80 || guests.some((g) => g.length > 80);
   const duplicate =
     new Set(guests.map((g) => g.toLowerCase())).size !== guests.length;
@@ -123,11 +150,11 @@ function Library({ session: { user, trips }, invite, go, act }: Shared) {
                 placeholder="Munnar, Kerala"
               />
             </label>
+            <small>Leave both dates empty to decide later.</small>
             <div className={s.dates}>
               <label>
                 Start date
                 <input
-                  required
                   type="date"
                   value={start}
                   onChange={(e) => change({ start: e.target.value })}
@@ -136,7 +163,6 @@ function Library({ session: { user, trips }, invite, go, act }: Shared) {
               <label>
                 End date
                 <input
-                  required
                   type="date"
                   min={start}
                   value={end}
@@ -184,7 +210,7 @@ function Library({ session: { user, trips }, invite, go, act }: Shared) {
             <h3>{name}</h3>
             <span>{place}</span>
             <span>
-              {date(start)} – {date(end)}
+              {start ? date(start) + " – " + date(end) : "Dates flexible"}
             </span>
             <span>Leader · {user.name}</span>
             <span>Guests · {guests.join(", ") || "None yet"}</span>
@@ -271,8 +297,29 @@ function Library({ session: { user, trips }, invite, go, act }: Shared) {
               }}
             />
           </label>
+          {preview === null ? (
+            <small role="alert">
+              Invite unavailable. Ask for a fresh link.
+            </small>
+          ) : (
+            preview && (
+              <div className="stack">
+                <strong>
+                  {preview.name} · Led by {preview.leader}
+                </strong>
+                {preview.start
+                  ? date(preview.start) + " – " + date(preview.end)
+                  : "Dates flexible"}
+                {preview.guest && (
+                  <span>
+                    Joining will claim {preview.guest}’s existing share.
+                  </span>
+                )}
+              </div>
+            )
+          )}
           <button
-            disabled={busy || !code.trim()}
+            disabled={busy || !code.trim() || preview === null}
             className={invite ? "primary" : ""}
           >
             {user ? "Join trip" : "Sign in to join"}
@@ -307,8 +354,11 @@ function Library({ session: { user, trips }, invite, go, act }: Shared) {
                         <strong>{t.name}</strong>
                         {t.place}
                         <span className="muted">
-                          <CalendarDays size={15} /> {date(t.start)} –{" "}
-                          {date(t.end)} · <Users size={15} /> {t.members.length}
+                          <CalendarDays size={15} />{" "}
+                          {t.start
+                            ? date(t.start) + " – " + date(t.end)
+                            : "Dates flexible"}{" "}
+                          · <Users size={15} /> {t.members.length}
                         </span>
                       </span>
                       <ArrowRight size={20} />

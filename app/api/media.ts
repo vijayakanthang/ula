@@ -1,0 +1,86 @@
+import { createHash } from "node:crypto";
+import { z } from "zod";
+import { check } from "../access";
+import type { Trip } from "../model";
+import { discard, keys, read, save } from "./store";
+
+const day = () => Math.floor(Date.now() / 86400000);
+const prefix = (trip: Trip) => "media-" + trip.id + "-";
+const jpeg = "data:image/jpeg;base64,";
+
+export async function stage(
+  trip: Trip,
+  owner: string,
+  id: unknown,
+  src: unknown,
+) {
+  const photo = z
+    .string()
+    .regex(/^[\w-]{1,80}$/)
+    .parse(id);
+  const image = z.string().max(4000000).startsWith(jpeg).parse(src);
+  const payload = image.slice(jpeg.length);
+  const bytes = Buffer.from(payload, "base64");
+  check(
+    bytes.length >= 4 &&
+      bytes.readUInt16BE() === 0xffd8 &&
+      bytes.readUInt16BE(bytes.length - 2) === 0xffd9 &&
+      bytes.toString("base64") === payload,
+  );
+  const digest = createHash("sha256")
+    .update(JSON.stringify([owner, trip.revision, photo, image]))
+    .digest("hex");
+  const key = prefix(trip) + day() + "-" + digest;
+  // Same user, photo and contents can safely repeat an interrupted write.
+  await save(key, { owner, revision: trip.revision, photo, payload });
+  return key;
+}
+
+export async function photoBytes(src: string) {
+  const encoded = src.startsWith(jpeg)
+    ? src.slice(jpeg.length)
+    : (await read(src))?.data.payload;
+  return encoded ? new Uint8Array(Buffer.from(encoded, "base64")) : null;
+}
+
+export async function attachPhotos(before: Trip, next: Trip, owner: string) {
+  for (const p of next.photos) {
+    if (before.photos.some((old) => old.id === p.id)) continue;
+    if (p.src.startsWith(jpeg)) {
+      p.src = await stage(next, owner, p.id, p.src);
+      continue;
+    }
+    check(
+      p.src.startsWith(prefix(next)) &&
+        Number(p.src.split("-").at(-2)) >= day() - 1,
+    );
+    const object = (await read(p.src))?.data;
+    check(
+      object?.owner === owner &&
+        object.photo === p.id &&
+        object.revision === before.revision,
+    );
+  }
+}
+
+// Only sweep old objects after reading current references. New edits cannot
+// attach these keys after the two-day staging window.
+export async function sweep(trip: Trip) {
+  const cutoff = day() - 2;
+  const candidates = (await keys(prefix(trip))).filter(
+    (key) => Number(key.split("-").at(-2)) < cutoff,
+  );
+  if (!candidates.length) return;
+  const current: Trip | undefined = (await read("trip-" + trip.id))?.data.trip;
+  const kept = new Set(current?.photos.map((p) => p.src));
+  for (const key of candidates) if (!kept.has(key)) await discard(key);
+}
+
+export async function removePhotos(before: Trip, next?: Trip) {
+  const kept = new Set(next?.photos.map((p) => p.src));
+  const objects = next
+    ? before.photos.map((p) => p.src)
+    : await keys(prefix(before));
+  for (const key of objects)
+    if (key.startsWith(prefix(before)) && !kept.has(key)) await discard(key);
+}

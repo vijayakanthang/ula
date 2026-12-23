@@ -1,9 +1,12 @@
 import type { Trip, Props } from "./model";
 export type Listing = {
+  saved?: boolean;
+  reported?: boolean;
   pending?: boolean;
   id: string;
   place: string;
   story?: {
+    names?: string[];
     title: string;
     text: string;
     plan: { title: string; day: number }[];
@@ -12,9 +15,18 @@ export type Listing = {
   };
   open?: { title: string; seats: number; details: string; cost: number };
 };
-export type Action = (action: string, data?: any) => Promise<void>;
+export type Action = (action: string, data?: any) => Promise<any>;
 export type Session = {
-  user?: { id: string; name: string };
+  user?: {
+    staff?: boolean;
+    emailEnabled?: boolean;
+    verified?: boolean;
+    id: string;
+    name: string;
+  };
+  blocked?: { id: string; place: string }[];
+  withdrawals?: { id: string; place: string }[];
+  reviews?: { listing: Listing; hidden: boolean; reasons: string[] }[];
   trips: Trip[];
   listings: Listing[];
 };

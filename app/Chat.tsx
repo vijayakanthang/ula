@@ -25,7 +25,7 @@ type Message = {
 };
 const destinations = ["Packing", "Note", "Place"] as const;
 
-export default function Chat({ trip, me, update }: Props) {
+export default function Chat({ trip, me, update, go }: Props) {
   const messages: Message[] = trip.messages;
   const [reply, setReply] = useState<Message>();
   const [menu, setMenu] = useState("");
@@ -177,6 +177,23 @@ export default function Chat({ trip, me, update }: Props) {
                 >
                   <Plus size={14} />
                   Add to plan
+                </button>
+                <button
+                  onClick={() => {
+                    const amount =
+                      m.text
+                        .match(
+                          /(?:₹|INR|Rs[.]?)\s*([0-9,]+(?:\.\d{1,2})?)/i,
+                        )?.[1]
+                        ?.replaceAll(",", "") || "";
+                    sessionStorage.setItem(
+                      "ula-expense:" + trip.id,
+                      JSON.stringify({ title: m.text.slice(0, 100), amount }),
+                    );
+                    go("Expense");
+                  }}
+                >
+                  Draft expense
                 </button>
               </div>
               {menu === m.id && (

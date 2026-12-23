@@ -38,23 +38,28 @@ export default function Home({ trip: t, me, go }: Props) {
   const paid = t.expenses.reduce((n, e) => n + e.amount, 0),
     net = balances(t)[me.id],
     limit = t.budget?.amount;
-  const day = Math.max(
-    1,
-    Math.min(
-      Math.floor((Date.now() - Date.parse(t.start)) / 86400000) + 1,
-      1 + (Date.parse(t.end) - Date.parse(t.start)) / 86400000,
-    ),
-  );
+  const day = !t.start
+    ? 1
+    : Math.max(
+        1,
+        Math.min(
+          Math.floor((Date.now() - Date.parse(t.start)) / 86400000) + 1,
+          1 + (Date.parse(t.end) - Date.parse(t.start)) / 86400000,
+        ),
+      );
   const stops = t.stops.filter((s) => s.day === day);
   const packed = t.items.filter((x) => x.done).length;
-  const date = new Date(
-    Date.parse(t.start) + (day - 1) * 86400000,
-  ).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    weekday: "short",
-    timeZone: "UTC",
-  });
+  const date = !t.start
+    ? ""
+    : new Date(Date.parse(t.start) + (day - 1) * 86400000).toLocaleDateString(
+        "en-GB",
+        {
+          day: "numeric",
+          month: "short",
+          weekday: "short",
+          timeZone: "UTC",
+        },
+      );
   return (
     <div className="home">
       <section className="hero">
@@ -70,7 +75,7 @@ export default function Home({ trip: t, me, go }: Props) {
           </span>
           <span>
             <CalendarDays />
-            {dt(t.start)} – {dt(t.end, true)}
+            {t.start ? dt(t.start) + " – " + dt(t.end, true) : "Dates flexible"}
           </span>
         </div>
         <div className="crew">

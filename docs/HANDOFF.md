@@ -1,6 +1,14 @@
 # Ula / Suttrula development handoff
 
-## 1. Start here
+## Current handoff
+
+The site owner resolved the Netlify configuration issue. PRs 1 and 2 merged. The previous 404 investigation below is historical. Use README.md for current test commands, deployment settings and migration notes.
+
+The trip workflows branch adds membership and succession, account recovery, personal and shared ledgers, planning, private media, publication consent, community reporting, activity alerts and offline retries. Before rolling out, communicate the session and invite reset, configure email and staff access, and check a Netlify preview. Use isolated local data for account and trip tests. Netlify previews can share site storage with production.
+
+## Archived handoff
+
+### 1. Original starting point
 
 **Status at the pause** — A working local MVP exists. Production and the first Netlify Deploy Preview returned HTTP 404. The most urgent task is to make the existing PR preview serve the actual Next.js app and pass the HTTP smoke test. Do not rebuild the project from scratch.
 

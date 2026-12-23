@@ -43,3 +43,44 @@
   accent-color: #c2410c;
   margin: 0;
 }
+.actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.actions button {
+  justify-content: space-between;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 14px 0;
+  box-shadow: none;
+  text-align: left;
+}
+.actions .danger {
+  color: #a11b16;
+}
+.account .delete {
+  background: #a11b16;
+  color: white;
+}
+.notice:empty {
+  display: none;
+}
+.notice {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 14px;
+  border-radius: 14px;
+  background: #edf6eb;
+  color: #22502e;
+  font-size: 0.93rem;
+  line-height: 1.5;
+}
+.notice code {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.account small {
+  line-height: 1.55;
+}

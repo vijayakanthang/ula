@@ -65,3 +65,15 @@
   width: 100%;
   accent-color: #128470;
 }
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 10px;
+  margin-block: 6px;
+}
+.filters > * {
+  min-width: 0;
+}
+.line {
+  overflow-wrap: anywhere;
+}

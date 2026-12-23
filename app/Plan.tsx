@@ -18,21 +18,20 @@ import {
   Utensils,
   X,
 } from "lucide-react";
-import { uid, type Props } from "./model";
+import { uid, type Trip } from "./model";
 import s from "./plan.module.css";
 
-type Stop = {
-  id: string;
-  day: number;
-  title: string;
-  time: string;
-  place: string;
-  type: string;
-  details?: string;
-  checkout?: string;
-};
-type Note = { id: string; title: string; text: string };
-type Item = { id: string; title: string; done: boolean; owner: string };
+import type { Shared } from "./contracts";
+import {
+  type Stop,
+  type Note,
+  type Item,
+  dayMs,
+  mapUrl,
+  stayWarnings,
+  personalItems,
+  noteChanged,
+} from "./planning";
 type Draft = Stop | Note | Item;
 const tabs = ["Days", "Stays", "Notes", "Packing"] as const;
 const categories = ["Activity", "Food", "Transport", "Stay", "Other"];
@@ -42,38 +41,75 @@ const dateFormat = new Intl.DateTimeFormat("en", {
   day: "numeric",
   timeZone: "UTC",
 });
-const dayMs = 86400000;
 
 export default function Plan({
   trip,
+  me,
+  act,
   update,
   initial,
-}: Props & { initial?: string }) {
+}: Shared & { initial?: string }) {
   const [tab, setTab] = useState<(typeof tabs)[number]>(
     initial === "Packing" ? "Packing" : "Days",
   );
   const [day, setDay] = useState(1);
   const [draft, setDraft] = useState<Draft>();
+  const [personal, setPersonal] = useState<Item[]>();
+  const [error, setError] = useState("");
+  const [map, setMap] = useState("");
+  const storageKey = "ula-packing:" + trip.id + ":" + me.id;
   const modal = useRef<HTMLDialogElement>(null);
   useEffect(() => {
+    setError("");
     if (draft) modal.current?.showModal();
     else modal.current?.close();
   }, [draft]);
 
   const start = Date.parse(trip.start);
-  const duration =
-    Math.max(
-      1,
-      ...trip.stops.map((s) => s.day),
-      1 + Math.round((Date.parse(trip.end) - start) / dayMs),
-    ) || 1;
-  const days = Array.from({ length: duration }, (_, index) => index + 1);
+  const duration = Math.max(
+    1,
+    ...trip.stops.map((s) => s.day),
+    1 + Math.round((Date.parse(trip.end) - start) / dayMs) || 1,
+  );
+  const days = Array.from(
+    {
+      length: !Number.isFinite(start) ? Math.min(366, duration + 1) : duration,
+    },
+    (_, index) => index + 1,
+  );
   const dayDate = (number: number) => new Date(start + (number - 1) * dayMs);
   const dayLabel = (number: number) =>
     Number.isFinite(start) ? dateFormat.format(dayDate(number)) : "";
   const stops: Stop[] = trip.stops;
   const notes: Note[] = trip.notes;
-  const items: Item[] = trip.items;
+  const items: Item[] = personal ?? trip.items;
+  const warnings = stayWarnings(stops, start);
+  const editing = draft && "text" in draft ? draft : undefined;
+  const latest = notes.find((note) => note.id === editing?.id);
+  const conflict = editing && noteChanged(editing, latest);
+
+  function showPersonal() {
+    try {
+      setPersonal(personalItems(localStorage.getItem(storageKey)));
+    } catch {
+      window.alert("Could not read personal items on this device.");
+    }
+  }
+
+  function storeItems(next: Item[]) {
+    if (!personal) {
+      update({ items: next });
+      return true;
+    }
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+      setPersonal(next);
+      return true;
+    } catch {
+      window.alert("Could not save personal items. Check browser storage.");
+      return false;
+    }
+  }
   const stays = tab === "Stays";
   const visible = stops.filter((stop) =>
     stays ? stop.type.toLowerCase() === "stay" : stop.day === day,
@@ -114,11 +150,9 @@ export default function Plan({
   }
 
   function patchItem(item: Item, patch: Partial<Item>) {
-    update({
-      items: items.map((entry) =>
-        entry === item ? { ...entry, ...patch } : entry,
-      ),
-    });
+    storeItems(
+      items.map((entry) => (entry === item ? { ...entry, ...patch } : entry)),
+    );
   }
 
   function remove(entry: Draft) {
@@ -126,11 +160,16 @@ export default function Plan({
     if ("day" in entry)
       update({ stops: stops.filter((stop) => stop.id !== entry.id) });
     else if ("done" in entry)
-      update({ items: items.filter((item) => item.id !== entry.id) });
+      storeItems(items.filter((item) => item.id !== entry.id));
     else update({ notes: notes.filter((note) => note.id !== entry.id) });
   }
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  async function persist(patch: Partial<Trip>) {
+    if (trip.id === "demo") update(patch);
+    else await act("update", { patch });
+  }
+
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft) return;
     const form = new FormData(event.currentTarget);
@@ -141,46 +180,72 @@ export default function Plan({
         ? list.map((value) => (value.id === entry.id ? entry : value))
         : [...list, entry];
 
-    if ("day" in draft) {
-      const entry = {
-        ...draft,
-        ...base,
-        day: Number(read("day")),
-        time: read("time"),
-        type: read("type"),
-        place: read("place"),
-        checkout: read("checkout"),
-        details: read("details"),
-      };
-      // Keep manual order intact while inserting new stops before later times.
-      const rest = stops.filter((stop) => stop.id !== draft.id);
-      const index =
-        entry.time &&
-        rest.findIndex(
-          (stop) => stop.day === entry.day && stop.time > entry.time,
-        );
-      if (stops.some((stop) => stop.id === draft.id && stop.day === entry.day))
-        update({ stops: upsert(stops, entry) });
-      else {
-        rest.splice(
-          typeof index === "number" && index >= 0 ? index : rest.length,
-          0,
-          entry,
-        );
-        update({ stops: rest });
+    try {
+      if ("day" in draft) {
+        const number = (name: string) =>
+          read(name) ? Number(read(name)) : undefined;
+        if (Boolean(read("lat")) !== Boolean(read("lng"))) {
+          setError("Enter both coordinates or clear both fields.");
+          return;
+        }
+        const entry = {
+          ...draft,
+          ...base,
+          day: Number(read("day")),
+          time: read("time"),
+          type: read("type"),
+          place: read("place"),
+          checkout:
+            read("type") === "Stay" && !Number.isFinite(start)
+              ? draft.checkout
+              : read("checkout"),
+          details: read("details"),
+          lat: number("lat"),
+          lng: number("lng"),
+          travelMinutes: number("travelMinutes"),
+        };
+        // Keep manual order intact while inserting new stops before later times.
+        const rest = stops.filter((stop) => stop.id !== draft.id);
+        const index =
+          entry.time &&
+          rest.findIndex(
+            (stop) => stop.day === entry.day && stop.time > entry.time,
+          );
+        if (
+          stops.some((stop) => stop.id === draft.id && stop.day === entry.day)
+        )
+          await persist({ stops: upsert(stops, entry) });
+        else {
+          rest.splice(
+            typeof index === "number" && index >= 0 ? index : rest.length,
+            0,
+            entry,
+          );
+          await persist({ stops: rest });
+        }
+        setDay(entry.day);
+        if (stays && entry.type !== "Stay") setTab("Days");
+      } else if ("done" in draft) {
+        if (
+          !storeItems(
+            upsert(items, { ...draft, ...base, owner: read("owner") }),
+          )
+        )
+          return;
+      } else {
+        const note = { ...base, text: read("text") };
+        await persist({
+          notes: conflict
+            ? [...notes, { ...note, id: uid() }]
+            : upsert(notes, note),
+        });
       }
-      setDay(entry.day);
-      if (stays && entry.type !== "Stay") setTab("Days");
-    } else if ("done" in draft) {
-      update({
-        items: upsert(items, { ...draft, ...base, owner: read("owner") }),
-      });
-    } else {
-      update({
-        notes: upsert(notes, { ...draft, ...base, text: read("text") }),
-      });
+      setDraft(undefined);
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "Could not save. Please retry.",
+      );
     }
-    setDraft(undefined);
   }
 
   function actions(entry: Draft) {
@@ -264,6 +329,29 @@ export default function Plan({
         </div>
       )}
 
+      {tab === "Packing" && (
+        <div className={s.line}>
+          <button
+            className={!personal ? "active" : ""}
+            aria-pressed={!personal}
+            onClick={() => setPersonal(undefined)}
+          >
+            Shared
+          </button>
+          <button
+            className={personal ? "active" : ""}
+            aria-pressed={!!personal}
+            onClick={showPersonal}
+          >
+            Personal
+          </button>
+          {personal && (
+            <span className="muted">
+              Saved only in this browser for this trip.
+            </span>
+          )}
+        </div>
+      )}
       {tab === "Packing" && items.length > 0 && (
         <div className={"card " + s.packing}>
           <div className={s.line}>
@@ -290,13 +378,15 @@ export default function Plan({
                 />
                 {item.done ? <s className="muted">{item.title}</s> : item.title}
               </label>
-              <select
-                aria-label={`Assign ${item.title}`}
-                value={item.owner}
-                onChange={(e) => patchItem(item, { owner: e.target.value })}
-              >
-                {owners()}
-              </select>
+              {!personal && (
+                <select
+                  aria-label={`Assign ${item.title}`}
+                  value={item.owner}
+                  onChange={(e) => patchItem(item, { owner: e.target.value })}
+                >
+                  {owners()}
+                </select>
+              )}
               {actions(item)}
             </div>
           ))}
@@ -320,6 +410,7 @@ export default function Plan({
       {(tab === "Days" || stays) && (
         <div className={s.timeline}>
           {visible.map((stop, index) => {
+            const src = mapUrl(stop);
             const Icon =
               stop.type === "Stay"
                 ? BedDouble
@@ -356,11 +447,37 @@ export default function Plan({
                       {stop.place} <ArrowUpRight size={15} />
                     </a>
                   )}
-                  {stop.checkout && (
-                    <p>
-                      Check out {dateFormat.format(new Date(stop.checkout))}
+                  {src && (
+                    <div className={s.map}>
+                      <button
+                        aria-expanded={map === stop.id}
+                        onClick={() => setMap(map === stop.id ? "" : stop.id)}
+                      >
+                        {map === stop.id ? "Hide map" : "View map"}
+                      </button>
+                      {map === stop.id && (
+                        <iframe
+                          title={"Map of " + stop.title}
+                          src={src}
+                          referrerPolicy="no-referrer"
+                        />
+                      )}
+                    </div>
+                  )}
+                  {!!stop.travelMinutes && (
+                    <p className={s.line}>
+                      <Car size={16} /> {stop.travelMinutes} min to get here
                     </p>
                   )}
+                  {warnings.has(stop.id) && (
+                    <p className={s.warning}>{warnings.get(stop.id)}</p>
+                  )}
+                  {stop.checkout &&
+                    Number.isFinite(Date.parse(stop.checkout)) && (
+                      <p>
+                        Check out {dateFormat.format(new Date(stop.checkout))}
+                      </p>
+                    )}
                   {stop.details && <p>{stop.details}</p>}
                   {!stays && visible.length > 1 && (
                     <div className={s.reorder}>
@@ -471,7 +588,7 @@ export default function Plan({
                     <input type="time" name="time" defaultValue={draft.time} />
                   </label>
                 </div>
-                {draft.type === "Stay" && (
+                {draft.type === "Stay" && Number.isFinite(start) && (
                   <label>
                     Check out
                     <input
@@ -479,7 +596,9 @@ export default function Plan({
                       name="checkout"
                       min={
                         Number.isFinite(start)
-                          ? dayDate(draft.day).toISOString().slice(0, 10)
+                          ? dayDate(draft.day + 1)
+                              .toISOString()
+                              .slice(0, 10)
                           : undefined
                       }
                       defaultValue={draft.checkout}
@@ -491,12 +610,52 @@ export default function Plan({
                   <input name="place" defaultValue={draft.place} />
                 </label>
                 <label>
+                  Travel time to this stop (minutes)
+                  <input
+                    type="number"
+                    name="travelMinutes"
+                    min="0"
+                    max="1440"
+                    defaultValue={draft.travelMinutes}
+                  />
+                </label>
+                <details open={draft.lat != null}>
+                  <summary>Map coordinates (optional)</summary>
+                  <div className={s.fields}>
+                    <label>
+                      Latitude
+                      <input
+                        name="lat"
+                        type="number"
+                        step="any"
+                        min="-85"
+                        max="85"
+                        defaultValue={draft.lat}
+                      />
+                    </label>
+                    <label>
+                      Longitude
+                      <input
+                        name="lng"
+                        type="number"
+                        step="any"
+                        min="-180"
+                        max="180"
+                        defaultValue={draft.lng}
+                      />
+                    </label>
+                  </div>
+                  <small>
+                    Opening a map shares these coordinates with OpenStreetMap.
+                  </small>
+                </details>
+                <label>
                   Details
                   <textarea name="details" defaultValue={draft.details} />
                 </label>
               </>
             )}
-            {"done" in draft && (
+            {"done" in draft && !personal && (
               <label>
                 Assigned to
                 <select name="owner" defaultValue={draft.owner}>
@@ -510,8 +669,33 @@ export default function Plan({
                 <textarea name="text" rows={6} defaultValue={draft.text} />
               </label>
             )}
+            {conflict && (
+              <div className={s.warning} role="alert">
+                {latest ? (
+                  <>
+                    <strong>This note changed. Latest version</strong>
+                    <p>{latest.title}</p>
+                    <p>{latest.text}</p>
+                    <button type="button" onClick={() => setDraft(latest)}>
+                      Use my edits to replace this version
+                    </button>
+                  </>
+                ) : (
+                  "This note was deleted. Save your edits as a new note."
+                )}
+              </div>
+            )}
+            {error && (
+              <div className={s.warning} role="alert">
+                {error}
+              </div>
+            )}
             <button className="primary">
-              {draft.id ? "Save changes" : "Add " + noun}
+              {conflict
+                ? "Save as a copy"
+                : draft.id
+                  ? "Save changes"
+                  : "Add " + noun}
             </button>
           </form>
         )}

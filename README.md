@@ -22,10 +22,13 @@ Connect the GitHub repository's main branch to Netlify with the repository root 
 
 - Dashboard, trip management, planning, chat, money, memories, Explore and account use shared components and page-specific chunks. Fonts, original railway artwork and sample portraits are served locally. Sample portraits come from Random User (randomuser.me), portrait IDs men 32, 22, 75, 12 and women 44, 68.
 - Group balances use integer paise. Pending payments reserve suggested transfers. Confirmation by the recipient or a leader representing a guest changes the ledger. Ula does not move money.
-- The server uses scrypt password hashes, HTTP-only sessions, member checks, versioned trip updates and conditional storage writes. The browser checks shared state every 12 seconds while visible. Refresh and retry after a concurrent edit.
-- The service worker caches public assets. Shared operations require connectivity. The sample is kept on this device, including uploaded sample photos.
-- This is an MVP for small groups. The store scans trip records and limits each trip to 4.2 MB including encoded images. Move images to object storage and index membership before scaling. Add abuse controls, email verification, password recovery, invite expiry, moderation and legal review before opening registration to a general audience. Age is self-declared.
-- Remaining roadmap includes verified phone and Google login, maps, personal expenses, leadership succession, full offline synchronization, push notifications, detailed budget categories and moderation workflows.
+- Passwords use scrypt. Changing a password revokes prior sessions. Store recovery keys privately. Upgrading invalidates legacy sessions and undated invitations. Sign in again and regenerate invitations and guest links.
+- Shared trips refresh every 12 seconds while visible. Opting into browser alerts enables polling in hidden tabs, subject to browser throttling. Keep the app open for alerts.
+- During an outage, IndexedDB can hold chat, notes, itinerary, checklist, photo and expense edits for the signed-in user. Reconnect in the app to retry. Export conflicting drafts before discarding them. Starting an authenticated session still requires connectivity.
+- New shared photos use separate private storage. The 4.2 MB trip record limit still includes receipts and older inline images. Departing members lose personal expense data and public photo consent. Shared history and private album photos stay with the trip.
+- Set RESEND_API_KEY and ULA_EMAIL_FROM in the server environment to enable verification email. Use a verified sender. Set ULA_MODERATOR_ID to the designated staff account ID for report review. Never put credentials in client variables.
+- Run `bash tests/smoke.sh` with a disposable local production server on port 3000 and Chromium available at CHROMIUM_PATH (default /usr/bin/chromium). This creates local data and checks accounts, trips, spending, publishing and reconnect behavior.
+- Remaining work includes Google and phone sign-in, background push, complete offline startup, route directions, indexed membership lookup, broader moderation roles and real-device testing. Age is self-declared.
 
 ### Suttrula release
 
