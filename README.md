@@ -26,3 +26,9 @@ Connect the GitHub repository's main branch to Netlify with the repository root 
 - The service worker caches public assets. Shared operations require connectivity. The sample is kept on this device, including uploaded sample photos.
 - This is an MVP for small groups. The store scans trip records and limits each trip to 4.2 MB including encoded images. Move images to object storage and index membership before scaling. Add abuse controls, email verification, password recovery, invite expiry, moderation and legal review before opening registration to a general audience. Age is self-declared.
 - Remaining roadmap includes verified phone and Google login, maps, personal expenses, leadership succession, full offline synchronization, push notifications, detailed budget categories and moderation workflows.
+
+### Suttrula release
+
+The target site is [suttrula.netlify.app](https://suttrula.netlify.app/). In the Netlify project, link this repository and select `main` for production. Use a Netlify Deploy Preview for PRs on a separate test site when handling untrusted changes. The Next.js adapter must build the app and its server functions together. Uploading the source folder or the raw `.next` directory as a static site will leave the API unavailable.
+
+Run `node tests/deployment.mjs` to verify the production domain without creating accounts. Pass a different origin, such as `http://localhost:3000`, to test another build. The check verifies the home screen, responsive artwork, PWA manifest and anonymous API response.

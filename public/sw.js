@@ -1,13 +1,32 @@
 // Cache the public shell only. Never store account responses or invite URLs.
-const version = "ula-shell-v1";
+const version = "ula-shell-v2";
 self.addEventListener("install", (e) =>
   e.waitUntil(
-    caches
-      .open(version)
-      .then((c) => c.addAll(["/", "/hills.webp", "/icon.svg"])),
+    caches.open(version).then(async (c) => {
+      const page = await fetch("/");
+      if (!page.ok) throw Error("Shell unavailable");
+      const html = await page.clone().text();
+      const paths = new Set(
+        Array.from(
+          html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g),
+          (match) => match[1],
+        ),
+      );
+      await c.addAll([...paths, "/icon.svg", "/hills-mobile.webp"]);
+      await c.put("/", page);
+    }),
   ),
 );
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("activate", (e) =>
+  e.waitUntil(
+    (async () => {
+      for (const name of await caches.keys())
+        if (name.startsWith("ula-shell-") && name !== version)
+          await caches.delete(name);
+      await self.clients.claim();
+    })(),
+  ),
+);
 self.addEventListener("fetch", (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== self.location.origin) return;

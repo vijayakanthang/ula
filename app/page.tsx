@@ -79,7 +79,9 @@ export default function App() {
         ? "Plan"
         : page;
   const Page = pages[current as keyof typeof pages] ?? Home;
-  function go(name: string) {
+  function go(name: string, record = true) {
+    if (record && location.hash !== "#" + name)
+      history.pushState({}, "", "#" + name);
     setMenu(false);
     show(false);
     setPage(name);
@@ -97,10 +99,22 @@ export default function App() {
       if (saved) setSample(JSON.parse(saved));
     } catch {}
     const code = new URLSearchParams(location.search).get("invite") || "";
+    function restorePage() {
+      const target = location.hash.slice(1);
+      go(
+        Object.hasOwn(pages, target) ||
+          ["Packing", "Balances", "Expense"].includes(target)
+          ? target
+          : "Home",
+        false,
+      );
+    }
+    window.addEventListener("popstate", restorePage);
+    if (!code) restorePage();
     if (code && !invite) {
       setInvite(code);
-      go("Trips");
-      history.replaceState({}, "", location.pathname);
+      go("Trips", false);
+      history.replaceState({}, "", location.pathname + "#Trips");
     }
     const last = localStorage.getItem("ula-last");
     refresh()
@@ -110,6 +124,7 @@ export default function App() {
       .catch(() => setNotice("Offline. Your sample trip is available."));
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator)
       navigator.serviceWorker.register("/sw.js").catch(() => {});
+    return () => window.removeEventListener("popstate", restorePage);
   }, []);
   useEffect(() => {
     if (current === "Explore" || current === "Trips") refresh().catch(() => {});
