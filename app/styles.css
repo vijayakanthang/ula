@@ -730,3 +730,49 @@ main[inert] {
     padding: 7px 8px;
   }
 }
+.sync {
+  margin: 0 5% 18px;
+  background: #fff0d4;
+}
+.alerts {
+  max-height: 70dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.alerts button {
+  text-align: left;
+  justify-content: start;
+  flex-wrap: wrap;
+}
+.welcome p {
+  max-width: min(380px, 48%);
+  font-size: 17px;
+}
+.welcome .row {
+  margin-top: 24px;
+}
+.hero.welcome button {
+  padding: 10px 18px;
+}
+.hero.welcome button.primary {
+  background: var(--orange);
+}
+.hero.welcome button:not(.primary) {
+  background: #fff;
+}
+@media (max-width: 730px) {
+  .welcome p {
+    max-width: 100%;
+    font-size: 15px;
+  }
+  .welcome .row {
+    margin-top: 10px;
+    gap: 6px;
+  }
+  .hero.welcome button {
+    padding: 9px 12px;
+  }
+  .hero.welcome h1 {
+    font-size: 34px;
+  }
+}

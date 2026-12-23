@@ -1,13 +1,23 @@
+import { stage, attachPhotos, photoBytes, removePhotos, sweep } from "./media";
+import {
+  safetyAction,
+  publicVisible,
+  collectListing,
+  type Safety,
+} from "./safety";
+import type { Session, Listing } from "../contracts";
+import { membership, validInvite, inviteLifetime } from "../membership";
+import { visibleLedger } from "../ledger";
 import { NextRequest, NextResponse } from "next/server";
-import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
-import { promisify } from "node:util";
+import { randomBytes } from "node:crypto";
+import { accounts, identify } from "./accounts";
 import { z } from "zod";
 import { apply, check } from "../access";
 import { keys, read, save } from "./store";
 import type { Member, Trip } from "../model";
-const derive = promisify(scrypt);
+
 const token = () => randomBytes(6).toString("hex").toUpperCase();
-const hash = (s: string) => createHash("sha256").update(s).digest("hex");
+
 const name = z.string().trim().min(1).max(80);
 const guest = (s: string): Member => ({
   id: crypto.randomUUID(),
@@ -17,18 +27,13 @@ const guest = (s: string): Member => ({
 const error = (message: string, status = 400) =>
   NextResponse.json({ message }, { status });
 type RecordTrip = {
+  safety?: Safety;
   trip: Trip;
   users: Record<string, string>;
+  ops?: string[];
   pending: Record<string, string>;
 };
 const conflict = () => error("This trip changed. Refresh and try again.", 409);
-async function identify(req: NextRequest) {
-  const sid = req.cookies.get("ula")?.value;
-  const session = sid ? await read("session-" + hash(sid)) : null;
-  const user = session?.data?.expiry > Date.now() ? session?.data.user : null;
-
-  return { sid, session, user };
-}
 function photoURL(t: Trip, id: string) {
   return "/api?trip=" + t.id + "&photo=" + encodeURIComponent(id);
 }
@@ -38,7 +43,7 @@ export async function GET(req: NextRequest) {
   const tripId = z.uuid().safeParse(params.get("trip"));
   if (!tripId.success) return new Response(null, { status: 404 });
   const record = await read("trip-" + tripId.data);
-  if (!record) return new Response(null, { status: 404 });
+  if (!record?.data.trip) return new Response(null, { status: 404 });
   const { trip, users } = record.data as RecordTrip;
   const { user } = await identify(req);
   const photo = trip.photos.find((p) => p.id === params.get("photo"));
@@ -46,20 +51,21 @@ export async function GET(req: NextRequest) {
     !photo ||
     !(
       (user && users[user.id]) ||
-      (photo.consent && trip.story?.photoIds.includes(photo.id))
+      ((publicVisible(record.data, user?.id) || user?.staff) &&
+        photo.consent &&
+        trip.story?.photoIds.includes(photo.id))
     )
   )
     return new Response(null, { status: 404 });
-  return new Response(
-    new Uint8Array(Buffer.from(photo.src.split(",")[1], "base64")),
-    {
-      headers: {
-        "Content-Type": "image/jpeg",
-        "X-Content-Type-Options": "nosniff",
-        "Cache-Control": "private, no-store",
-      },
+  const bytes = await photoBytes(photo.src);
+  if (!bytes) return new Response(null, { status: 404 });
+  return new Response(bytes, {
+    headers: {
+      "Content-Type": "image/jpeg",
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "private, no-store",
     },
-  );
+  });
 }
 export async function POST(req: NextRequest) {
   try {
@@ -69,101 +75,104 @@ export async function POST(req: NextRequest) {
     )
       return error("Same-site requests only", 403);
     const { action, data: d = {} } = await req.json();
-    const { sid, session, user } = await identify(req);
-    if (action === "login" || action === "register") {
-      const email = z
-        .string()
-        .trim()
-        .email()
-        .max(254)
-        .parse(d.email)
-        .toLowerCase();
-      const password = z.string().min(10).max(128).parse(d.password);
-      const key = "account-" + hash(email),
-        account = (await read(key))?.data;
-      const salt = account?.salt || randomBytes(16).toString("hex");
-      const digest = (await derive(password, salt, 64)) as Buffer;
-      let profile = account?.profile;
-      if (action === "register") {
-        check(d.adult === true);
-        profile = { name: name.parse(d.name), id: crypto.randomUUID() };
-        if (
-          !(await save(key, { salt, profile, digest: digest.toString("hex") }))
-        )
-          return error("Unable to register. Try signing in.");
-      } else if (
-        !account ||
-        !timingSafeEqual(Buffer.from(account.digest, "hex"), digest)
-      )
-        return error("Check your email and password.");
-      const value = randomBytes(32).toString("hex"),
-        ttl = 2592000;
-      check(
-        await save("session-" + hash(value), {
-          user: profile,
-          expiry: Date.now() + ttl * 1000,
-        }),
-      );
-      const res = NextResponse.json({});
-      res.cookies.set("ula", value, {
-        httpOnly: true,
-        path: "/",
-        secure: req.nextUrl.protocol === "https:",
-        sameSite: "lax",
-        maxAge: ttl,
-      });
-      return res;
-    }
-    if (action === "logout") {
-      if (sid && session)
-        await save("session-" + hash(sid), { expiry: 0 }, session.etag);
-      const res = NextResponse.json({});
-      res.cookies.delete("ula");
-      return res;
-    }
+    const identity = await identify(req);
+    const { user } = identity;
+    if (
+      [
+        "login",
+        "register",
+        "recover",
+        "logout",
+        "recoveryKey",
+        "password",
+        "revokeSessions",
+        "profile",
+        "deleteAccount",
+      ].includes(action)
+    )
+      return await accounts(req, action, d, identity);
     if (action === "load") {
       const trips: Trip[] = [],
-        listings = [];
+        listings: Listing[] = [];
+      const community: Pick<
+        Session,
+        "listings" | "blocked" | "reviews" | "withdrawals"
+      > = { listings, blocked: [], reviews: [], withdrawals: [] };
       for (const k of await keys("trip-")) {
         const record = await read(k);
-        if (!record) continue;
+        if (!record?.data.trip) continue;
         const { trip: t, users } = record.data as RecordTrip;
         const me = user && t.members.find((m) => m.id === users[user.id]);
         if (me)
           trips.push({
-            ...t,
+            ...visibleLedger(t, me.id),
             self: me.id,
             photos: t.photos.map((p) => ({ ...p, src: photoURL(t, p.id) })),
             ...(me.role === "Member"
-              ? { claims: undefined, code: undefined, requests: [] }
+              ? {
+                  claimExpires: undefined,
+                  claims: undefined,
+                  code: undefined,
+                  requests: [],
+                }
               : {}),
           } as Trip);
-        if (t.open || t.story) {
+        {
           const s = t.story;
-          listings.push({
-            pending:
-              !!user && Object.values(record.data.pending).includes(user.id),
-            id: t.id,
-            place: t.place,
-            open: t.open,
-            story: s
-              ? {
-                  title: s.title,
-                  text: s.text,
-                  plan: s.plan,
-                  cost: s.cost,
-                  photos: t.photos
-                    .filter((p) => p.consent && s.photoIds.includes(p.id))
-                    .map((p) => photoURL(t, p.id)),
-                }
-              : undefined,
-          });
+          collectListing(
+            community,
+            record.data,
+            {
+              pending:
+                !!user && Object.values(record.data.pending).includes(user.id),
+              id: t.id,
+              place: t.place,
+              open: t.open,
+              story: s
+                ? {
+                    names: t.members
+                      .filter(
+                        (x) =>
+                          t.nameConsent?.[x.id] && !t.departed?.includes(x.id),
+                      )
+                      .map((x) => x.name),
+                    title: s.title,
+                    text: s.text,
+                    plan: s.plan,
+                    cost: s.cost,
+                    photos: t.photos
+                      .filter((p) => p.consent && s.photoIds.includes(p.id))
+                      .map((p) => photoURL(t, p.id)),
+                  }
+                : undefined,
+            },
+            user?.id,
+          );
         }
       }
       return NextResponse.json(
-        { trips, user, listings },
+        { trips, user, ...community },
         { headers: { "Cache-Control": "private, no-store" } },
       );
+    }
+    if (action === "preview") {
+      const code = z
+        .string()
+        .regex(/^[a-zA-Z0-9]{12}$/)
+        .parse(d.code)
+        .toUpperCase();
+      for (const k of await keys("trip-")) {
+        const t: Trip = (await read(k))?.data?.trip;
+        if (t && validInvite(t, code))
+          return NextResponse.json({
+            name: t.name,
+            leader: t.members.find((m) => m.role === "Leader")?.name,
+            start: t.start,
+            end: t.end,
+            guest: t.members.find((m) => t.claims?.[m.id] === code)?.name,
+          });
+      }
+      return error("Invite not found or expired.");
     }
     if (!user) return error("Sign in to continue.", 401);
     const newMember = (role: Member["role"]): Member => ({
@@ -176,14 +185,15 @@ export async function POST(req: NextRequest) {
         .object({
           name,
           place: name,
-          start: z.iso.date(),
-          end: z.iso.date(),
+          start: z.union([z.iso.date(), z.literal("")]),
+          end: z.union([z.iso.date(), z.literal("")]),
           guests: z.array(name).max(80),
         })
         .parse(d);
       check(
-        v.end >= v.start &&
-          Date.parse(v.end) - Date.parse(v.start) <= 365 * 86400000,
+        (!v.start && !v.end) ||
+          (v.end >= v.start &&
+            Date.parse(v.end) - Date.parse(v.start) <= 365 * 86400000),
       );
       const leader = newMember("Leader");
       const t: Trip = {
@@ -195,6 +205,7 @@ export async function POST(req: NextRequest) {
         stage: "Planning",
         revision: 1,
         code: token(),
+        codeExpires: Date.now() + inviteLifetime,
         members: [leader, ...v.guests.map(guest)],
         expenses: [],
         payments: [],
@@ -207,8 +218,9 @@ export async function POST(req: NextRequest) {
         requests: [],
       };
       if (d.source) {
-        const s = (await read("trip-" + z.uuid().parse(d.source)))?.data.trip
-          .story;
+        const source = (await read("trip-" + z.uuid().parse(d.source)))?.data;
+        check(source?.trip && publicVisible(source, user.id));
+        const s = source.trip.story;
         check(s);
         t.stops = s.plan.map((p: any) => ({
           ...p,
@@ -253,11 +265,14 @@ export async function POST(req: NextRequest) {
       if (!key) return error("Invite not found or already used.");
     }
     const current = await read(key);
-    check(key.startsWith("trip-") && current);
+    check(key.startsWith("trip-") && current?.data.trip);
     const r: RecordTrip = current.data,
       t = r.trip;
     const m = t.members.find((x) => x.id === r.users[user.id]);
+    const safety = safetyAction(r, user.id, action, d);
     if (action === "join") {
+      if (!validInvite(t, code))
+        return error("This invitation expired or was revoked.");
       if (m) return NextResponse.json({ id: t.id });
       const target = t.members.find(
         (x) => t.claims?.[x.id] === code && x.role === "Guest",
@@ -265,6 +280,7 @@ export async function POST(req: NextRequest) {
       if (target) {
         target.role = "Member";
         delete t.claims![target.id];
+        delete t.claimExpires?.[target.id];
       } else {
         check(code === t.code);
         t.members.push(newMember("Member"));
@@ -278,6 +294,7 @@ export async function POST(req: NextRequest) {
     } else if (action === "request") {
       check(
         !m &&
+          publicVisible(r, user.id) &&
           t.open &&
           t.open.seats > 0 &&
           !Object.values(r.pending).includes(user.id),
@@ -285,9 +302,37 @@ export async function POST(req: NextRequest) {
       const id = crypto.randomUUID();
       t.requests.push({ id, name: user.name, text: name.parse(d.text) });
       r.pending[id] = user.id;
-    } else {
+    } else if (!safety) {
       if (!m) return error("Members only", 403);
+      if (d.owner) check(d.owner === user.id);
+      const op = d.op ? user.id + ":" + z.uuid().parse(d.op) : null;
+      if (action === "stagePhoto") {
+        const old = t.photos.find((p) => p.id === d.photo);
+        if (old) {
+          check(old.author === m.id);
+          return NextResponse.json({ src: photoURL(t, old.id) });
+        }
+        const src = await stage(t, user.id, d.photo, d.src);
+        await sweep(t).catch(() => console.warn("Photo cleanup deferred"));
+        return NextResponse.json({ src });
+      }
+      if (op && r.ops?.includes(op)) return NextResponse.json({ id: t.id });
+      if (op) r.ops = [op, ...(r.ops || [])].slice(0, 128);
       if (t.revision !== d.revision) return conflict();
+      if (action === "deleteTrip") {
+        check(
+          m.role === "Leader" &&
+            Object.keys(r.users).length === 1 &&
+            !t.open &&
+            !t.story,
+        );
+        if (!(await save(key, { removed: true }, current.etag)))
+          return conflict();
+        await removePhotos(t).catch(() =>
+          console.warn("Trip media cleanup failed"),
+        );
+        return NextResponse.json({});
+      }
       if (action === "update") {
         if (Array.isArray(d.patch?.photos))
           for (const p of d.patch.photos) {
@@ -295,12 +340,10 @@ export async function POST(req: NextRequest) {
               p.src = t.photos.find((old) => old.id === p.id)?.src;
           }
         r.trip = apply(t, m, d.patch);
-      } else {
+        if (d.patch.photos) await attachPhotos(t, r.trip, user.id);
+      } else if (!membership(r, m, action, d, token)) {
         check(m.role === "Leader" || m.role === "Co-leader");
-        if (action === "invite") {
-          check(t.members.some((x) => x.id === d.guest && x.role === "Guest"));
-          t.claims = { ...t.claims, [d.guest]: token() };
-        } else if (action === "guest") t.members.push(guest(d.name));
+        if (action === "guest") t.members.push(guest(d.name));
         else if (action === "decide") {
           const uid = r.pending[z.uuid().parse(d.request)];
           const requester = t.requests.find((x) => x.id === d.request);
@@ -317,10 +360,49 @@ export async function POST(req: NextRequest) {
         } else return error("Unknown action");
       }
     }
-    r.trip.revision = (t.revision || 0) + 1;
+    const section: Record<string, string> = {
+      stops: "Plan",
+      notes: "Plan",
+      items: "Plan",
+      expenses: "Money",
+      payments: "Money",
+      budget: "Money",
+      photos: "Memories",
+      messages: "Chat",
+      stage: "Members",
+      story: "Memories",
+    };
+    const field =
+      action === "update" &&
+      Object.keys(d.patch || {}).find((k) => Object.hasOwn(section, k));
+    if (
+      field ||
+      [
+        "join",
+        "guest",
+        "transfer",
+        "acceptTransfer",
+        "leave",
+        "remove",
+      ].includes(action)
+    ) {
+      const event = {
+        id: crypto.randomUUID(),
+        time: new Date().toISOString(),
+        page: field ? section[field] : "Members",
+        text: field ? m!.name + " updated " + field : "Trip membership changed",
+      };
+      r.trip.events = [event, ...(t.events || [])].slice(0, 40);
+    }
+    if (!safety || action === "withdraw")
+      r.trip.revision = (t.revision || 0) + 1;
     if (Buffer.byteLength(JSON.stringify(r)) > 4200000)
       return error("Trip storage full. Use smaller photos.");
     if (!(await save(key, r, current.etag))) return conflict();
+    if (action === "update" && d.patch.photos)
+      await removePhotos(t, r.trip).catch(() =>
+        console.warn("Photo cleanup deferred"),
+      );
     return NextResponse.json({ id: t.id });
   } catch (e) {
     if (

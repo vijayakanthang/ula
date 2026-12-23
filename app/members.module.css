@@ -55,3 +55,18 @@
   width: 100%;
   min-width: 0;
 }
+.panel {
+  display: grid;
+  gap: 12px;
+  background: #f9e6d7;
+  border-radius: 14px;
+  padding: 16px;
+}
+.controls summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding-block: 10px;
+}
+.controls[open] {
+  width: 100%;
+}

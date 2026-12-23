@@ -1,3 +1,5 @@
+import {canTransition} from './membership'
+import {recordLedger,receiptSchema,personalSchema} from './ledger'
 import { isDeepStrictEqual as same } from "node:util";
 import { z } from "zod";
 import { allocate, outstanding, sum, suggestions } from "./finance";
@@ -27,10 +29,10 @@ const message = row
   .strict();
 const fields = z
   .object({
-    name: label,
+    nameConsent:z.record(id,z.boolean()),name: label,
     place: label,
-    start: z.iso.date(),
-    end: z.iso.date(),
+    start:z.union([z.iso.date(),z.literal("")]),
+    end:z.union([z.iso.date(),z.literal("")]),
     stage: z.enum(["Planning", "Active", "Settling", "Completed", "Cancelled"]),
     stops: z.array(
       row.extend({
@@ -40,7 +42,7 @@ const fields = z
         place: str,
         type: str,
         details: str.optional(),
-        checkout: str.optional(),
+        checkout: str.optional(),lat:z.number().min(-85).max(85).optional(),lng:z.number().min(-180).max(180).optional(),travelMinutes:z.number().int().min(0).max(1440).optional(),
       }),
     ),
     notes: z.array(row.extend({ title: str, text: str })),
@@ -53,10 +55,10 @@ const fields = z
         upi: str.optional(),
       }),
     ),
-    expenses: z.array(
+personal:z.array(personalSchema), expenses: z.array(
       row.extend({
         title: str,
-        category: str,
+receipt:receiptSchema.optional(),disputedBy:z.array(id).optional(), category: str,
         date: str,
         amount,
         paid: amounts,
@@ -72,14 +74,14 @@ const fields = z
     tracker: str,
     budget: z.object({
       amount,
-      version: amount,
+categories:z.record(id,amount).optional(), version: amount,
       by: id,
       votes: z.record(id, z.boolean()),
     }),
     photos: z.array(
       row.extend({
         author: id,
-        src: z.string().regex(/^data:image\/jpeg;base64,/),
+        src: z.string().regex(/^(data:image\/jpeg;base64,|media-[a-f0-9-]{36}-[0-9]+-[a-f0-9]{64}$)/),
         title: str,
         day: amount,
         place: str,
@@ -115,12 +117,13 @@ export function apply(t: Trip, m: Member, raw: unknown): Trip {
   const next = { ...t, ...p };
   for (const v of Object.values(p))
     if (Array.isArray(v)) check(new Set(v.map((r) => r.id)).size === v.length);
+  if(p.stage){check(canTransition(t.stage,p.stage)); if(p.stage!=="Completed")next.story=null}
   if (p.stage || p.open !== undefined || p.tracker !== undefined) check(leader);
   if (["Completed", "Cancelled"].includes(next.stage)) {
     check(!p.open);
     next.open = null;
   }
-  check(Date.parse(next.end) - Date.parse(next.start) <= 365 * 86400000);
+  check((!next.start&&!next.end)||Date.parse(next.end) - Date.parse(next.start) <= 365 * 86400000);
   if (p.stops) check(p.stops.every((stop) => stop.day <= 366));
   if (next.stage === "Completed")
     check(!outstanding(next) && !next.payments.some((x) => !x.confirmed));
@@ -165,6 +168,7 @@ export function apply(t: Trip, m: Member, raw: unknown): Trip {
   }
   if (["name", "place", "start", "end"].some((k) => k in p))
     check(admin && next.end >= next.start);
+  if(p.nameConsent)check(same({...t.nameConsent,[self]:p.nameConsent[self]},p.nameConsent))
   if (p.members) {
     check(t.members.length === p.members.length);
     p.members.forEach((v, i) => {
@@ -184,7 +188,7 @@ export function apply(t: Trip, m: Member, raw: unknown): Trip {
   }
   const can = (who: string) =>
     self === who ||
-    (leader && t.members.some((x) => x.id === who && x.role === "Guest"));
+    ((leader||t.guestManager===self) && t.members.some((x) => x.id === who && x.role === "Guest"));
   if (p.payments) {
     const prev = t.payments.filter((old) => {
       if (p.payments!.some((v) => v.id === old.id)) return true;
@@ -216,13 +220,17 @@ export function apply(t: Trip, m: Member, raw: unknown): Trip {
     });
   }
   if (p.expenses) {
-    check(!t.tracker || self === t.tracker || leader);
-    for (const old of t.expenses)
-      if (!admin && old.by !== self)
-        check(p.expenses.some((x) => same(x, old)));
-    for (const e of p.expenses) {
-      const old = t.expenses.find((x) => x.id === e.id);
+    const canLog=!t.tracker||self===t.tracker||leader
+    for(const old of t.expenses)if(!canLog||(!admin&&old.by!==self))check(p.expenses.some(x=>same({...x,disputedBy:undefined},{...old,disputedBy:undefined})))
+    for(const e of p.expenses){
+      if(!t.expenses.some(x=>x.id===e.id))check(canLog)
+      const old=[...t.expenses,...(t.deletedExpenses||[])].find(x=>x.id===e.id)
       check(e.by === (old?.by ?? self));
+      // Former members can settle existing balances, but cannot incur new charges.
+      for (const id of t.departed ?? []) {
+        check(e.paid[id] === old?.paid[id] && e.split[id] === old?.split[id]);
+        if (Object.hasOwn(e.weights, id)) check(old && Object.hasOwn(old.weights, id));
+      }
       const weights = Object.fromEntries(
         t.members
           .filter((m) => Object.hasOwn(e.weights, m.id))
@@ -299,5 +307,5 @@ export function apply(t: Trip, m: Member, raw: unknown): Trip {
       ),
     };
   }
-  return next;
+  return recordLedger(t,next,self);
 }

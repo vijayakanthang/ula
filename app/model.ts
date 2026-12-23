@@ -5,6 +5,16 @@ export type Member = {
   role: "Leader" | "Co-leader" | "Member" | "Guest";
 };
 export type Trip = {
+  personal?: import("./finance").Expense[];
+  deletedExpenses?: import("./finance").Expense[];
+  ledgerHistory?: import("./finance").Revision[];
+  transferTo?: string;
+  codeExpires?: number;
+  claimExpires?: Record<string, number>;
+  departed?: string[];
+  guestManager?: string;
+  events?: { id: string; time: string; page: string; text: string }[];
+  nameConsent?: Record<string, boolean>;
   self?: string;
   code?: string;
   claims?: Record<string, string>;

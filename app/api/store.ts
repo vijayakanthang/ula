@@ -1,6 +1,7 @@
 import { getStore } from "@netlify/blobs";
 import {
   mkdirSync,
+  rmSync,
   readFileSync,
   readdirSync,
   writeFileSync,
@@ -47,4 +48,10 @@ export async function save(key: string, data: unknown, etag?: string) {
   writeFileSync(temp, JSON.stringify({ data, etag: crypto.randomUUID() }));
   renameSync(temp, folder() + key);
   return true;
+}
+
+export async function discard(key: string) {
+  if (!/^media-[a-z0-9-]+$/i.test(key)) throw Error();
+  if (hosted) return bucket().delete(key);
+  rmSync(folder() + key, { force: true });
 }

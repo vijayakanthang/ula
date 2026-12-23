@@ -1,4 +1,9 @@
 "use client";
+import Notifications, {
+  useTripAlerts,
+  browserAlertsEnabled,
+} from "./Notifications";
+import { stagePhotos } from "./upload";
 import dynamic from "next/dynamic";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -18,10 +23,15 @@ import {
   UserRound,
 } from "lucide-react";
 import Home, { Face } from "./Home";
+import { recordLedger } from "./ledger";
+import { outbox, canQueue, overlay, type Pending } from "./outbox";
 import { demo } from "./seed";
 import type { Trip } from "./model";
 import type { Session, Shared } from "./contracts";
 const pages = {
+  Notifications,
+  Welcome: dynamic(() => import("./Welcome")),
+  Moderation: dynamic(() => import("./Explore").then((m) => m.Moderation)),
   Home,
   Trips: dynamic(() => import("./Trips")),
   Explore: dynamic(() => import("./Explore")),
@@ -65,12 +75,17 @@ export default function App() {
   const [page, setPage] = useState("Home"),
     [menu, setMenu] = useState(false),
     [notice, setNotice] = useState(""),
-    [invite, setInvite] = useState(""),
-    [alerts, show] = useState(false);
+    [invite, setInvite] = useState("");
+  useTripAlerts(session);
   const [saving, setSaving] = useState(false);
   const busy = useRef(false),
     generation = useRef(0);
-  const trip = session.trips.find((t) => t.id === id) ?? sample,
+  const [pending, setPending] = useState<Pending[]>([]);
+  const [syncError, setSyncError] = useState("");
+  const owner = session.user?.id;
+  const myQueue = pending.filter((x) => x.owner === owner);
+  const serverTrip = session.trips.find((t) => t.id === id);
+  const trip = serverTrip ? overlay(serverTrip, myQueue) : sample,
     me = trip.members.find((m) => m.id === trip.self) ?? trip.members[0];
   const current =
     page === "Expense" || page === "Balances"
@@ -83,7 +98,7 @@ export default function App() {
     if (record && location.hash !== "#" + name)
       history.pushState({}, "", "#" + name);
     setMenu(false);
-    show(false);
+
     setPage(name);
     window.scrollTo(0, 0);
   }
@@ -130,14 +145,59 @@ export default function App() {
     if (current === "Explore" || current === "Trips") refresh().catch(() => {});
     const timer = setInterval(() => {
       if (
-        !document.hidden &&
+        (!document.hidden || browserAlertsEnabled(owner)) &&
         !busy.current &&
-        (id !== "demo" || current === "Trips" || current === "Explore")
+        (owner || id !== "demo" || current === "Trips" || current === "Explore")
       )
         refresh().catch(() => {});
     }, 12000);
     return () => clearInterval(timer);
-  }, [id, current]);
+  }, [id, current, owner]);
+  useEffect(() => {
+    let active = true;
+    setSyncError("");
+    if (owner)
+      outbox(owner)
+        .then((q) => {
+          if (active) setPending(q);
+        })
+        .catch(() => setNotice("Offline drafts unavailable in this browser."));
+    else setPending([]);
+    return () => {
+      active = false;
+    };
+  }, [owner]);
+  useEffect(() => {
+    if (!owner || !pending.length) return;
+    const uid = owner;
+    async function retry() {
+      if (busy.current || !navigator.onLine) return;
+      busy.current = true;
+      setSaving(true);
+      generation.current++;
+      try {
+        for (const row of pending.filter((x) => x.owner === uid)) {
+          await api("update", await stagePhotos(row));
+          setPending(await outbox(uid, row.op));
+        }
+        setSyncError("");
+        await refresh();
+      } catch (e) {
+        setSyncError(e instanceof Error ? e.message : "Sync failed");
+      } finally {
+        busy.current = false;
+        setSaving(false);
+      }
+    }
+    const timer = setTimeout(() => {
+      if (!syncError) void retry();
+    }, 500);
+    window.addEventListener("online", retry);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("online", retry);
+    };
+  }, [owner, pending, syncError]);
   async function act(action: string, data: any = {}) {
     if (busy.current) {
       setNotice("Still saving. Please retry.");
@@ -148,6 +208,32 @@ export default function App() {
     generation.current++;
     setNotice("");
     try {
+      const waiting = myQueue.filter((x) => x.id === trip.id);
+      if (action === "update" && owner && canQueue(data.patch)) {
+        const edit: Pending = {
+          op: crypto.randomUUID(),
+          owner,
+          id: trip.id,
+          revision: waiting.length
+            ? waiting.at(-1)!.revision + 1
+            : trip.revision!,
+          patch: data.patch,
+          time: Date.now(),
+        };
+        try {
+          if (waiting.length || !navigator.onLine)
+            throw new TypeError("Offline");
+          await api("update", await stagePhotos(edit));
+        } catch (e) {
+          if (!(e instanceof TypeError)) throw e;
+          setPending(await outbox(owner, edit));
+          return;
+        }
+        await refresh().catch(() => setNotice("Saved. Reconnect to refresh."));
+        return;
+      }
+      if (waiting.length && !["logout", "select"].includes(action))
+        throw Error("Sync pending changes first.");
       const res =
         action === "select"
           ? data
@@ -161,14 +247,27 @@ export default function App() {
         localStorage.setItem("ula-last", res.id);
         select(res.id);
         setInvite("");
-        go("Home");
-      } else if (["login", "register", "logout"].includes(action)) {
-        if (action === "logout") {
+        go(data.page || "Home");
+      } else if (
+        [
+          "login",
+          "register",
+          "recover",
+          "logout",
+          "deleteAccount",
+          "leave",
+          "deleteTrip",
+        ].includes(action)
+      ) {
+        if (
+          ["logout", "deleteAccount", "leave", "deleteTrip"].includes(action)
+        ) {
           localStorage.removeItem("ula-last");
           select("demo");
         }
         go("Trips");
       }
+      return res;
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Could not save.");
       await refresh().catch(() => {});
@@ -180,7 +279,7 @@ export default function App() {
   }
   function update(patch: Partial<Trip>) {
     if (trip.id === "demo") {
-      const t = { ...trip, ...patch };
+      const t = recordLedger(trip, { ...trip, ...patch }, me.id);
       try {
         localStorage.setItem("ula-demo", JSON.stringify(t));
         setSample(t);
@@ -213,11 +312,16 @@ export default function App() {
         />
       )}
       <aside className={menu ? "side visible" : "side"}>
-        <button className="brand" onClick={() => go("Home")}>
+        <button className="brand" onClick={() => go("Welcome")}>
           <img width="38" height="38" src="/icon.svg" alt="" />
           Ula
         </button>
-        <nav>{["Trips", "Explore"].map(link)}</nav>
+        <nav>
+          {["Trips", "Explore"].map(link)}
+          {session.user?.staff && (
+            <button onClick={() => go("Moderation")}>Moderation</button>
+          )}
+        </nav>
         <hr />
         <div className="eyebrow">Current trip</div>
         <button className="switcher" onClick={() => go("Trips")}>
@@ -257,7 +361,7 @@ export default function App() {
           <button
             aria-label="Notifications"
             className="bell"
-            onClick={() => show(!alerts)}
+            onClick={() => go("Notifications")}
           >
             <Bell />
           </button>
@@ -272,27 +376,56 @@ export default function App() {
               <Face member={me} />
             )}
           </button>
-          {alerts && (
-            <section className="card stack alerts">
-              <h3>Notifications</h3>
-              <button onClick={() => go("Members")}>
-                {trip.requests.length} join requests
-              </button>
-              <button onClick={() => go("Money")}>
-                {trip.payments.filter((x) => !x.confirmed).length} pending
-                payments
-              </button>
-              <button onClick={() => go("Chat")}>
-                {trip.messages.at(-1)?.text || "No messages"}
-              </button>
-            </section>
-          )}
         </header>
         {notice && (
           <button role="alert" className="notice" onClick={() => setNotice("")}>
             {notice}
             <X size={16} />
           </button>
+        )}
+        {myQueue.length > 0 && (
+          <section className="card stack sync" role="status">
+            <strong>{myQueue.length} unsynced edits on this device</strong>
+            {syncError ||
+              "Reconnect to sync. Edits remain in this browser until sent."}
+            {syncError && (
+              <div className="row">
+                <button
+                  onClick={() => {
+                    setSyncError("");
+                    setPending([...pending]);
+                  }}
+                >
+                  Retry
+                </button>
+                <a
+                  download="ula-unsynced.json"
+                  href={
+                    "data:application/json;charset=utf-8," +
+                    encodeURIComponent(JSON.stringify(myQueue))
+                  }
+                >
+                  Download my edits
+                </a>
+                <button
+                  onClick={async () => {
+                    if (
+                      confirm(
+                        "Discard all unsynced edits and reload the shared version?",
+                      )
+                    ) {
+                      for (const row of myQueue)
+                        await outbox(row.owner, row.op);
+                      setPending([]);
+                      await refresh();
+                    }
+                  }}
+                >
+                  Discard local edits
+                </button>
+              </div>
+            )}
+          </section>
         )}
         <div className="content" inert={saving}>
           <Page

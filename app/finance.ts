@@ -3,6 +3,9 @@ import type { Member, Trip } from "./model";
 export type Amounts = Record<string, number>;
 export type Mode = "Equal" | "Exact" | "Percent" | "Shares";
 export type Expense = {
+  receipt?: string;
+  disputedBy?: string[];
+  archived?: boolean;
   id: string;
   title: string;
   category: string;
@@ -146,7 +149,7 @@ export function demoExpenses(members: Member[]): Expense[] {
       category: ["Stay", "Travel", "Food", "Activities", "Food", "Activities"][
         i
       ],
-      date: "",
+      date: "2027-01-" + [15, 15, 16, 17, 16, 18][i],
       by,
       amount,
       paid: { [by]: amount },
@@ -155,4 +158,87 @@ export function demoExpenses(members: Member[]): Expense[] {
       weights: split,
     };
   });
+}
+
+export type Revision = {
+  actor: string;
+  time: string;
+  action:
+    | "Added"
+    | "Edited"
+    | "Deleted"
+    | "Restored"
+    | "Disputed"
+    | "Resolved"
+    | "Confirmed"
+    | "Cancelled";
+  before?: Expense | Payment;
+  after?: Expense | Payment;
+};
+
+export const categories = [
+  "Food",
+  "Travel",
+  "Stay",
+  "Activities",
+  "Shopping",
+  "Other",
+];
+
+export function groupSpending(rows: Expense[], key: "date" | "category") {
+  const groups = new Map<string, Expense[]>();
+  for (const row of rows) {
+    const label = row[key] || (key === "date" ? "Undated" : "Other");
+    if (!groups.has(label)) groups.set(label, []);
+    groups.get(label)!.push(row);
+  }
+  return Array.from(groups, ([label, items]) => ({
+    label,
+    items,
+    total: items.reduce((a, e) => a + e.amount, 0),
+  })).sort((a, b) =>
+    key === "category"
+      ? b.total - a.total
+      : a.label === "Undated"
+        ? 1
+        : b.label === "Undated"
+          ? -1
+          : b.label.localeCompare(a.label),
+  );
+}
+
+export function expensesCsv(rows: Expense[], members: Member[]) {
+  const quote = (text: string) =>
+    '"' +
+    (/^[\s\x00-\x1f]*[=+@-]/.test(text) ? "'" : "") +
+    text.replaceAll('"', '""') +
+    '"';
+  const money = (amount: number) => (amount / 100).toFixed(2);
+  const amounts = (values: Amounts) =>
+    members
+      .filter((m) => Object.hasOwn(values, m.id))
+      .map((m) => m.name + " " + money(values[m.id]))
+      .join(" | ");
+  return [
+    [
+      "Date",
+      "Description",
+      "Category",
+      "Total INR",
+      "Paid INR",
+      "Shares INR",
+      "Status",
+    ],
+    ...rows.map((e) => [
+      e.date,
+      e.title,
+      e.category,
+      money(e.amount),
+      amounts(e.paid),
+      amounts(e.split),
+      e.disputedBy?.length ? "Disputed" : "Recorded",
+    ]),
+  ]
+    .map((row) => row.map(quote).join(","))
+    .join("\r\n");
 }

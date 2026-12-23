@@ -1,0 +1,59 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  mapUrl,
+  stayWarnings,
+  noteChanged,
+  personalItems,
+} from "../app/planning";
+
+test("night conflicts include nested stays and allow same-day turnover", () => {
+  const stay = (id: string, day: number, checkout?: string) => ({
+    id,
+    day,
+    checkout,
+    time: "",
+    title: id,
+    type: "Stay",
+    place: "",
+  });
+  const warnings = stayWarnings(
+    [
+      stay("first", 1, "2027-01-04"),
+      stay("inside", 2),
+      stay("third", 3),
+      stay("next", 4),
+      stay("invalid", 5, "2027-01-04"),
+      { ...stay("food", 2), type: "Food" },
+    ],
+    Date.parse("2027-01-01"),
+  );
+  assert.deepEqual([...warnings.keys()].sort(), [
+    "first",
+    "inside",
+    "invalid",
+    "third",
+  ]);
+  assert.match(warnings.get("third")!, /first/);
+});
+test("maps require a valid pair and accept zero coordinates", () => {
+  assert.equal(mapUrl({ lat: 85.01, lng: 0 }), undefined);
+  assert.equal(mapUrl({ lat: 0 }), undefined);
+  const url = new URL(mapUrl({ lat: 0, lng: 0 })!);
+  assert.equal(url.origin, "https://www.openstreetmap.org");
+  assert.equal(url.searchParams.get("marker"), "0,0");
+});
+test("shared notes detect edits or deletion without flagging new or unchanged drafts", () => {
+  const note = { id: "1", title: "Address", text: "Ooty" };
+  assert.equal(noteChanged(note, { ...note }), false);
+  assert.equal(noteChanged({ ...note, id: "" }), false);
+  assert.equal(noteChanged(note), true);
+  assert.equal(noteChanged(note, { ...note, title: "Train" }), true);
+  assert.equal(noteChanged(note, { ...note, text: "Lake" }), true);
+});
+test("personal storage rejects malformed entries", () => {
+  const item = { id: "1", title: "Boots", done: false, owner: "" };
+  assert.deepEqual(personalItems(null), []);
+  assert.deepEqual(personalItems(JSON.stringify([item])), [item]);
+  assert.throws(() => personalItems('[{"title":"Boots"}]'));
+});
