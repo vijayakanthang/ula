@@ -1,0 +1,31 @@
+{
+  "name": "ula",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start",
+    "test": "tsx --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@netlify/blobs": "^11.1.15",
+    "lucide-react": "^1.96.0",
+    "next": "^16.5.3",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}

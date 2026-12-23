@@ -1,0 +1,67 @@
+.line,
+.people,
+.item summary,
+.stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.people {
+  justify-content: flex-start;
+}
+.line {
+  padding: 5px 0;
+}
+.line label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.line input:not([type="checkbox"]) {
+  width: 106px;
+}
+.line input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+}
+.item summary {
+  cursor: pointer;
+  font-weight: 600;
+  flex-wrap: nowrap;
+}
+.item summary::after {
+  content: "⌄";
+  font-size: 18px;
+}
+.item[open] summary::after {
+  content: "⌃";
+}
+.item summary span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.item small,
+.line small {
+  display: block;
+  font-weight: 400;
+  margin-top: 4px;
+}
+.item[open] summary {
+  margin-bottom: 15px;
+}
+.stats div {
+  flex: auto;
+  font-size: 13px;
+}
+.stats strong {
+  display: block;
+  font-size: clamp(17px, 2vw, 24px);
+  margin-top: 6px;
+}
+.progress {
+  width: 100%;
+  accent-color: #128470;
+}

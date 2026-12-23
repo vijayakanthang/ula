@@ -1,0 +1,50 @@
+import { getStore } from "@netlify/blobs";
+import {
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+  renameSync,
+} from "node:fs";
+const hosted =
+  process.env.NETLIFY === "true" || process.env.ULA_STORE === "netlify";
+const bucket = () => getStore({ name: "ula-v1", consistency: "strong" });
+function folder() {
+  mkdirSync(".data", { recursive: true });
+  return ".data/";
+}
+export async function keys(prefix: string) {
+  if (hosted) return (await bucket().list({ prefix })).blobs.map((b) => b.key);
+  return readdirSync(folder()).filter(
+    (k) => k.startsWith(prefix) && !k.includes("."),
+  );
+}
+function local(key: string) {
+  try {
+    return JSON.parse(readFileSync(folder() + key, "utf8"));
+  } catch (e: any) {
+    if (e.code !== "ENOENT") throw e;
+    return null;
+  }
+}
+export async function read(key: string) {
+  if (!/^[a-z0-9_-]+$/i.test(key)) throw Error();
+  if (hosted) return bucket().getWithMetadata(key, { type: "json" });
+  return local(key);
+}
+export async function save(key: string, data: unknown, etag?: string) {
+  if (!/^[a-z0-9_-]+$/i.test(key)) throw Error();
+  if (hosted)
+    return (
+      await bucket().setJSON(
+        key,
+        data,
+        etag ? { onlyIfMatch: etag } : { onlyIfNew: true },
+      )
+    ).modified;
+  if (local(key)?.etag !== etag) return false;
+  const temp = folder() + key + "." + crypto.randomUUID();
+  writeFileSync(temp, JSON.stringify({ data, etag: crypto.randomUUID() }));
+  renameSync(temp, folder() + key);
+  return true;
+}

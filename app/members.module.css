@@ -1,0 +1,57 @@
+.heading,
+.person,
+.invite {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.heading {
+  justify-content: space-between;
+}
+.heading h2,
+.invite h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.member {
+  border-top: 1px solid #1718141a;
+  padding-top: 14px;
+  overflow-wrap: anywhere;
+}
+.person {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.person > span {
+  background: #f9e6d7;
+  color: #9c390d;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.person > div > div {
+  font-size: 0.85rem;
+}
+.invite > div {
+  flex: 1 1 230px;
+  min-width: 0;
+}
+.member .invite {
+  margin-top: 14px;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 14px;
+}
+.fields input,
+.invite input {
+  width: 100%;
+  min-width: 0;
+}

@@ -1,0 +1,332 @@
+"use client";
+import { useEffect, useState } from "react";
+import { ArrowRight, CalendarDays, Users, Plus, Ticket } from "lucide-react";
+import type { Shared } from "./contracts";
+import s from "./trips.module.css";
+
+const blank = { name: "", place: "", start: "", end: "", friends: "", step: 0 };
+const groups = [
+  ["Upcoming", "Planning"],
+  ["Active", "Active", "Settling"],
+  ["Past", "Completed", "Cancelled"],
+];
+const date = (value: string) =>
+  new Date(value + "T00:00:00").toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+export default function Trips(props: Shared) {
+  return <Library key={props.session.user?.id} {...props} />;
+}
+function Library({ session: { user, trips }, invite, go, act }: Shared) {
+  const storage = "ula.tripDraft." + user?.id;
+  const [draft, setDraft] = useState(blank);
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(true);
+  const [code, setCode] = useState(invite);
+  useEffect(() => {
+    try {
+      const previous = localStorage.getItem(storage);
+      if (previous) setDraft({ ...blank, ...JSON.parse(previous) });
+      setCode(invite || sessionStorage.getItem("ula.join") || "");
+    } catch {
+      setSaved(false);
+    }
+  }, [storage, invite]);
+  function change(patch: Partial<typeof blank>) {
+    const next = { ...draft, ...patch };
+    setDraft(next);
+    try {
+      localStorage.setItem(storage, JSON.stringify(next));
+      setSaved(true);
+    } catch {
+      setSaved(false);
+    }
+  }
+  const { name, place, start, end, friends, step } = draft;
+  const guests = friends
+    .split(/[,\n]/)
+    .map((v) => v.trim())
+    .filter(Boolean);
+  const badDates = end && start && end < start;
+  const valid = name.trim() && place.trim() && start && end && !badDates;
+  const tooMany = guests.length > 80 || guests.some((g) => g.length > 80);
+  const duplicate =
+    new Set(guests.map((g) => g.toLowerCase())).size !== guests.length;
+  async function run(action: string, data: object) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await act(action, data);
+      if (action === "create") localStorage.removeItem(storage);
+      if (action === "join") sessionStorage.removeItem("ula.join");
+    } catch {
+      /* The parent displays request errors. */
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (editing && user)
+    return (
+      <form
+        className={"card stack " + s.wizard}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!valid) return change({ step: 0 });
+          if (step < 2) return change({ step: step + 1 });
+          void run("create", {
+            name: name.trim(),
+            place: place.trim(),
+            start,
+            end,
+            guests,
+          });
+        }}
+      >
+        <div className={s.split}>
+          <strong>Step {step + 1} of 3</strong>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setEditing(false)}
+          >
+            Close
+          </button>
+        </div>
+        <div className={s.progress}>
+          {[0, 1, 2].map((i) => (
+            <span key={i} data-filled={i <= step} />
+          ))}
+        </div>
+        <h2>{["Trip details", "Who’s coming?", "Review your trip"][step]}</h2>
+        {step === 0 ? (
+          <>
+            <label>
+              Trip name
+              <input
+                required
+                maxLength={80}
+                value={name}
+                onChange={(e) => change({ name: e.target.value })}
+                placeholder="A weekend in the hills"
+              />
+            </label>
+            <label>
+              Destination
+              <input
+                required
+                maxLength={80}
+                value={place}
+                onChange={(e) => change({ place: e.target.value })}
+                placeholder="Munnar, Kerala"
+              />
+            </label>
+            <div className={s.dates}>
+              <label>
+                Start date
+                <input
+                  required
+                  type="date"
+                  value={start}
+                  onChange={(e) => change({ start: e.target.value })}
+                />
+              </label>
+              <label>
+                End date
+                <input
+                  required
+                  type="date"
+                  min={start}
+                  value={end}
+                  onChange={(e) => change({ end: e.target.value })}
+                />
+              </label>
+            </div>
+            {badDates && (
+              <div role="alert" className="negative">
+                Choose an end date on or after the start date.
+              </div>
+            )}
+          </>
+        ) : step === 1 ? (
+          <>
+            <p>
+              You’ll lead this trip. Add guests for expense splits or invite
+              friends after creating the trip.
+            </p>
+            <label>
+              Guest names (optional)
+              <textarea
+                rows={4}
+                placeholder="Priya, Arun"
+                value={friends}
+                onChange={(e) => change({ friends: e.target.value })}
+              />
+            </label>
+            <small className="muted">
+              Separate names with commas or new lines.
+            </small>
+            {tooMany && (
+              <div role="alert" className="negative">
+                Add up to 80 guests with up to 80 characters per name.
+              </div>
+            )}
+            {duplicate && (
+              <div role="alert" className="negative">
+                Use distinct names so you can tell guests apart.
+              </div>
+            )}
+          </>
+        ) : (
+          <div className={"stack " + s.review}>
+            <h3>{name}</h3>
+            <span>{place}</span>
+            <span>
+              {date(start)} – {date(end)}
+            </span>
+            <span>Leader · {user.name}</span>
+            <span>Guests · {guests.join(", ") || "None yet"}</span>
+          </div>
+        )}
+        <div className={s.split}>
+          {step > 0 && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => change({ step: step - 1 })}
+            >
+              Back
+            </button>
+          )}
+          <button
+            key={step}
+            className="primary"
+            disabled={busy || !valid || (step > 0 && (duplicate || tooMany))}
+          >
+            {step === 2
+              ? "Create trip"
+              : step === 1 && !guests.length
+                ? "Skip"
+                : "Continue"}{" "}
+            <ArrowRight size={17} />
+          </button>
+        </div>
+        <small className="muted">
+          {saved
+            ? "Drafts save on this device."
+            : "Storage unavailable. Keep this page open to retain your draft."}
+        </small>
+      </form>
+    );
+  const hasDraft = Object.values(draft).some(Boolean);
+  return (
+    <section className="stack">
+      <div className={s.split}>
+        <h2>My trips</h2>
+        <button
+          className="primary"
+          disabled={busy}
+          onClick={() => (user ? setEditing(true) : go("Account"))}
+        >
+          <Plus size={18} />
+          {hasDraft ? "Resume draft" : "Create trip"}
+        </button>
+      </div>
+      <div className={s.layout}>
+        <form
+          className={"card stack " + s.join}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const value = code.trim();
+            if (!user) {
+              try {
+                sessionStorage.setItem("ula.join", value);
+              } catch {}
+              return go("Account");
+            }
+            void run("join", { code: value });
+          }}
+        >
+          <h3>
+            <Ticket size={20} /> Join a trip
+          </h3>
+          <label>
+            Invite code
+            <input
+              value={code}
+              required
+              pattern="[a-zA-Z0-9]{12}"
+              title="Enter a 12-character invite code"
+              placeholder="12-character code"
+              onChange={(e) => {
+                let value = e.target.value.trim();
+                if (value.includes("?invite="))
+                  value =
+                    new URLSearchParams(value.slice(value.indexOf("?"))).get(
+                      "invite",
+                    ) || "";
+                setCode(value);
+              }}
+            />
+          </label>
+          <button
+            disabled={busy || !code.trim()}
+            className={invite ? "primary" : ""}
+          >
+            {user ? "Join trip" : "Sign in to join"}
+          </button>
+        </form>
+        <div className="stack">
+          {!trips.length && (
+            <div className="card stack">
+              <h3>Where to next?</h3>
+              <span className="muted">
+                {user
+                  ? "Start a trip or enter an invite code."
+                  : "Sign in to create a trip or join friends with an invite code."}
+              </span>
+            </div>
+          )}
+          {groups.map(([title, ...stages]) => {
+            const items = trips.filter((t) => stages.includes(t.stage));
+            return (
+              items.length > 0 && (
+                <div key={title} className="stack">
+                  <h3>{title}</h3>
+                  {items.map((t) => (
+                    <button
+                      className={"card " + s.trip}
+                      disabled={busy}
+                      key={t.id}
+                      onClick={() => run("select", { id: t.id })}
+                    >
+                      <span className="stack">
+                        <small>{t.stage}</small>
+                        <strong>{t.name}</strong>
+                        {t.place}
+                        <span className="muted">
+                          <CalendarDays size={15} /> {date(t.start)} –{" "}
+                          {date(t.end)} · <Users size={15} /> {t.members.length}
+                        </span>
+                      </span>
+                      <ArrowRight size={20} />
+                    </button>
+                  ))}
+                </div>
+              )
+            );
+          })}
+          <button
+            className={s.demo}
+            disabled={busy}
+            onClick={() => run("select", { id: "demo" })}
+          >
+            Explore the demo trip <ArrowRight size={16} />
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}

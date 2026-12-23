@@ -1,0 +1,72 @@
+.filters,
+.dates {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.filters input {
+  max-width: 310px;
+}
+.dates label {
+  flex: 1 1 145px;
+  min-width: 0;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+.entry {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.entry summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.location {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  color: #c2410c;
+}
+.stop {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid #1718141a;
+}
+.description {
+  white-space: pre-wrap;
+  line-height: 1.65;
+}
+.photos {
+  display: flex;
+  gap: 10px;
+  overflow: auto;
+  scroll-snap-type: x mandatory;
+}
+.photos img {
+  width: 85%;
+  flex: none;
+  aspect-ratio: 1.75;
+  object-fit: cover;
+  border-radius: 14px;
+  scroll-snap-align: start;
+}
+.photos img:only-child {
+  width: 100%;
+}
+.empty {
+  align-items: center;
+  text-align: center;
+  padding-block: clamp(40px, 8vw, 90px);
+}
+.empty p {
+  max-width: 42ch;
+}
