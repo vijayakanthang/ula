@@ -814,52 +814,11 @@ main[inert] {
 .side button.active svg {
   color: var(--orange);
 }
-.side hr {
-  margin: 18px auto;
-  border-color: #ffffff21;
-}
-.side .eyebrow {
-  margin-bottom: 12px;
-  color: #aac9bc;
-}
-.side button[data-page="Create"] svg {
-  color: #ffae74;
-}
-.side button[data-page="Join"] svg {
-  color: #90dccc;
-}
-.side .switcher {
-  margin: 0 0 14px;
-  background: #214239;
-  border: none;
-  padding: 12px;
-}
-.side .switcher small {
-  display: block;
-  color: #bed8cc;
-  font-weight: 500;
-  margin-top: 2px;
-}
 .side .sideFoot {
   border-top: 1px solid #ffffff24;
   padding-top: 12px;
   margin-top: 20px;
 }
-.side .shortcut span {
-  border-radius: 9px;
-  background: #ffd39d;
-  color: #743e14;
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-.side .shortcut:nth-child(even) span {
-  background: #bce1d6;
-  color: #144e40;
-}
-.side .shortcut strong,
 .top .tripTitle,
 .top .sectionTitle {
   white-space: nowrap;
@@ -924,7 +883,7 @@ main[inert] {
     right: auto;
     bottom: max(13px, env(safe-area-inset-bottom));
     transform: translateX(-50%);
-    width: min(94vw, 460px);
+    width: min(92vw, 370px);
     padding: 6px;
     gap: 1px;
     background: #122f29;
@@ -949,11 +908,6 @@ main[inert] {
   }
   .bottom button.active svg {
     color: #ffb779;
-  }
-  .bottom button[data-page="Chat"],
-  .bottom button[data-page="Create"] {
-    background: #c2410c;
-    color: white;
   }
   .bottom button svg {
     height: 21px;
@@ -1002,4 +956,62 @@ main[inert] {
     gap: 5px;
     padding-inline: 10px;
   }
+}
+
+/* Global destinations stay separate from the open trip. */
+.side nav button { min-height: 52px; font-size: 16px; }
+.side .currentTrip {
+  border-left: 2px solid #7da69a;
+  border-radius: 0;
+  margin: 8px 0 0 24px;
+  width: calc(100% - 24px);
+  color: #ffddb2;
+  font-size: 14px;
+}
+.currentTrip strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tripTools {
+  max-width: 1280px;
+  margin: 0 auto 24px;
+  padding-inline: clamp(24px,3.4vw,64px);
+  display: flex;
+  gap: 8px;
+}
+.tripTools button {
+  transition-property: color, background-color;
+  background: transparent;
+  border: 0;
+  color: #495650;
+  min-height: 48px;
+  gap: 7px;
+  padding: 0 14px;
+  border-radius: 14px;
+}
+.tripTools button:hover { background: #eeeae1; }
+.tripTools button.active { background: #ffead7; color: #9e360b; font-weight: 750; }
+.tripTools button.active svg, .bottom button.active svg { stroke-width: 2.5; }
+.tripTools button:focus-visible, .bottom button:focus-visible, .side button:focus-visible {
+  outline: 3px solid #159d9a;
+  outline-offset: 1px;
+}
+@media (max-width: 1100px) {
+  .tripTools { gap: 2px; padding-inline: 16px; }
+  .tripTools button { padding: 0 10px; }
+}
+@media (max-width: 960px) {
+  .top [aria-label="Account"] { display: none; }
+  .bottom button { font-size: 12px; }
+  .bottom button.active { background: #fff1da; color: #60301b; }
+  .bottom button.active svg { color: #bf410c; }
+  .tripTools { justify-content: center; }
+}
+@media (max-width: 730px) {
+  .tripTools { padding-inline: 8px; margin-bottom: 16px; }
+  .tripTools button {
+    flex: 1; flex-direction: column; padding: 6px 0; gap: 4px;
+    font-size: clamp(11px,3vw,14px); min-height: 56px;
+  }
+  .tripTools [data-page="Members"] { display: none; }
+}
+@media (min-width: 731px) {
+  .top [aria-label="Trip members"] { display: none; }
 }

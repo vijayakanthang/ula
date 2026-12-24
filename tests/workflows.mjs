@@ -19,9 +19,9 @@ async function exercise(viewport) {
     root.getByRole("button", { name, exact: true });
   const content = page.locator(".content");
   const nav = async (name) => {
-    const menu = button("Menu");
-    if (await menu.isVisible()) await menu.click();
-    await button(name, page.locator(".side")).click();
+    if (name === "Members" && viewport.width <= 730)
+      return button("Trip members").click();
+    await button(name, page.locator(".tripTools")).click();
   };
   const check = async (locator, step) => {
     await locator.waitFor();
@@ -97,6 +97,7 @@ async function exercise(viewport) {
       "Notifications",
     );
 
+    await page.goBack();
     await nav("Money");
     await button("Personal").click();
     await button("Add expense", content).click();

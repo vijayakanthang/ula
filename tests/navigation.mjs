@@ -51,12 +51,14 @@ try {
   await guest.getByText(/Led by Traveler/).waitFor();
   await button(guest, "Join trip").click();
   await guest.locator(".hero").waitFor();
-  await button(guest.locator(".bottom"), "Chat").click();
+  assert.deepEqual(await guest.locator(".bottom button").allTextContents(), ["Explore","My trips","Account"]);
+  assert.equal(await guest.locator('.bottom [aria-current]').innerText(), "My trips");
+  await button(guest.locator(".tripTools"), "Chat").click();
   await guest.getByRole("log").waitFor();
   assert.equal(await guest.locator(".bottom").count(), 0);
   await button(guest, "Back to trip").click();
   await guest.locator(".hero").waitFor();
-  await button(guest.locator(".bottom"), "Money").click();
+  await button(guest.locator(".tripTools"), "Money").click();
   await guest.waitForURL("**/#Money");
   await guest.goBack();
   await guest.locator(".hero").waitFor();

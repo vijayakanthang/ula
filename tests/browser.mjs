@@ -26,7 +26,7 @@ try {
   await page.reload({ waitUntil: "networkidle" });
   await page.getByText("₹49,000", { exact: false }).first().waitFor();
   for (const name of [
-    "Trip home",
+    "Overview",
     "Money",
     "Chat",
     "Plan",
@@ -37,8 +37,9 @@ try {
     "Sign in",
   ]) {
     await page.setViewportSize({ width: 1366, height: 940 });
+    if (name === "Plan") await button("Back to trip").click();
     await page
-      .locator(".side")
+      .locator(["My trips","Explore","Sign in"].includes(name) ? ".side" : ".tripTools")
       .getByRole("button", { name, exact: true })
       .click();
     await page.waitForFunction(

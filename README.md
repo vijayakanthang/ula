@@ -1,6 +1,6 @@
 # Ula
 
-Ula is a mobile and desktop group trip planner. Explore opens with public stories and open trips. **Try Ooty** opens an optional sample that stays in local browser storage. Choose **Create trip** or **Join trip** to sign in with a username or email and password, or Google when configured. After sign-in, Ula resumes the requested action. Inside a trip, use the sidebar or mobile navigation to plan, chat, track expenses and share memories. Full-screen chat has its own back button. Share the general invitation with new members. Send a guest's individual claim link privately to preserve their existing expenses.
+Ula is a mobile and desktop group trip planner. Explore opens with public stories and open trips. **Try Ooty** opens an optional sample that stays in local browser storage. Choose **Create trip** or **Join trip** to sign in with a username or email and password, or Google when configured. After sign-in, Ula resumes the requested action. The mobile bar links to Explore, My trips and Account. Open a trip to find Overview, Plan, Chat, Money and Memories below its name. On phones, the people icon opens Members. Full-screen chat has its own back button. Share the general invitation with new members. Send a guest's individual claim link privately to preserve their existing expenses.
 
 ## Development
 

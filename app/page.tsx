@@ -10,8 +10,6 @@ import {
   Bell,
   Compass,
   ChevronRight,
-  Plus,
-  Ticket,
   House,
   MessagesSquare,
   CalendarDays,
@@ -43,7 +41,7 @@ const pages = {
   Chat: dynamic(() => import("./Chat")),
   Account: dynamic(() => import("./Account")),
 };
-const library = ["Explore", "Trips", "Create", "Join"];
+const library = ["Explore", "Trips", "Account"];
 const inside = ["Home", "Plan", "Chat", "Money", "Memories", "Members"];
 const protectedPages = [
   "Create",
@@ -53,8 +51,7 @@ const protectedPages = [
   "Moderation",
 ];
 const nav = {
-  Create: Plus,
-  Join: Ticket,
+  Account: UserRound,
   Notifications: Bell,
   Trips: BriefcaseBusiness,
   Explore: Compass,
@@ -501,41 +498,26 @@ export default function App() {
     } else act("update", { patch }).catch(() => {});
   }
   const props: Shared = { trip, me, update, act, go, session, invite };
-  const link = (key: string, compact = false) => {
+  const link = (key: string) => {
     const Icon = nav[key as keyof typeof nav];
+    const active =
+      current === key ||
+      (key === "Trips" && (inTrip || ["Join", "Create"].includes(page)));
     return (
       <button
         key={key}
         data-page={key}
-        aria-label={
-          !compact && key === "Create"
-            ? "Start a new trip"
-            : !compact && key === "Join"
-              ? "Enter invite code"
-              : undefined
+        className={active ? "active" : ""}
+        aria-current={
+          active ? (current === key ? "page" : "location") : undefined
         }
-        className={current === key ? "active" : ""}
-        aria-current={current === key ? "page" : undefined}
         onClick={() => go(key)}
       >
-        <Icon aria-hidden size={21} />
-        {compact
-          ? (
-              {
-                Home: "Home",
-                Trips: "Trips",
-                Create: "Create",
-                Join: "Join",
-                Memories: "Album",
-              } as Record<string, string>
-            )[key] || label(key)
-          : label(key)}
+        <Icon aria-hidden size={22} />
+        {key === "Home" ? "Overview" : label(key)}
       </button>
     );
   };
-  const contextTrip =
-    inTrip ||
-    ((current === "Notifications" || current === "Account") && !!serverTrip);
   const sidebarAccount = (
     <button
       onClick={() => go("Account")}
@@ -573,46 +555,11 @@ export default function App() {
         <nav aria-label="Travel">
           {["Explore", "Trips"].map((k) => link(k))}
         </nav>
-        <hr />
-        {contextTrip ? (
-          <>
-            <button className="switcher" onClick={() => go("Trips")}>
-              <span />
-              <strong>
-                {trip.name}
-                <small>{trip.id === "demo" ? "Sample trip" : trip.stage}</small>
-              </strong>
-              <ChevronRight size={15} />
-            </button>
-            <nav aria-label="Trip tools">{inside.map((k) => link(k))}</nav>
-          </>
-        ) : (
-          <>
-            <div className="eyebrow">Get started</div>
-            <nav aria-label="Trip actions">
-              {["Create", "Join"].map((k) => link(k))}
-            </nav>
-            {owner && session.trips.length > 0 && (
-              <>
-                <hr />
-                <div className="eyebrow">Your trips</div>
-                <nav aria-label="Quick access">
-                  {session.trips.slice(0, 4).map((t) => (
-                    <button
-                      key={t.id}
-                      className="shortcut"
-                      onClick={() =>
-                        void act("select", { id: t.id }).catch(() => {})
-                      }
-                    >
-                      <span>{t.place[0]}</span>
-                      <strong>{t.name}</strong>
-                    </button>
-                  ))}
-                </nav>
-              </>
-            )}
-          </>
+        {inTrip && (
+          <button className="currentTrip" onClick={() => go("Home")}>
+            <House size={18} />
+            <strong>{trip.name}</strong>
+          </button>
         )}
         <div className="spacer" />
         <nav className="sideFoot" aria-label="Personal">
@@ -642,12 +589,6 @@ export default function App() {
                 <button className="tripTitle" onClick={() => go("Home")}>
                   {trip.name}
                 </button>
-                {current !== "Home" && (
-                  <>
-                    <ChevronRight className="crumb" size={15} />
-                    <b className="crumb">{label(current)}</b>
-                  </>
-                )}
               </>
             ) : (
               <b className="sectionTitle">
@@ -699,6 +640,11 @@ export default function App() {
               </button>
             )}
           </header>
+        )}
+        {inTrip && !chat && (
+          <nav className="tripTools" aria-label="Trip tools">
+            {inside.map((k) => link(k))}
+          </nav>
         )}
         {notice && (
           <button role="alert" className="notice" onClick={() => setNotice("")}>
@@ -764,13 +710,9 @@ export default function App() {
           )}
         </div>
       </main>
-      {!chat && page !== "Account" && (
-        <nav
-          className="bottom"
-          inert={menu}
-          aria-label={inTrip ? "Trip navigation" : "Main navigation"}
-        >
-          {(inTrip ? inside.slice(0, 5) : library).map((k) => link(k, true))}
+      {!chat && (
+        <nav className="bottom" inert={menu} aria-label="Main navigation">
+          {library.map((k) => link(k))}
         </nav>
       )}
     </div>
