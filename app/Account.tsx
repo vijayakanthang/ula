@@ -210,6 +210,7 @@ function AccountForm({ session, act }: Shared) {
   return (
     <div className={s.account}>
       <div className="card stack" aria-busy={busy}>
+        {!user && !register && !recover && <Identity member={false} />}
         {user ? (
           <>
             <div className="row">
@@ -501,7 +502,6 @@ function AccountForm({ session, act }: Shared) {
         {!user && !register && !recover && (
           <>
             <EmailRecovery />
-            <Identity member={false} />
           </>
         )}
       </div>
