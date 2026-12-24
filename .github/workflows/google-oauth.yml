@@ -1,0 +1,59 @@
+name: Configure Google OAuth
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency: ula-google-production
+jobs:
+  configure:
+    if: github.ref == 'refs/heads/main' && github.repository == 'vijayakanthang/ula'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Sync production OAuth settings and request Netlify build
+        env:
+          GOOGLE_OAUTH_JSON: ${{ secrets.GOOGLE_OAUTH_JSON }}
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+        run: |
+          node <<'JS'
+          const token = process.env.NETLIFY_AUTH_TOKEN
+          const site = 'c2d0011d-9393-4d06-9841-cba907598347'
+          const origin = 'https://suttrula.netlify.app'
+          async function api(path, method='GET', data, optional=false) {
+            const res = await fetch('https://api.netlify.com/api/v1'+path, {
+              method, redirect:'error', signal:AbortSignal.timeout(20000),
+              headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+              body:data && JSON.stringify(data)
+            })
+            if (optional && res.status===404) return null
+            if (!res.ok) {
+              console.error('Netlify request failed with HTTP '+res.status)
+              throw Error()
+            }
+            if(method==='GET') return res.json()
+          }
+          async function main() {
+            let web
+            try { web=JSON.parse(process.env.GOOGLE_OAUTH_JSON).web } catch {}
+            if (!token || !web?.client_id?.endsWith('.apps.googleusercontent.com') ||
+                typeof web.client_secret!=='string' || !web.client_secret ||
+                !web.redirect_uris?.includes(origin+'/api/identity')) {
+              console.error('Check NETLIFY_AUTH_TOKEN and GOOGLE_OAUTH_JSON including the production callback.')
+              process.exitCode=1
+              return
+            }
+            const project = await api('/sites/'+site)
+            if (project.name!=='suttrula' || !project.account_id || project.build_settings?.repo_branch!=='main') throw Error()
+            const root='/accounts/'+encodeURIComponent(project.account_id)+'/env'
+            const query='?site_id='+site
+            for (const [key,value] of Object.entries({GOOGLE_CLIENT_ID:web.client_id, GOOGLE_CLIENT_SECRET:web.client_secret, ULA_ORIGIN:origin})) {
+              const path=root+'/'+key+query
+              const row={context:'production',value}
+              const existing=await api(path,'GET',undefined,true)
+              if(existing) await api(path,'PATCH',row)
+              else await api(root+query,'POST',[{key,values:[row]}])
+            }
+            await api('/sites/'+site+'/builds?branch=main','POST',{})
+            console.log('Production settings synced. Check Netlify for the deployment result.')
+          }
+          main().catch(()=>{console.error('Configuration failed. Check Netlify access and site settings.');process.exitCode=1})
+          JS
