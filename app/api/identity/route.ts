@@ -147,14 +147,7 @@ async function directGoogle(req: NextRequest, code: string, state: string) {
   const key = "account-" + hash(email.parse(info.email)),
     subject = hash(info.sub);
   const record = await read(key);
-  const redirect = (path: string) =>
-    NextResponse.redirect(origin() + path, {
-      status: 303,
-      headers: {
-        "Referrer-Policy": "no-referrer",
-        "Cache-Control": "no-store",
-      },
-    });
+  const redirect = (path: string) => json({ next: path });
   if (record?.data.profile) {
     if (record.data.identities?.google !== subject)
       return setDirect(redirect("/?identity=link#Account"), "");
@@ -226,6 +219,13 @@ export async function POST(req: NextRequest) {
         enabled: { phone: false, google: false },
         linked: { phone: false, google: false },
       });
+    }
+    if (d.action === "googleCallback" && enabled().google) {
+      const code = z.string().min(1).max(4096).parse(d.code);
+      const state = z.string().min(1).max(128).parse(d.state);
+      return state.startsWith("direct-")
+        ? await directGoogle(req, code, state)
+        : await finish(req, "google", code, undefined, state);
     }
     const { user, account, session, sid } = await identify(req);
     if (d.action === "config")
@@ -347,6 +347,7 @@ async function finish(
   p: "google" | "phone",
   code: string,
   to?: string,
+  googleState?: string,
 ) {
   const [flow, verifier] = (req.cookies.get(cookie)?.value || "").split(".");
   if (!flow.startsWith("id-flow-" + p + "-") || !verifier) return fail();
@@ -366,11 +367,7 @@ async function finish(
       : !!user
   )
     return fail();
-  if (
-    p === "google" &&
-    hash(req.nextUrl.searchParams.get("state") || "") !== row.state
-  )
-    return fail();
+  if (p === "google" && hash(googleState || "") !== row.state) return fail();
   if (to && hash(to) !== row.subject) return fail();
   if (!(await save(flow, { ...row, tries: row.tries + 1 }, record.etag)))
     return fail();
@@ -402,27 +399,48 @@ async function finish(
   } else if (data.identities?.[p] !== subject) return fail();
   const response =
     p === "google"
-      ? NextResponse.redirect(origin() + (user ? "/#Account" : "/#Trips"), 303)
+      ? json({ next: user ? "/#Account" : "/#Trips" })
       : json({ ok: true });
   response.headers.set("Referrer-Policy", "no-referrer");
   response.cookies.set(cookie, "", { path: "/api/identity", maxAge: 0 });
   return user ? response : issueSession(req, row.key, row.version, response);
 }
 
-export async function GET(req: NextRequest) {
-  if (!enabled().google || !process.env.ULA_ORIGIN)
-    return fail("Unavailable.", 503);
-  try {
-    const code = z
-      .string()
-      .min(1)
-      .max(4096)
-      .parse(req.nextUrl.searchParams.get("code"));
-    const state = req.nextUrl.searchParams.get("state");
-    if (state?.startsWith("direct-"))
-      return await directGoogle(req, code, state);
-    const response = await finish(req, "google", code);
-    if (response.status === 303) return response;
-  } catch {}
-  return NextResponse.redirect(origin() + "/?identity=failed#Account", 303);
+// Keep the browser callback independent of storage, token exchange and session
+// writes. The page removes the code before making a same-origin request.
+export async function GET() {
+  const nonce = randomBytes(18).toString("base64");
+  return new Response(
+    `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Google sign-in · Ula</title>
+<style nonce="${nonce}">body{font:1rem/1.6 system-ui;background:#faf8f2;color:#20251f;max-width:30rem;margin:14vh auto;padding:1.5rem}a{color:#a23810}</style></head>
+<body><main><h1>Ula</h1><p role="status">Finishing Google sign-in…</p>
+<a href="/#Account">Return to sign in</a></main>
+<script nonce="${nonce}">
+(async () => {
+ const params=new URLSearchParams(location.search)
+ history.replaceState(null,"","/api/identity")
+ const code=params.get("code"),state=params.get("state")
+ if(!code||!state) return location.replace("/?identity=failed#Account")
+ const result=await fetch("/api/identity",{
+ method:"POST",headers:{"Content-Type":"application/json"},
+ body:JSON.stringify({action:"googleCallback",code,state}),
+ signal:AbortSignal.timeout(25000),redirect:"error"
+ })
+ if(!result.ok)throw Error()
+ const {next}=await result.json()
+ if(!["/#Trips","/#Account","/?identity=link#Account","/?identity=setup#Account"].includes(next))throw Error()
+ location.replace(next)
+})().catch(()=>{document.querySelector("p").textContent="Google sign-in could not finish. Return to Ula and start a fresh sign-in."})
+</script></body></html>`,
+    {
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "private, no-store",
+        "Referrer-Policy": "no-referrer",
+        "Content-Security-Policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'`,
+      },
+    },
+  );
 }
