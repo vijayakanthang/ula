@@ -1,7 +1,32 @@
 "use client";
 import { useEffect, useState } from "react";
+import { ArrowLeft, ArrowRight, Mail, CheckCircle2 } from "lucide-react";
+import s from "./account.module.css";
+function GoogleMark() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.57c2.09-1.92 3.27-4.75 3.27-8.09Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.76c-.99.66-2.25 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.84 14.11a6.6 6.6 0 0 1 0-4.22V7.05H2.18a11 11 0 0 0 0 9.9Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 5.36c1.62 0 3.06.56 4.2 1.64l3.15-3.15A10.55 10.55 0 0 0 12 1a11 11 0 0 0-9.82 6.05l3.66 2.84C6.71 7.29 9.14 5.36 12 5.36Z"
+      />
+    </svg>
+  );
+}
 type Provider = "google" | "phone";
 type Config = {
+  setupName?: string;
   enabled: Record<Provider, boolean>;
   linked: Record<Provider, boolean>;
 };
@@ -16,11 +41,19 @@ async function post(data: object) {
   return result;
 }
 
-export default function Identity({ member }: { member: boolean }) {
+export default function Identity({
+  member,
+  children,
+}: {
+  member: boolean;
+  children?: React.ReactNode;
+}) {
   const [config, setConfig] = useState<Config>();
   const [provider, setProvider] = useState<Provider>();
   const [message, setMessage] = useState("");
   const [setup, setSetup] = useState(false);
+  const [emailMode, setEmailMode] = useState(false);
+  const [other, setOther] = useState(false);
   const [busy, setBusy] = useState(false);
   const [number, setNumber] = useState("");
   useEffect(() => {
@@ -31,80 +64,120 @@ export default function Identity({ member }: { member: boolean }) {
         "This email already has a Ula account. Sign in with your password and link Google in Account.",
       );
     if (status === "failed") {
-      setMessage(
-        "Google sign-in failed. Use your password to check your linked account.",
-      );
+      setMessage("Google sign-in was interrupted. Please try again.");
       history.replaceState({}, "", location.pathname + location.hash);
     }
     post({ action: "config" })
       .then(setConfig)
-      .catch(() => {});
+      .catch(() =>
+        setConfig({
+          enabled: { google: false, phone: false },
+          linked: { google: false, phone: false },
+        }),
+      );
   }, []);
-  if (!config) return null;
+  if (!config)
+    return member ? null : (
+      <small role="status">Checking sign-in options…</small>
+    );
   const providers = (["google", "phone"] as const).filter(
     (p) => config.enabled[p] || config.linked[p],
   );
-  if (!providers.length) return null;
-  if (setup && !member && config.enabled.google)
+  if (setup && !member) {
+    const cancel = () => {
+      history.replaceState({}, "", "/#Account");
+      setSetup(false);
+      setMessage("");
+    };
+    if (config.setupName === undefined)
+      return (
+        <>
+          <h2>Start sign-in again</h2>
+          <small>Your Google sign-up session is unavailable or expired.</small>
+          <button onClick={cancel}>Back to sign in</button>
+        </>
+      );
     return (
       <form
         className="stack"
         onSubmit={async (e) => {
           e.preventDefault();
-          const fields = Object.fromEntries(new FormData(e.currentTarget));
+          if (busy) return;
+          const fields = new FormData(e.currentTarget);
           setBusy(true);
           try {
             await post({
-              ...fields,
-              adult: fields.adult === "on",
+              name: fields.get("name"),
+              adult: fields.has("adult"),
               action: "completeGoogle",
             });
             location.replace("/#Trips");
           } catch {
             setMessage(
-              "Setup expired or the account changed. Start again with Google.",
+              "We couldn’t finish setup. Check your connection or start again with Google.",
             );
-          } finally {
             setBusy(false);
           }
         }}
       >
-        <h3>Finish your Google sign-up</h3>
+        <div className={s.verified}>
+          <GoogleMark /> Google connected <CheckCircle2 size={16} />
+        </div>
+        <div>
+          <h2>Welcome to Ula</h2>
+          <p className={s.intro}>Choose the name your travel group will see.</p>
+        </div>
         <label>
           Display name
-          <input name="name" required maxLength={80} autoComplete="name" />
-        </label>
-        <label>
-          Choose a Ula password for account settings
           <input
-            name="password"
-            type="password"
+            name="name"
+            defaultValue={config.setupName}
             required
-            minLength={10}
-            maxLength={128}
-            autoComplete="new-password"
+            pattern=".*\S.*"
+            maxLength={80}
+            autoComplete="name"
           />
         </label>
-        <label>
-          <input type="checkbox" name="adult" required /> I’m 18 or older and
-          agree to the{" "}
-          <a href="/terms" target="_blank" rel="noopener">
-            terms
-          </a>
-          . Read the{" "}
-          <a href="/privacy" target="_blank" rel="noopener">
-            privacy policy
-          </a>
-          .
+        <label className={s.agree}>
+          <input type="checkbox" name="adult" required />
+          <span>
+            I’m 18 or older and agree to the{" "}
+            <a href="/terms" target="_blank" rel="noopener">
+              terms
+            </a>
+            . I’ve read the{" "}
+            <a href="/privacy" target="_blank" rel="noopener">
+              privacy policy
+            </a>
+            .
+          </span>
         </label>
+        {message && <small role="alert">{message}</small>}
         <button className="primary" disabled={busy}>
-          Finish sign-up
+          {busy ? "Creating account…" : "Finish sign-up"}{" "}
+          <ArrowRight size={17} />
         </button>
-        <a href="/#Account" onClick={() => setSetup(false)}>
+        <button
+          type="button"
+          className={s.quiet}
+          disabled={busy}
+          onClick={cancel}
+        >
           Cancel
-        </a>
-        <span role="alert">{message}</span>
+        </button>
       </form>
+    );
+  }
+  if (!providers.length) return member ? null : <>{children}</>;
+  if (!member && emailMode)
+    return (
+      <>
+        <button className={s.back} onClick={() => setEmailMode(false)}>
+          <ArrowLeft size={16} />
+          Sign-in options
+        </button>
+        {children}
+      </>
     );
   const unlink = provider && config.linked[provider];
   const label = (p: Provider) =>
@@ -115,6 +188,14 @@ export default function Identity({ member }: { member: boolean }) {
       {member && <h3>Linked sign-in</h3>}
       {!provider ? (
         <>
+          {!member && (
+            <div>
+              <h2>Welcome to Ula</h2>
+              <p className={s.intro}>
+                Sign in or create an account to plan trips together.
+              </p>
+            </div>
+          )}
           {!member && config.enabled.google && (
             <button
               type="button"
@@ -129,23 +210,49 @@ export default function Identity({ member }: { member: boolean }) {
                 }
               }}
             >
+              <GoogleMark />
               Continue with Google
             </button>
           )}
-          {providers.map((p) => (
-            <button
-              type="button"
-              key={p}
-              onClick={() => {
-                setProvider(p);
-                setMessage("");
-              }}
-            >
-              {!member && p === "google"
-                ? "Linked Google account with a different email"
-                : label(p)}
-            </button>
-          ))}
+          {!member && (
+            <>
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={() => {
+                  setEmailMode(true);
+                  setMessage("");
+                }}
+              >
+                <Mail size={18} />
+                Continue with email
+              </button>
+              <button
+                type="button"
+                className={s.quiet}
+                disabled={busy}
+                aria-expanded={other}
+                onClick={() => setOther(!other)}
+              >
+                {other ? "Fewer options" : "Other sign-in options"}
+              </button>
+            </>
+          )}
+          {(member || other) &&
+            providers.map((p) => (
+              <button
+                type="button"
+                key={p}
+                onClick={() => {
+                  setProvider(p);
+                  setMessage("");
+                }}
+              >
+                {!member && p === "google"
+                  ? "Use a different linked Google email"
+                  : label(p)}
+              </button>
+            ))}
         </>
       ) : (
         <form

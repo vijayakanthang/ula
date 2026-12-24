@@ -21,6 +21,8 @@ export type Session = {
     staff?: boolean;
     emailEnabled?: boolean;
     verified?: boolean;
+    googleOnly?: boolean;
+    googleVerifiedUntil?: number;
     id: string;
     name: string;
   };

@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NextRequest } from "next/server";
-import { hash, identify, passwordFields } from "../app/api/accounts";
+import { accounts, hash, identify, passwordFields } from "../app/api/accounts";
 import { read, save } from "../app/api/store";
 import { POST, GET } from "../app/api/identity/route";
 
@@ -38,6 +38,7 @@ test("Linked Google and SMS sign-in require valid one-use challenges", async (t)
       if (endpoint.endsWith("/userinfo"))
         return Response.json({
           sub: "google-user",
+          name: "Asha Rao",
           email: "new@example.org",
           email_verified: true,
         });
@@ -127,7 +128,7 @@ test("Linked Google and SMS sign-in require valid one-use challenges", async (t)
   async function direct() {
     const start = await post({ action: "google" }, "");
     const auth = new URL((await start.json()).redirect);
-    assert.equal(auth.searchParams.get("scope"), "openid email");
+    assert.equal(auth.searchParams.get("scope"), "openid email profile");
     const cookie = "ula-google=" + start.cookies.get("ula-google")!.value;
     const state = auth.searchParams.get("state");
     return post({ action: "googleCallback", code: "test", state }, cookie);
@@ -138,17 +139,76 @@ test("Linked Google and SMS sign-in require valid one-use challenges", async (t)
   const setup = await direct();
   assert.match((await setup.json()).next, /identity=setup/);
   const setupCookie = "ula-google=" + setup.cookies.get("ula-google")!.value;
+  assert.equal(
+    (await (await post({ action: "config" }, setupCookie)).json()).setupName,
+    "Asha Rao",
+  );
   const input = {
     action: "completeGoogle",
     name: "Traveler",
     adult: true,
-    password,
   };
   assert.equal(
     (await post({ ...input, adult: false }, setupCookie)).status,
     400,
   );
-  assert.equal((await post(input, setupCookie)).status, 200);
+  const created = await post(input, setupCookie);
+  assert.equal(created.status, 200);
+  assert.equal(
+    (await (await post({ action: "config" }, setupCookie)).json()).setupName,
+    undefined,
+  );
+  const reqFor = (sid: string) =>
+    new NextRequest(url, { headers: { cookie: "ula=" + sid } });
+  const act = async (sid: string, action: string, data: object = {}) => {
+    const req = reqFor(sid);
+    return accounts(req, action, data, await identify(req));
+  };
+  const first = created.cookies.get("ula")!.value;
+  const user = (await identify(reqFor(first))).user!;
+  assert.equal(user.googleOnly, true);
+  assert.ok(user.googleVerifiedUntil > Date.now());
+  for (const action of ["password", "recoveryKey"])
+    assert.equal((await act(first, action, { password })).status, 403);
+  assert.equal(
+    (await post({ action: "unlink", provider: "google" }, "ula=" + first))
+      .status,
+    403,
+  );
+  assert.equal(
+    (
+      await act("", "register", {
+        email: "new@example.org",
+        password,
+        adult: true,
+        name: "Duplicate",
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (await act("", "login", { email: "new@example.org", password })).status,
+    400,
+  );
+  const profile = await act(first, "profile", { name: "Updated" });
+  assert.equal(profile.status, 200);
+  const second = profile.cookies.get("ula")!.value;
+  const renamed = (await identify(reqFor(second))).user!;
+  assert.equal(renamed.name, "Updated");
+  assert.equal(renamed.googleVerifiedUntil, user.googleVerifiedUntil);
+  assert.equal((await identify(reqFor(first))).user, null);
+  const revoke = await act(second, "revokeSessions");
+  const third = revoke.cookies.get("ula")!.value;
+  const expiredKey = "session-" + hash(third),
+    session = await read(expiredKey);
+  assert.equal(session!.data.googleVerifiedUntil, user.googleVerifiedUntil);
+  await save(
+    expiredKey,
+    { ...session!.data, googleVerifiedUntil: Date.now() - 1 },
+    session!.etag,
+  );
+  for (const action of ["profile", "revokeSessions", "deleteAccount"])
+    assert.equal((await act(third, action, { name: "Wrong" })).status, 403);
   assert.equal((await post(input, setupCookie)).status, 400);
   const signedIn = await direct();
   assert.match((await signedIn.json()).next, /#Trips/);
@@ -156,8 +216,17 @@ test("Linked Google and SMS sign-in require valid one-use challenges", async (t)
   const newKey = "account-" + hash("new@example.org");
   const account = await read(newKey);
   assert.equal(account!.data.profile.verified, true);
+  assert.equal(account!.data.digest, undefined);
+  assert.equal(account!.data.salt, undefined);
   await save(newKey, { ...account!.data, identities: {} }, account!.etag);
   const refused = await direct();
   assert.match((await refused.json()).next, /identity=link/);
   assert.equal(refused.cookies.get("ula"), undefined);
+  const changed = await read(newKey);
+  await save(newKey, account!.data, changed!.etag);
+  assert.equal(
+    (await act(signedIn.cookies.get("ula")!.value, "deleteAccount")).status,
+    200,
+  );
+  assert.equal((await read(newKey))!.data.deleted, true);
 });

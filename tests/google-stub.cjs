@@ -15,6 +15,7 @@ global.fetch = async function (input, ...args) {
   if (url === "https://openidconnect.googleapis.com/v1/userinfo")
     return Response.json({
       sub: "fixture",
+      name: "Test traveler",
       email: process.env.TEST_EMAIL,
       email_verified: true,
     });

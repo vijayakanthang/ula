@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NextRequest } from "next/server";
-import { hash, identify, matches } from "../app/api/accounts";
+import { hash, identify, matches, passwordFields } from "../app/api/accounts";
 import { read, save } from "../app/api/store";
 import { requestReset, redeemReset } from "../app/api/resetEmail";
 import { POST } from "../app/api/verify/route";
@@ -32,6 +32,7 @@ test("Only verified addresses can receive one-use resets and prior sessions are 
     version = "v1";
   await save(key, {
     profile: { id: "abc" },
+    ...(await passwordFields("initial-password")),
     version,
     recovery: "old",
     identities: { phone: "test" },
@@ -64,4 +65,14 @@ test("Only verified addresses can receive one-use resets and prior sessions are 
   assert.ok(await matches(password, updated));
   assert.equal(updated.recovery, undefined);
   assert.equal(updated.identities, undefined);
+  const googleEmail = "google@example.org";
+  await save("account-" + hash(googleEmail), {
+    profile: { id: "def", verified: true },
+    version,
+    identities: { google: "subject" },
+  });
+  await requestReset(googleEmail);
+  assert.equal(sent.length, 2);
+  await save("reset-def", { digest: hash(code), sent: Date.now(), version });
+  assert.equal(await redeemReset(googleEmail, code, password), false);
 });

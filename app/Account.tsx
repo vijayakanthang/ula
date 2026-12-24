@@ -210,7 +210,7 @@ function AccountForm({ session, act }: Shared) {
   return (
     <div className={s.account}>
       <div className="card stack" aria-busy={busy}>
-        {!user && !register && !recover && <Identity member={false} />}
+        {!user && <div className={s.landscape} aria-hidden="true" />}
         {user ? (
           <>
             <div className="row">
@@ -281,16 +281,18 @@ function AccountForm({ session, act }: Shared) {
                       />
                     </label>
                   )}
-                  <label>
-                    Current password
-                    <input
-                      name="current"
-                      type="password"
-                      autoComplete="current-password"
-                      required
-                      maxLength={128}
-                    />
-                  </label>
+                  {!user.googleOnly && (
+                    <label>
+                      Current password
+                      <input
+                        name="current"
+                        type="password"
+                        autoComplete="current-password"
+                        required
+                        maxLength={128}
+                      />
+                    </label>
+                  )}
                   {setting === "password" && (
                     <label>
                       New password
@@ -330,23 +332,49 @@ function AccountForm({ session, act }: Shared) {
               ) : (
                 <>
                   <h3>Profile & security</h3>
+                  {user.googleOnly &&
+                    (user.googleVerifiedUntil ?? 0) <= Date.now() && (
+                      <small role="status">
+                        To change your account, sign out and sign in again with
+                        Google.
+                      </small>
+                    )}
                   <div className={s.actions}>
-                    {(Object.keys(settings) as Setting[]).map((k) => (
-                      <button
-                        key={k}
-                        disabled={busy}
-                        className={k === "deleteAccount" ? s.danger : undefined}
-                        onClick={() => {
-                          select(k);
-                          setNotice("");
-                        }}
-                      >
-                        {settings[k][0]}
-                        <ArrowRight size={16} aria-hidden />
-                      </button>
-                    ))}
+                    {(Object.keys(settings) as Setting[])
+                      .filter(
+                        (k) =>
+                          !user.googleOnly ||
+                          !["password", "recoveryKey"].includes(k),
+                      )
+                      .map((k) => (
+                        <button
+                          key={k}
+                          disabled={
+                            busy ||
+                            (user.googleOnly &&
+                              (user.googleVerifiedUntil ?? 0) <= Date.now())
+                          }
+                          className={
+                            k === "deleteAccount" ? s.danger : undefined
+                          }
+                          onClick={() => {
+                            select(k);
+                            setNotice("");
+                          }}
+                        >
+                          {settings[k][0]}
+                          <ArrowRight size={16} aria-hidden />
+                        </button>
+                      ))}
                   </div>
-                  <Identity member />
+                  {user.googleOnly ? (
+                    <small>
+                      Signed in with Google. Manage your sign-in security in
+                      your Google Account.
+                    </small>
+                  ) : (
+                    <Identity member />
+                  )}
                   <h3>Private export</h3>
                   <small>
                     Download your profile, requests, memberships, personal
@@ -360,155 +388,154 @@ function AccountForm({ session, act }: Shared) {
               ))}
           </>
         ) : (
-          <form onSubmit={submit} className="stack">
-            <h2>
-              {recover
-                ? "Reset your password"
-                : register
-                  ? "Create your account"
-                  : "Welcome back"}
-            </h2>
-            <div className="tabs">
-              {["Sign in", "Create account"].map((text, i) => (
+          <Identity member={false}>
+            <form onSubmit={submit} className="stack">
+              <h2>
+                {recover
+                  ? "Reset your password"
+                  : register
+                    ? "Create your account"
+                    : "Welcome back"}
+              </h2>
+              <div className={s.authTabs}>
+                {["Sign in", "Create account"].map((text, i) => (
+                  <button
+                    key={text}
+                    type="button"
+                    className={
+                      !recover && register === Boolean(i) ? "active" : ""
+                    }
+                    aria-pressed={!recover && register === Boolean(i)}
+                    disabled={busy}
+                    onClick={() => {
+                      setRecover(false);
+                      setRegister(Boolean(i));
+                      setVisible(false);
+                    }}
+                  >
+                    {text}
+                  </button>
+                ))}
+              </div>
+              {register && (
+                <label>
+                  Name
+                  <input
+                    name="name"
+                    required
+                    maxLength={80}
+                    pattern=".*\S.*"
+                    title="Enter your name"
+                    autoComplete="name"
+                  />
+                </label>
+              )}
+              <label>
+                Email
+                <input
+                  name="email"
+                  required
+                  type="email"
+                  autoComplete="username"
+                />
+              </label>
+              <div>
+                {recover && (
+                  <label>
+                    Recovery key
+                    <input
+                      name="code"
+                      type="password"
+                      required
+                      maxLength={100}
+                      autoComplete="off"
+                    />
+                    <small>
+                      Use your saved key once. Resetting signs out other
+                      sessions and removes linked sign-in methods and this key.
+                    </small>
+                  </label>
+                )}
+                <label htmlFor="account-password">
+                  {recover ? "New password" : "Password"}
+                </label>
+                <div className={s.password}>
+                  <input
+                    id="account-password"
+                    key={recover ? "recover" : String(register)}
+                    name="password"
+                    type={visible ? "text" : "password"}
+                    required
+                    minLength={10}
+                    maxLength={128}
+                    autoComplete={
+                      register || recover ? "new-password" : "current-password"
+                    }
+                    aria-describedby={
+                      register || recover ? "password-length" : undefined
+                    }
+                  />
+                  <button
+                    type="button"
+                    aria-label={visible ? "Hide password" : "Show password"}
+                    onClick={() => setVisible(!visible)}
+                  >
+                    {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+                {(register || recover) && (
+                  <small className="muted" id="password-length">
+                    10–128 characters
+                  </small>
+                )}
+              </div>
+              {register && (
+                <label className={s.confirm}>
+                  <input type="checkbox" name="adult" required />
+                  I’m 18 or older
+                </label>
+              )}
+              {register && (
+                <small>
+                  By creating an account, you agree to the{" "}
+                  <a href="/terms" target="_blank" rel="noopener">
+                    Terms
+                  </a>{" "}
+                  and acknowledge the{" "}
+                  <a href="/privacy" target="_blank" rel="noopener">
+                    Privacy Policy
+                  </a>
+                  .
+                </small>
+              )}
+              <button type="submit" className="primary" disabled={busy}>
+                {busy
+                  ? "Please wait…"
+                  : recover
+                    ? "Reset password"
+                    : register
+                      ? "Create account"
+                      : "Sign in"}
+                <ArrowRight size={17} aria-hidden />
+              </button>
+              {!register && !recover && (
                 <button
-                  key={text}
                   type="button"
-                  className={
-                    !recover && register === Boolean(i) ? "active" : ""
-                  }
-                  aria-pressed={!recover && register === Boolean(i)}
+                  className={s.quiet}
                   disabled={busy}
                   onClick={() => {
-                    setRecover(false);
-                    setRegister(Boolean(i));
+                    setRecover(true);
                     setVisible(false);
                   }}
                 >
-                  {text}
+                  Use a recovery key
                 </button>
-              ))}
-            </div>
-            {register && (
-              <label>
-                Name
-                <input
-                  name="name"
-                  required
-                  maxLength={80}
-                  pattern=".*\S.*"
-                  title="Enter your name"
-                  autoComplete="name"
-                />
-              </label>
-            )}
-            <label>
-              Email
-              <input
-                name="email"
-                required
-                type="email"
-                autoComplete="username"
-              />
-            </label>
-            <div>
-              {recover && (
-                <label>
-                  Recovery key
-                  <input
-                    name="code"
-                    type="password"
-                    required
-                    maxLength={100}
-                    autoComplete="off"
-                  />
-                  <small>
-                    Use your saved key once. Resetting signs out other sessions
-                    and removes linked sign-in methods and this key.
-                  </small>
-                </label>
               )}
-              <label htmlFor="account-password">
-                {recover ? "New password" : "Password"}
-              </label>
-              <div className={s.password}>
-                <input
-                  id="account-password"
-                  key={recover ? "recover" : String(register)}
-                  name="password"
-                  type={visible ? "text" : "password"}
-                  required
-                  minLength={10}
-                  maxLength={128}
-                  autoComplete={
-                    register || recover ? "new-password" : "current-password"
-                  }
-                  aria-describedby="password-length"
-                />
-                <button
-                  type="button"
-                  aria-label={visible ? "Hide password" : "Show password"}
-                  onClick={() => setVisible(!visible)}
-                >
-                  {visible ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-              <small className="muted" id="password-length">
-                10–128 characters
-              </small>
-            </div>
-            {register && (
-              <label className={s.confirm}>
-                <input type="checkbox" name="adult" required />
-                I’m 18 or older
-              </label>
-            )}
-            {register && (
-              <small>
-                By creating an account, you agree to the{" "}
-                <a href="/terms" target="_blank" rel="noopener">
-                  Terms
-                </a>{" "}
-                and acknowledge the{" "}
-                <a href="/privacy" target="_blank" rel="noopener">
-                  Privacy Policy
-                </a>
-                .
-              </small>
-            )}
-            <button type="submit" className="primary" disabled={busy}>
-              {busy
-                ? "Please wait…"
-                : recover
-                  ? "Reset password"
-                  : register
-                    ? "Create account"
-                    : "Sign in"}
-              <ArrowRight size={17} aria-hidden />
-            </button>
-            {!register && !recover && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  setRecover(true);
-                  setVisible(false);
-                }}
-              >
-                Use a recovery key
-              </button>
-            )}
-          </form>
-        )}
-        {!user && !register && !recover && (
-          <>
-            <EmailRecovery />
-          </>
+            </form>
+            {!register && !recover && <EmailRecovery />}
+          </Identity>
         )}
       </div>
-      <p className="muted">
-        Demo edits stay in this browser. Shared trips are saved to your account
-        and sync with your group.
-      </p>
     </div>
   );
 }

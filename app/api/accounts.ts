@@ -44,6 +44,8 @@ export async function identify(req: NextRequest) {
     session,
     user: {
       ...profile,
+      googleOnly: !account.data.digest && !!account.data.identities?.google,
+      googleVerifiedUntil: data.googleVerifiedUntil ?? 0,
       emailEnabled: !!(
         process.env.RESEND_API_KEY && process.env.ULA_EMAIL_FROM
       ),
@@ -96,7 +98,7 @@ export async function accounts(
   }
   let version = old?.version || crypto.randomUUID();
   if (action === "register") {
-    if (old?.digest || d.adult !== true)
+    if (old?.profile || old?.digest || d.adult !== true)
       return failure("Unable to register. Check eligibility or sign in.");
     const profile = {
       name: z.string().trim().min(1).max(80).parse(d.name),
@@ -118,10 +120,19 @@ export async function accounts(
   } else {
     if (action === "recover") {
       if (
-        !old?.recovery ||
+        !old?.digest ||
+        !old.recovery ||
         hash(z.string().trim().max(100).parse(d.code)) !== old.recovery
       )
         return failure("Check your email and recovery key.");
+    } else if (user?.googleOnly) {
+      if (!["profile", "revokeSessions", "deleteAccount"].includes(action))
+        return failure("This account uses Google sign-in.", 403);
+      if (!(user.googleVerifiedUntil > Date.now()))
+        return failure(
+          "Sign out and sign back in with Google to confirm this change.",
+          403,
+        );
     } else if (!(await matches(d.current, old)))
       return failure("Check your current password.");
     if (action === "recoveryKey") {
@@ -166,13 +177,21 @@ export async function accounts(
     if (!(await save(key, updated, record.etag))) return conflict();
     if (old?.profile) await clearPush(old.profile.id).catch(() => {});
   }
-  return issueSession(req, key, version);
+  // Session renewal must never extend the original Google verification window.
+  return issueSession(
+    req,
+    key,
+    version,
+    undefined,
+    !publicAction && user?.googleOnly ? user.googleVerifiedUntil : 0,
+  );
 }
 export async function issueSession(
   req: NextRequest,
   key: string,
   version: string,
   res: NextResponse = NextResponse.json({}),
+  googleVerifiedUntil = 0,
 ) {
   const value = randomBytes(32).toString("hex"),
     ttl = 2592000;
@@ -181,6 +200,7 @@ export async function issueSession(
       key,
       version,
       expiry: Date.now() + ttl * 1000,
+      googleVerifiedUntil,
     }))
   )
     return failure("Session changed. Try again.", 409);

@@ -16,9 +16,11 @@ export default function Privacy() {
       </p>
       <h2>What we store and why</h2>
       <p>
-        We use your profile, hashed email identifier, password hash, session and
-        sign-in records to manage access and prevent abuse. If you link a
-        provider, we use its identifier to recognize you. We process your
+        We use your profile, hashed email identifier, session and sign-in
+        records to manage access and prevent abuse. We store a password hash
+        only for accounts with a Ula password. Google sign-up uses your verified
+        email and suggests a display name from your Google profile. If you link
+        a provider, we use its identifier to recognize you. We process your
         address or phone number to send codes. When you enable push we store a
         browser subscription to deliver alerts.
       </p>

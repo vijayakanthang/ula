@@ -20,10 +20,23 @@ try {
       await r.fulfill({ status: 302, headers: { location: callback.href } });
     });
     await page.goto("/#Account");
+    await page.getByText("Continue with email", { exact: true }).click();
+    await page.getByLabel("Password", { exact: true }).waitFor();
+    await page.getByText("Sign-in options", { exact: true }).click();
+    assert.equal(await page.locator("input[type=password]").count(), 0);
     await page.getByText("Continue with Google", { exact: true }).click();
     if (width === 390) {
-      await page.getByLabel("Display name").fill("Test traveler");
-      await page.getByLabel(/Choose a Ula password/).fill("test-user-fixture");
+      assert.equal(
+        await page.getByLabel("Display name").inputValue(),
+        "Test traveler",
+      );
+      assert.equal(await page.locator("form").count(), 1);
+      assert.equal(await page.locator("input[type=password]").count(), 0);
+      assert.equal(await page.getByText("Welcome back").count(), 0);
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        width,
+      );
       await page.locator("[name=adult]").check();
       await page.getByText("Finish sign-up", { exact: true }).click();
     }
@@ -33,6 +46,13 @@ try {
         (c) => c.name === "ula" && c.httpOnly,
       ),
     );
+    await page
+      .getByRole("button", { name: "Create trip", exact: true })
+      .first()
+      .waitFor();
+    await page.getByRole("button", { name: "Account", exact: true }).click();
+    await page.getByText("Change name", { exact: true }).click();
+    assert.equal(await page.locator("input[type=password]").count(), 0);
     await page.goto("/api/identity?state=direct-invalid&code=invalid");
     await page.getByText(/Google sign-in could not finish/).waitFor();
     assert.equal(page.url(), baseURL + "/api/identity");
