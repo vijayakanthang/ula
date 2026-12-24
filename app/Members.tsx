@@ -13,7 +13,7 @@ function Invite({ code, guest }: { code: string; guest?: string }) {
   const [url, setUrl] = useState("");
   const [copied, setCopied] = useState(false);
   useEffect(() => {
-    setUrl(window.location.origin + "/?invite=" + encodeURIComponent(code));
+    setUrl(window.location.origin + "/invite/" + encodeURIComponent(code));
   }, [code]);
   if (!url) return null;
   return (

@@ -3,6 +3,7 @@ import { promisify } from "node:util";
 import { z } from "zod";
 import { NextRequest, NextResponse } from "next/server";
 import { read, save, keys } from "./store";
+import { isAdult } from "../returnTo";
 import { clearPush } from "./pushService";
 const derive = promisify(scrypt);
 export const hash = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -56,6 +57,7 @@ export async function identify(req: NextRequest) {
     session,
     user: {
       ...profile,
+      phoneVerified: !!account.data.identities?.phone,
       googleOnly: !account.data.digest && !!account.data.identities?.google,
       googleVerifiedUntil: data.googleVerifiedUntil ?? 0,
       emailEnabled: !!(
@@ -115,7 +117,9 @@ export async function accounts(
   }
   let version = old?.version || crypto.randomUUID();
   if (action === "register") {
-    if (old?.profile || old?.digest || d.adult !== true)
+    if (!isAdult(d.birth_date))
+      return failure("You must be at least 18 to join Ula.");
+    if (old?.profile || old?.digest)
       return failure("Unable to register. Check eligibility or sign in.");
     const profile = {
       name: z
@@ -131,7 +135,12 @@ export async function accounts(
     if (
       !(await save(
         key,
-        { profile, version, ...(await passwordFields(d.password)) },
+        {
+          profile,
+          version,
+          birth_date: d.birth_date,
+          ...(await passwordFields(d.password)),
+        },
         record?.etag,
       ))
     )

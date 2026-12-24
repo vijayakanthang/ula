@@ -1,0 +1,131 @@
+.center {
+  margin: 0;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 72px 16px 32px;
+  background: #fffbf5;
+}
+.back {
+  position: absolute;
+  top: 12px;
+  left: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  font-weight: 700;
+  min-height: 48px;
+}
+.panel {
+  width: min(420px, 100%);
+  padding: 28px;
+  background: white;
+  color: #212f2b;
+  border: 1px solid #eadfcc;
+  border-radius: 26px;
+  box-shadow: 0 14px 45px #73381010;
+}
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 112px;
+  margin: -28px -28px 22px;
+  padding-left: 24px;
+  border-radius: 26px 26px 0 0;
+  background: #ffefcc url(/hills.webp) center/cover;
+  font: 800 26px var(--title);
+}
+.panel h1 {
+  font: 700 32px/1.15 var(--title);
+  margin-bottom: 20px;
+  letter-spacing: -1px;
+}
+.panel form {
+  display: grid;
+  gap: 15px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.panel label {
+  font-size: 14px;
+  font-weight: 650;
+}
+.panel input,
+.panel button {
+  font-size: 16px;
+  min-height: 48px;
+  width: 100%;
+  border-radius: 14px;
+}
+.panel input {
+  padding: 10px 14px;
+  min-width: 0;
+  border: 1px solid #aa9d90;
+}
+.pass {
+  position: relative;
+}
+.pass input {
+  padding-right: 54px;
+}
+.pass button {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 48px;
+  border: none;
+  background: none;
+}
+.panel .cta {
+  color: #fff;
+  background: #b43d0e;
+  border: 0;
+}
+.panel .cta:hover {
+  background: #953009;
+}
+.or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  font-size: 14px;
+  color: #665e58;
+}
+.or::before,
+.or::after {
+  content: "";
+  height: 1px;
+  background: #eae0d0;
+  flex: 1;
+}
+.panel .mode {
+  background: transparent;
+  border: none;
+  color: #9c3610;
+  margin-top: 10px;
+}
+.panel [role="status"] {
+  color: #962b13;
+}
+.panel [role="status"]:empty {
+  display: none;
+}
+.panel::backdrop {
+  background: #143e3738;
+}
+dialog.panel {
+  width: min(420px, calc(100% - 32px));
+}
+.panel p {
+  font-size: 14px;
+}
+@media (max-width: 420px) {
+  .panel {
+    padding: 22px;
+  }
+  .banner {
+    margin: -22px -22px 20px;
+  }
+}

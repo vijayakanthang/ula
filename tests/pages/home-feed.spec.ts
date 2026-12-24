@@ -1,0 +1,68 @@
+import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/discovery*", (r) =>
+    r.fulfill({
+      json: {
+        user: null,
+        trips: [],
+        listings: [
+          {
+            id: "kodaikanal-5d",
+            place: "Kodaikanal",
+            story: {
+              title: "Five days by the lake",
+              photos: ["/hills.webp"],
+              text: "Mountain walks",
+              cost: 500000,
+              plan: [{ day: 5, title: "Lake" }],
+            },
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto("/");
+});
+test("anonymous feed", async ({ page }) => {
+  await expect(page.getByText("Five days by the lake").first()).toBeVisible();
+  await expect(page).toHaveURL("/");
+});
+test("read a public card", async ({ page }) => {
+  await page
+    .getByText("Five days by the lake")
+    .first()
+    .click();
+  await expect(page).toHaveURL("/trips/public/kodaikanal-5d");
+});
+test("resume planning", async ({ page }) => {
+  await page
+    .getByText(/Plan a trip/i)
+    .first()
+    .click();
+  await expect(page).toHaveURL("/login?returnTo=%2Ftrips%2Fnew");
+});
+test("mobile island", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator(".bottom :is(button,a)")).toHaveText([
+    "Explore",
+    "My Trips",
+    "Account",
+  ]);
+  await expect(page.locator(".tripTools")).toHaveCount(0);
+});
+test("accessible contrast and targets", async ({ page }) => {
+  await expect(page.getByText("Five days by the lake").first()).toBeVisible();
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.waitForTimeout(350);
+    const report = await new AxeBuilder({ page })
+      .withRules(["color-contrast", "target-size"])
+      .analyze();
+    expect(
+      report.violations.flatMap((v) =>
+        v.nodes.map((n) => [n.target, n.failureSummary]),
+      ),
+    ).toEqual([]);
+  }
+});

@@ -34,7 +34,7 @@ async function exercise(viewport) {
     console.log(viewport.width, step);
   };
   try {
-    await page.goto("http://localhost:3000", {
+    await page.goto("http://localhost:3000/#Explore", {
       waitUntil: "networkidle",
       timeout: 60000,
     });
@@ -45,7 +45,7 @@ async function exercise(viewport) {
     await page
       .getByLabel("Password", { exact: true })
       .fill(crypto.randomUUID());
-    await page.getByRole("checkbox").check();
+    await page.getByLabel("Birth date").fill("1990-01-01");
     await page.locator('button[type="submit"]').click();
     await check(button("Create trip"), "Registration");
 
@@ -64,7 +64,7 @@ async function exercise(viewport) {
     const claim = page.getByLabel("Private claim link for Arun");
     await check(claim, "Guest invitation");
     assert.equal(
-      new URL(await claim.inputValue()).searchParams.get("invite")?.length,
+      new URL(await claim.inputValue()).pathname.split("/invite/")[1]?.length,
       12,
     );
     await button(

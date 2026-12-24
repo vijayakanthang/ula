@@ -24,7 +24,7 @@ test("Case-insensitive usernames are separate from email and display names", asy
   }
   const username = "Rain.Day_42";
   const password = "test-password-123";
-  const credentials = { username, password, adult: true };
+  const credentials = { username, password, birth_date: "1990-01-01" };
   for (const malformed of [
     "aa",
     "@bad",
@@ -35,11 +35,21 @@ test("Case-insensitive usernames are separate from email and display names", asy
   ]) {
     assert.equal(accountKey(malformed), null);
   }
+  assert.equal(
+    (await act("register", { username, password, adult: true })).status,
+    400,
+  );
+  assert.equal(
+    (await act("register", { username, password, birth_date: "2020-01-01" }))
+      .status,
+    400,
+  );
   const res = await act("register", credentials);
   assert.equal(res.status, 200);
   const cookie = "ula=" + res.cookies.get("ula")!.value;
   const user = (await identify(request(cookie))).user!;
   assert.equal(user.name, username);
+  assert.equal("birth_date" in user, false);
   assert.equal(user.emailEnabled, false);
   assert.equal(
     (await act("register", { ...credentials, username: " rain.day_42 " }))

@@ -21,7 +21,7 @@ const account = (name) => ({
   name,
   email: crypto.randomUUID() + "@example.org",
   password: crypto.randomUUID(),
-  adult: true,
+  birth_date: "1990-01-01",
 });
 const first = account("Leader");
 await a("register", first);

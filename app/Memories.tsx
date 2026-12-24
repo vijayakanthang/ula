@@ -34,6 +34,8 @@ type Story = {
   title: string;
   text: string;
   photoIds: string[];
+  stays?: string;
+  packing?: string;
   plan: { day: number; title: string }[];
   cost: number;
 };
@@ -214,13 +216,15 @@ function StoryEditor({
 }) {
   const [title, setTitle] = useState(initial?.title ?? "");
   const [text, setText] = useState(initial?.text ?? "");
+  const [stays, setStays] = useState(initial?.stays ?? "");
+  const [packing, setPacking] = useState(initial?.packing ?? "");
   const [ids, setIds] = useState(initial?.photoIds ?? []);
   const [preview, setPreview] = useState(false);
   const allowed = photos.filter((p) => p.consent);
   const selected = allowed.filter((p) => ids.includes(p.id));
   const plan = trip.stops
     .filter((stop) => stop.type.toLowerCase() !== "stay")
-    .map(({ day, title }) => ({ day, title }))
+    .map(({ day, title, type }) => ({ day, title, food: type === "Food" }))
     .sort((a, b) => a.day - b.day);
   const cost = Math.round(
     trip.expenses.reduce((total, e) => total + e.amount, 0) /
@@ -251,6 +255,8 @@ function StoryEditor({
           </strong>
           {names.length > 0 && <div>Travelled with {names.join(", ")}</div>}
           <p>{text.trim()}</p>
+          {stays && <p>Stays · {stays}</p>}
+          {packing && <p>Packing · {packing}</p>}
           {plan.map((stop, i) => (
             <div key={i}>
               Day {stop.day} · {stop.title}
@@ -279,6 +285,24 @@ function StoryEditor({
               onChange={(e) => setText(e.target.value)}
               maxLength={4000}
               placeholder="Share a favourite stop or tip for the next traveller…"
+            />
+          </label>
+          <label>
+            Public stay tips (optional)
+            <textarea
+              maxLength={600}
+              value={stays}
+              onChange={(e) => setStays(e.target.value)}
+              placeholder="Share a neighbourhood or stay type. Leave out addresses."
+            />
+          </label>
+          <label>
+            Packing checklist (optional)
+            <textarea
+              maxLength={600}
+              value={packing}
+              onChange={(e) => setPacking(e.target.value)}
+              placeholder="One item per line"
             />
           </label>
           <strong>Public photos · {selected.length} selected</strong>
@@ -316,6 +340,8 @@ function StoryEditor({
               disabled={!ready}
               onClick={() =>
                 save({
+                  stays: stays.trim(),
+                  packing: packing.trim(),
                   plan,
                   cost,
                   title: title.trim(),

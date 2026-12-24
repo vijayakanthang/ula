@@ -1,0 +1,145 @@
+.shell {
+  min-height: 100dvh;
+  background: #fffbf5;
+  color: #242c27;
+}
+.shell > :is(aside, header, nav) > a,
+.shell > aside nav a {
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.shell > main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 30px 24px 112px;
+}
+.shell > aside {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 240px;
+  border-right: 1px solid #eae0d0;
+  padding: 30px 18px;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+.shell .logo {
+  font: 800 32px var(--title);
+  letter-spacing: -1.4px;
+  gap: 9px;
+  padding-left: 14px;
+  min-height: 44px;
+}
+.shell > aside nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  margin-top: 40px;
+}
+.shell > aside nav a {
+  font-weight: 650;
+  padding: 14px 16px;
+  border-radius: 18px;
+  min-height: 52px;
+}
+.shell > aside nav a:last-child {
+  margin-top: auto;
+}
+.shell > aside nav a:hover {
+  background: #fff6ec;
+}
+.shell > aside nav a[aria-current] {
+  background: #ffebe1;
+  color: #ac360b;
+}
+.shell > header {
+  display: none;
+}
+.shell :focus-visible {
+  outline: 3px solid #08746a;
+  outline-offset: 2px;
+}
+@media (min-width: 1024px) {
+  .shell {
+    padding-left: 240px;
+  }
+}
+@media (max-width: 1023px) {
+  .shell > aside {
+    display: none;
+  }
+  .shell > main {
+    padding: 14px 14px calc(112px + env(safe-area-inset-bottom));
+  }
+  .shell > header {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    align-items: center;
+    background: #fffbf5f7;
+    height: 56px;
+    padding: 0 14px;
+    gap: 8px;
+    border-bottom: 1px solid #eae0d0;
+  }
+  .shell .logo {
+    font-size: 26px;
+    margin-right: auto;
+    padding: 0;
+  }
+  .shell > header button,
+  .shell .sign {
+    height: 44px;
+    min-width: 44px;
+    background: transparent;
+    border: none;
+    justify-content: center;
+    padding: 0;
+  }
+  .shell .sign {
+    background: #ffebdf;
+    color: #953408;
+    font-weight: 750;
+    padding: 0 16px;
+    border-radius: 30px;
+    font-size: 14px;
+  }
+  .shell .island {
+    display: flex;
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: max(13px, env(safe-area-inset-bottom));
+    width: min(92vw, 370px);
+    border-radius: 36px;
+    background: white;
+    color: #34453f;
+    box-shadow: 0 5px 24px #20231b26;
+    z-index: 4;
+    padding: 6px;
+    border: 1px solid #eae0d0;
+  }
+  .shell .island a {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    font-size: 12px;
+    font-weight: 700;
+    min-height: 54px;
+    border-radius: 30px;
+  }
+  .shell .island a[aria-current] {
+    background: #ddf6f2;
+    color: #07665e;
+  }
+  .shell .island a[aria-current] svg {
+    color: #0d857b;
+  }
+}

@@ -3,12 +3,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { accountKey, hash, identify, issueSession, matches } from "../accounts";
 import { read, save } from "../store";
+import { safeReturnTo, isAdult } from "../../returnTo";
+import { acceptGoogle, setDirect } from "../acceptGoogle";
 import { clearPush } from "../pushService";
 
 const cookie = "ula-identity";
 const provider = z.enum(["google", "phone"]);
 const phone = z.string().regex(/^\+[1-9]\d{7,14}$/);
-const email = z.string().trim().email().max(254).toLowerCase();
 const json = (data: object, status = 200) =>
   NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } });
 const fail = (
@@ -99,17 +100,7 @@ async function googleSubject(code: string, verifier: string) {
 }
 
 const directCookie = "ula-google";
-function setDirect(res: NextResponse, value: string) {
-  res.cookies.set(directCookie, value, {
-    httpOnly: true,
-    secure: origin().startsWith("https:"),
-    sameSite: "lax",
-    maxAge: value ? 600 : 0,
-    path: "/api/identity",
-  });
-  return res;
-}
-function beginGoogle() {
+function beginGoogle(next?: string) {
   const verifier = randomBytes(32).toString("base64url");
   const state = randomBytes(32).toString("base64url");
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
@@ -123,10 +114,16 @@ function beginGoogle() {
     code_challenge: challenge(verifier),
     code_challenge_method: "S256",
   }).toString();
-  return setDirect(json({ redirect: url.href }), state + "." + verifier);
+  return setDirect(
+    json({ redirect: url.href }),
+    state +
+      "." +
+      verifier +
+      (next ? "." + Buffer.from(safeReturnTo(next)).toString("base64url") : ""),
+  );
 }
 async function directGoogle(req: NextRequest, code: string, state: string) {
-  const [expected, verifier] = (
+  const [expected, verifier, target] = (
     req.cookies.get(directCookie)?.value || ""
   ).split(".");
   if (
@@ -138,38 +135,13 @@ async function directGoogle(req: NextRequest, code: string, state: string) {
     throw Error();
   const info = await googleSubject(code, verifier);
   if (info.email_verified !== true) throw Error();
-  const key = "account-" + hash(email.parse(info.email)),
-    subject = hash(info.sub);
-  const record = await read(key);
-  const redirect = (path: string) => json({ next: path });
-  if (record?.data.profile) {
-    if (record.data.identities?.google !== subject)
-      return setDirect(redirect("/?identity=link#Account"), "");
-    return issueSession(
-      req,
-      key,
-      record.data.version,
-      setDirect(redirect("/#Trips"), ""),
-      Date.now() + 600000,
-    );
-  }
-  // Keep the suggested name only in the short-lived HTTP-only setup cookie.
-  // The stored hash binds the entire cookie, including this optional hint.
-  const name = z.string().trim().max(80).catch("").parse(info.name);
-  const token =
-    randomBytes(32).toString("base64url") +
-    "~" +
-    Buffer.from(name).toString("base64url");
-  if (
-    !(await save("google-setup-" + hash(token), {
-      key,
-      subject,
-      expires: Date.now() + 600000,
-      etag: record?.etag,
-    }))
-  )
-    throw Error();
-  return setDirect(redirect("/?identity=setup#Account"), token);
+  return acceptGoogle(
+    req,
+    info,
+    target
+      ? safeReturnTo(Buffer.from(target, "base64url").toString("utf8"))
+      : undefined,
+  );
 }
 async function setupName(req: NextRequest) {
   const token = req.cookies.get(directCookie)?.value;
@@ -182,7 +154,7 @@ async function completeGoogle(req: NextRequest, d: unknown) {
   const input = z
     .object({
       name: z.string().trim().min(1).max(80),
-      adult: z.literal(true),
+      birth_date: z.string().optional(),
     })
     .parse(d);
   const token = req.cookies.get(directCookie)?.value;
@@ -190,6 +162,8 @@ async function completeGoogle(req: NextRequest, d: unknown) {
   const id = "google-setup-" + hash(token),
     record = await read(id);
   const row = record?.data;
+  if (!isAdult(input.birth_date))
+    return fail("You must be at least 18 to join Ula.");
   if (
     !row?.key ||
     row.expires <= Date.now() ||
@@ -204,6 +178,7 @@ async function completeGoogle(req: NextRequest, d: unknown) {
         profile: { id: crypto.randomUUID(), name: input.name, verified: true },
         version,
         identities: { google: row.subject },
+        birth_date: input.birth_date,
       },
       row.etag,
     ))
@@ -225,6 +200,13 @@ export async function POST(req: NextRequest) {
     )
       return fail("Same-origin requests only.", 403);
     const d = await req.json();
+    if (
+      d.action === "completeGoogle" &&
+      req.headers.get("origin") ===
+        (process.env.ULA_ORIGIN ? origin() : req.nextUrl.origin) &&
+      !(await identify(req)).user
+    )
+      return await completeGoogle(req, d);
     if (!process.env.ULA_ORIGIN || req.headers.get("origin") !== origin()) {
       if (d.action !== "config") return fail("Sign-in unavailable.", 403);
       return json({
@@ -250,8 +232,7 @@ export async function POST(req: NextRequest) {
         },
       });
     if (!user && enabled().google) {
-      if (d.action === "google") return beginGoogle();
-      if (d.action === "completeGoogle") return await completeGoogle(req, d);
+      if (d.action === "google") return beginGoogle(d.returnTo);
     }
     const p = provider.parse(d.provider);
     if (!enabled()[p] && d.action !== "unlink")
@@ -275,9 +256,13 @@ export async function POST(req: NextRequest) {
       return fail("Please wait ten minutes before trying again.", 429);
     const record = user ? account : await read(key);
     const data = record?.data;
-    if (user?.googleOnly)
+    const googleProof =
+      user?.googleOnly &&
+      p === "phone" &&
+      user.googleVerifiedUntil > Date.now();
+    if (user?.googleOnly && !googleProof)
       return fail("Keep Google linked to sign in to this account.", 403);
-    if (user && !(await matches(d.password, data)))
+    if (user && !googleProof && !(await matches(d.password, data)))
       return fail("Check your current password.");
     if (action === "unlink") {
       const identities = { ...data.identities };
@@ -452,7 +437,7 @@ export async function GET() {
  })
  if(!result.ok)throw Error()
  const {next}=await result.json()
- if(!["/#Trips","/#Account","/?identity=link#Account","/?identity=setup#Account"].includes(next))throw Error()
+ if(typeof next!=="string"||!next.startsWith("/")||new URL(next,location.origin).origin!==location.origin)throw Error()
  location.replace(next)
 })().catch(()=>{document.querySelector("p").textContent="Google sign-in could not finish. Return to Ula and start a fresh sign-in."})
 </script></body></html>`,

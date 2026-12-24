@@ -19,7 +19,7 @@ const account = (name) => ({
   name,
   email: crypto.randomUUID() + "@example.org",
   password: crypto.randomUUID(),
-  adult: true,
+  birth_date: "1990-01-01",
 });
 const leader = client(),
   friend = client(),
@@ -29,7 +29,7 @@ const leader = client(),
 const owner = account("Leader"),
   peer = account("Peer"),
   reader = account("Visitor");
-await leader("register", { ...owner, adult: false }, 400);
+await leader("register", { ...owner, birth_date: "2020-01-01" }, 400);
 await leader("register", owner);
 await other("login", owner);
 await leader("revokeSessions", { current: owner.password });
@@ -175,6 +175,14 @@ console.log(
 await patch(leader, {
   open: { title: "Open seats", seats: 1, details: "Day trip", cost: 200 },
 });
+await visitor("request", { id, text: "Interested",phoneVerified:true },403);
+// Provision a verified identity only in the disposable local account fixture.
+const {readFileSync,writeFileSync}=await import("node:fs")
+const {createHash}=await import("node:crypto")
+const readerKey=".data/account-"+createHash("sha256").update(reader.email).digest("hex")
+const verified=JSON.parse(readFileSync(readerKey,"utf8"))
+verified.data.identities={phone:createHash("sha256").update(crypto.randomUUID()).digest("hex")}
+writeFileSync(readerKey,JSON.stringify(verified))
 await visitor("request", { id, text: "Interested" });
 await visitor("deleteAccount", { current: reader.password }, 400);
 await visitor("blockTrip", { id, blocked: true });

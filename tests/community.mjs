@@ -34,7 +34,7 @@ async function exercise(viewport) {
     console.log(viewport.width, step);
   };
   try {
-    await page.goto("http://localhost:3000", {
+    await page.goto("http://localhost:3000/#Explore", {
       waitUntil: "networkidle",
       timeout: 60000,
     });
@@ -45,7 +45,7 @@ async function exercise(viewport) {
     const password = crypto.randomUUID();
     await page.getByLabel("Username or email").fill(email);
     await page.getByLabel("Password", { exact: true }).fill(password);
-    await page.getByRole("checkbox").check();
+    await page.getByLabel("Birth date").fill("1990-01-01");
     await page.locator('button[type="submit"]').click();
     await check(button("Create trip"), "Registration");
 
@@ -96,7 +96,7 @@ async function exercise(viewport) {
     const visitor = await browser.newPage({ viewport });
     visitor.on("pageerror", (error) => errors.push(error.message));
     async function explore() {
-      await visitor.goto("http://localhost:3000", { waitUntil: "networkidle" });
+      await visitor.goto("http://localhost:3000/#Explore", { waitUntil: "networkidle" });
       const menu = button("Menu", visitor);
       if (await menu.isVisible()) await menu.click();
       await button("Explore", visitor.locator(".side")).click();
@@ -131,12 +131,21 @@ async function exercise(viewport) {
       await button("Back to stories", visitor).click();
       await button("Read story", card).waitFor();
       console.log(viewport.width, "Story history and header login return");
+      await visitor.goto("http://localhost:3000/", {waitUntil:"networkidle"});
+      const publicTitle = visitor.getByText(title,{exact:true}).first();
+      await publicTitle.click();
+      await visitor.waitForURL("**/trips/public/*");
+      await visitor.getByRole("heading",{name:title,exact:true}).waitFor();
+      const publicURL = visitor.url();
       page.once("dialog", (dialog) => dialog.accept());
       await button("Unpublish").click();
       await check(button("Create story"), "Unpublished story");
       await button("View full photo").waitFor();
-      await explore();
-      assert.equal(await card.count(), 0);
+      await visitor.reload({waitUntil:"networkidle"});
+      await visitor.getByText(/no longer available/).waitFor();
+      assert.equal(visitor.url(),publicURL);
+      await visitor.goto("http://localhost:3000/",{waitUntil:"networkidle"});
+      assert.equal(await publicTitle.count(),0);
       assert.deepEqual(errors, []);
     } finally {
       await visitor.close();

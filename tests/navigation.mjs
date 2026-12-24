@@ -16,20 +16,22 @@ async function client(width) {
 }
 async function register(page) {
   await button(page, "Create account").click();
-  await page.getByLabel("Name", { exact: true }).fill("Traveler");
+
   await page
-    .getByLabel("Username or email")
+    .getByLabel("Username")
     .fill("u" + crypto.randomUUID().slice(0, 18));
   await page.getByLabel("Password", { exact: true }).fill(crypto.randomUUID());
-  await page.locator("[name=adult]").check();
-  await page.locator("form button[type=submit]").click();
+  await button(page, "Create account").click();
+  await page.getByLabel("Display name").fill("Traveler");
+  await page.getByLabel("Birth date").fill("1990-01-01");
+  await button(page, "Continue").click();
 }
 try {
   const host = await client(1366);
   await host.goto("/");
-  await button(host, "Stories").waitFor();
+
   assert.equal(await host.locator(".side [data-page=Money]").count(), 0);
-  await button(host, "Create trip").click();
+  await host.getByRole("link", { name: "Plan a trip" }).click();
   await register(host);
   await host.getByLabel("Trip name").fill("Friends in Coorg");
   await host.getByLabel("Destination").fill("Coorg");
@@ -42,7 +44,7 @@ try {
   });
   const { trips } = await snapshot.json();
   const guest = await client(390);
-  await guest.goto("/?invite=" + trips[0].code);
+  await guest.goto("/invite/" + trips[0].code);
   await register(guest);
   assert.equal(
     await guest.getByRole("textbox", { name: "Invite code" }).inputValue(),
@@ -51,15 +53,22 @@ try {
   await guest.getByText(/Led by Traveler/).waitFor();
   await button(guest, "Join trip").click();
   await guest.locator(".hero").waitFor();
-  assert.deepEqual(await guest.locator(".bottom button").allTextContents(), ["Explore","My trips","Account"]);
-  assert.equal(await guest.locator('.bottom [aria-current]').innerText(), "My trips");
+  assert.deepEqual(await guest.locator(".bottom button").allTextContents(), [
+    "Explore",
+    "My trips",
+    "Account",
+  ]);
+  assert.equal(
+    await guest.locator(".bottom [aria-current]").innerText(),
+    "My trips",
+  );
   await button(guest.locator(".tripTools"), "Chat").click();
   await guest.getByRole("log").waitFor();
   assert.equal(await guest.locator(".bottom").count(), 0);
   await button(guest, "Back to trip").click();
   await guest.locator(".hero").waitFor();
   await button(guest.locator(".tripTools"), "Money").click();
-  await guest.waitForURL("**/#Money");
+  await guest.waitForURL("**#Money");
   await guest.goBack();
   await guest.locator(".hero").waitFor();
   console.log(

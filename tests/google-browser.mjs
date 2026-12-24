@@ -19,7 +19,7 @@ try {
       callback.searchParams.set("state", u.searchParams.get("state"));
       await r.fulfill({ status: 302, headers: { location: callback.href } });
     });
-    await page.goto(width === 390 ? "/#Account" : "/");
+    await page.goto(width === 390 ? "/#Account" : "/#Explore");
     if (width === 1366)
       await page
         .getByRole("button", { name: "Join trip", exact: true })
@@ -41,7 +41,7 @@ try {
         await page.evaluate(() => document.documentElement.scrollWidth),
         width,
       );
-      await page.locator("[name=adult]").check();
+      await page.getByLabel("Birth date").fill("1990-01-01");
       await page.getByText("Finish sign-up", { exact: true }).click();
     }
     await page.waitForURL(baseURL + (width === 390 ? "/#Trips" : "/#Join"));

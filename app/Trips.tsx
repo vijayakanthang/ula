@@ -283,7 +283,9 @@ function Library({
               placeholder="12-character code"
               onChange={(e) => {
                 let value = e.target.value.trim();
-                if (value.includes("?invite="))
+                if (value.includes("/invite/"))
+                  value = value.split("/invite/")[1].split(/[?#]/)[0];
+                else if (value.includes("?invite="))
                   value =
                     new URLSearchParams(value.slice(value.indexOf("?"))).get(
                       "invite",

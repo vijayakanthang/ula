@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import s from "./account.module.css";
-function GoogleMark() {
+export function GoogleMark() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
       <path
@@ -112,7 +112,7 @@ export default function Identity({
           try {
             await post({
               name: fields.get("name"),
-              adult: fields.has("adult"),
+              birth_date: fields.get("birth_date"),
               action: "completeGoogle",
             });
             location.replace("/#Trips");
@@ -142,8 +142,11 @@ export default function Identity({
             autoComplete="name"
           />
         </label>
-        <label className={s.agree}>
-          <input type="checkbox" name="adult" required />
+        <label>
+          Birth date
+          <input type="date" name="birth_date" autoComplete="bday" required />
+        </label>
+        <small>
           <span>
             I’m 18 or older and agree to the{" "}
             <a href="/terms" target="_blank" rel="noopener">
@@ -155,7 +158,7 @@ export default function Identity({
             </a>
             .
           </span>
-        </label>
+        </small>
         {message && <small role="alert">{message}</small>}
         <button className="primary" disabled={busy}>
           {busy ? "Creating account…" : "Finish sign-up"}{" "}

@@ -12,7 +12,7 @@ try {
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text().slice(0, 160));
   });
-  await page.goto("http://localhost:3000", { waitUntil: "networkidle" });
+  await page.goto("http://localhost:3000/#Explore", { waitUntil: "networkidle" });
   const button = (name) =>
     page.getByRole("button", { name, exact: true }).first();
   await button("Try Ooty").click();

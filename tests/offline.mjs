@@ -34,7 +34,7 @@ async function exercise(viewport) {
     console.log(viewport.width, step);
   };
   try {
-    await page.goto("http://localhost:3000", {
+    await page.goto("http://localhost:3000/#Explore", {
       waitUntil: "networkidle",
       timeout: 60000,
     });
@@ -45,7 +45,7 @@ async function exercise(viewport) {
     await page
       .getByLabel("Password", { exact: true })
       .fill(crypto.randomUUID());
-    await page.getByRole("checkbox").check();
+    await page.getByLabel("Birth date").fill("1990-01-01");
     await page.locator('button[type="submit"]').click();
     await check(button("Create trip"), "Registration");
 

@@ -203,7 +203,7 @@ function AccountForm({ session, act }: Shared) {
           email,
           password,
           name: String(data.get("name")).trim(),
-          adult: data.has("adult"),
+          birth_date: data.get("birth_date"),
         });
       } else {
         await act("login", { email, password });
@@ -530,9 +530,14 @@ function AccountForm({ session, act }: Shared) {
                 )}
               </div>
               {register && (
-                <label className={s.confirm}>
-                  <input type="checkbox" name="adult" required />
-                  I’m 18 or older
+                <label>
+                  Birth date
+                  <input
+                    type="date"
+                    name="birth_date"
+                    autoComplete="bday"
+                    required
+                  />
                 </label>
               )}
               {register && (

@@ -16,20 +16,22 @@ export default function Privacy() {
       </p>
       <h2>What we store and why</h2>
       <p>
-        We use your profile, hashed email identifier, session and sign-in
-        records to manage access and prevent abuse. We store a password hash
-        only for accounts with a Ula password. Google sign-up uses your verified
-        email and suggests a display name from your Google profile. If you link
-        a provider, we use its identifier to recognize you. We process your
-        address or phone number to send codes. When you enable push we store a
-        browser subscription to deliver alerts.
+        We store your birth date privately to check that you are at least 18. It
+        is not shared with travellers. We use your profile, hashed username or
+        email identifier, session and sign-in records to manage access and
+        prevent abuse. We store a password hash only for accounts with a Ula
+        password. Google sign-up uses your verified email and suggests a display
+        name from your Google profile. If you link a provider, we use its
+        identifier to recognize you. We process your address or phone number to
+        send codes. When you enable push we store a browser subscription to
+        deliver alerts.
       </p>
       <p>
         Netlify hosts the site and shared data and may process network
         information such as your IP address. Depending on the features you use,
-        Google handles Google sign-in, Twilio handles SMS verification, Resend
-        delivers email and your browser vendor delivers push alerts. Loading
-        embedded maps sends requests to OpenStreetMap.
+        Google and, when enabled, Supabase handle Google sign-in, Twilio handles
+        SMS verification, Resend delivers email and your browser vendor delivers
+        push alerts. Loading embedded maps sends requests to OpenStreetMap.
       </p>
       <h2>Who can see trip data</h2>
       <p>
