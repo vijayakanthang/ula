@@ -41,7 +41,7 @@ async function exercise(viewport) {
     await button("Account").click();
     await button("Create account").click();
     await page.getByLabel("Name", { exact: true }).fill("Nila");
-    await page.getByLabel("Email").fill(crypto.randomUUID() + "@example.org");
+    await page.getByLabel("Username or email").fill(crypto.randomUUID() + "@example.org");
     await page
       .getByLabel("Password", { exact: true })
       .fill(crypto.randomUUID());

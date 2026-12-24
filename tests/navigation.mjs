@@ -1,0 +1,68 @@
+// Use only on a disposable local server. Two users exercise a real invite.
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium",
+});
+const baseURL = "http://localhost:3000";
+const button = (page, name) => page.getByRole("button", { name, exact: true });
+async function client(width) {
+  const p = await browser.newPage({
+    baseURL,
+    viewport: { width, height: 840 },
+  });
+  p.setDefaultTimeout(8000);
+  return p;
+}
+async function register(page) {
+  await button(page, "Create account").click();
+  await page.getByLabel("Name", { exact: true }).fill("Traveler");
+  await page
+    .getByLabel("Username or email")
+    .fill("u" + crypto.randomUUID().slice(0, 18));
+  await page.getByLabel("Password", { exact: true }).fill(crypto.randomUUID());
+  await page.locator("[name=adult]").check();
+  await page.locator("form button[type=submit]").click();
+}
+try {
+  const host = await client(1366);
+  await host.goto("/");
+  await button(host, "Stories").waitFor();
+  assert.equal(await host.locator(".side [data-page=Money]").count(), 0);
+  await button(host, "Create trip").click();
+  await register(host);
+  await host.getByLabel("Trip name").fill("Friends in Coorg");
+  await host.getByLabel("Destination").fill("Coorg");
+  await button(host, "Continue").click();
+  await button(host, "Skip").click();
+  await button(host, "Create trip").click();
+  await host.locator(".hero").waitFor();
+  const snapshot = await host.request.post("/api", {
+    data: { action: "load" },
+  });
+  const { trips } = await snapshot.json();
+  const guest = await client(390);
+  await guest.goto("/?invite=" + trips[0].code);
+  await register(guest);
+  assert.equal(
+    await guest.getByRole("textbox", { name: "Invite code" }).inputValue(),
+    trips[0].code,
+  );
+  await guest.getByText(/Led by Traveler/).waitFor();
+  await button(guest, "Join trip").click();
+  await guest.locator(".hero").waitFor();
+  await button(guest.locator(".bottom"), "Chat").click();
+  await guest.getByRole("log").waitFor();
+  assert.equal(await guest.locator(".bottom").count(), 0);
+  await button(guest, "Back to trip").click();
+  await guest.locator(".hero").waitFor();
+  await button(guest.locator(".bottom"), "Money").click();
+  await guest.waitForURL("**/#Money");
+  await guest.goBack();
+  await guest.locator(".hero").waitFor();
+  console.log(
+    "Public feed, username sign-up, create and invite return, trip island and chat navigation passed",
+  );
+} finally {
+  await browser.close();
+}

@@ -41,7 +41,7 @@ async function exercise(viewport) {
     await button("Account").click();
     await button("Create account").click();
     await page.getByLabel("Name", { exact: true }).fill("Nila");
-    await page.getByLabel("Email").fill(crypto.randomUUID() + "@example.org");
+    await page.getByLabel("Username or email").fill(crypto.randomUUID() + "@example.org");
     await page
       .getByLabel("Password", { exact: true })
       .fill(crypto.randomUUID());
@@ -83,12 +83,14 @@ async function exercise(viewport) {
     await page.getByLabel("Message", { exact: true }).fill("Meet at the lake");
     await button("Send message").click();
     await check(page.getByRole("log").getByText("Meet at the lake"), "Chat");
+    await button("Message actions").click();
     await button("Draft expense").click();
     assert.equal(
       await page.getByLabel("Description").inputValue(),
       "Meet at the lake",
     );
     await page.goBack();
+    await button("Back to trip").click();
     await button("Notifications").click();
     await check(
       page.getByRole("heading", { name: "Notifications", exact: true }),

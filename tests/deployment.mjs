@@ -3,7 +3,7 @@ const base = new URL(process.argv[2] || "https://suttrula.netlify.app/");
 const page = await fetch(base);
 assert.equal(page.status, 200, "Homepage unavailable at " + base);
 const html = await page.text();
-assert.match(html, /Ooty getaway/);
+assert.match(html, /Where to|Explore/);
 assert.doesNotMatch(html, /ula-preview/);
 for (const path of ["/hills-mobile.webp", "/manifest.webmanifest"]) {
   const asset = await fetch(new URL(path, base));

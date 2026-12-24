@@ -15,6 +15,7 @@ try {
   await page.goto("http://localhost:3000", { waitUntil: "networkidle" });
   const button = (name) =>
     page.getByRole("button", { name, exact: true }).first();
+  await button("Try Ooty").click();
   await button("Add expense").click();
   await page.getByLabel("Description").fill("Lake picnic");
   await page.getByPlaceholder("0.00").first().fill("240");

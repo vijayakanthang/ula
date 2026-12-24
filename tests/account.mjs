@@ -42,11 +42,11 @@ async function exercise(viewport) {
     await click("Account");
     await click("Create account");
     await fill("Name", "Nila");
-    await fill("Email", email);
+    await fill("Username or email", email);
     await fill("Password", password);
     await page.getByRole("checkbox").check();
     await page.locator('button[type="submit"]').click();
-    await page.getByRole("button", { name: "Create trip" }).waitFor();
+    await page.getByRole("button", { name: "Create trip",exact:true }).waitFor();
     await click("Account");
     await check(signedIn, "Registration");
 
@@ -63,11 +63,11 @@ async function exercise(viewport) {
     await signedIn.waitFor({ state: "detached" });
     await click("Account");
     await click("Use a recovery key");
-    await fill("Email", email);
+    await fill("Username or email", email);
     await page.getByLabel(/^Recovery key/).fill(key);
     await fill("New password", replacement);
     await click("Reset password");
-    await page.getByRole("button", { name: "Create trip" }).waitFor();
+    await page.getByRole("button", { name: "Create trip",exact:true }).waitFor();
     await click("Account");
     await check(signedIn, "Password reset");
 
@@ -92,7 +92,7 @@ async function exercise(viewport) {
     await click("Delete account");
     await signedIn.waitFor({ state: "detached" });
     await click("Account");
-    await check(page.getByText("Welcome back"), "Account deletion");
+    await check(page.getByText("Sign in to Ula"), "Account deletion");
   } finally {
     await context.close();
   }

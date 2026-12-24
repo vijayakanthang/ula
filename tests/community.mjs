@@ -41,7 +41,7 @@ async function exercise(viewport) {
     await button("Account").click();
     await button("Create account").click();
     await page.getByLabel("Name", { exact: true }).fill("Nila");
-    await page.getByLabel("Email").fill(crypto.randomUUID() + "@example.org");
+    await page.getByLabel("Username or email").fill(crypto.randomUUID() + "@example.org");
     await page
       .getByLabel("Password", { exact: true })
       .fill(crypto.randomUUID());
@@ -105,6 +105,7 @@ async function exercise(viewport) {
     try {
       await explore();
       const card = visitor.getByRole("article").filter({ hasText: title });
+      await card.getByRole("button",{name:"Read story",exact:true}).click()
       await card.getByText("Shared by Nila", { exact: true }).waitFor();
       await card.getByAltText("Munnar · Trip photo 1").waitFor();
       assert.equal(

@@ -16,13 +16,20 @@ const date = (value: string) =>
     month: "short",
     year: "numeric",
   });
-export default function Trips(props: Shared) {
+export default function Trips(props: Shared & { initial?: string }) {
   return <Library key={props.session.user?.id} {...props} />;
 }
-function Library({ session: { user, trips }, invite, go, act }: Shared) {
+function Library({
+  session: { user, trips },
+  invite,
+  go,
+  act,
+  initial,
+}: Shared & { initial?: string }) {
   const storage = "ula.tripDraft." + user?.id;
   const [draft, setDraft] = useState(blank);
-  const [editing, setEditing] = useState(false);
+  const editing = initial === "Create";
+  const joining = initial === "Join";
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(true);
   const [code, setCode] = useState(invite);
@@ -114,11 +121,7 @@ function Library({ session: { user, trips }, invite, go, act }: Shared) {
       >
         <div className={s.split}>
           <strong>Step {step + 1} of 3</strong>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => setEditing(false)}
-          >
+          <button type="button" disabled={busy} onClick={() => go("Trips")}>
             Close
           </button>
         </div>
@@ -246,23 +249,14 @@ function Library({ session: { user, trips }, invite, go, act }: Shared) {
         </small>
       </form>
     );
-  const hasDraft = Object.values(draft).some(Boolean);
-  return (
-    <section className="stack">
-      <div className={s.split}>
-        <h2>My trips</h2>
-        <button
-          className="primary"
-          disabled={busy}
-          onClick={() => (user ? setEditing(true) : go("Account"))}
-        >
-          <Plus size={18} />
-          {hasDraft ? "Resume draft" : "Create trip"}
-        </button>
-      </div>
-      <div className={s.layout}>
+  if (joining)
+    return (
+      <section className={"stack " + s.wizard}>
+        <button className={s.back} onClick={() => go("Trips")}>
+          ← My trips
+        </button>{" "}
         <form
-          className={"card stack " + s.join}
+          className={"card stack " + s.joinOnly}
           onSubmit={(e) => {
             e.preventDefault();
             const value = code.trim();
@@ -281,6 +275,7 @@ function Library({ session: { user, trips }, invite, go, act }: Shared) {
           <label>
             Invite code
             <input
+              autoFocus
               value={code}
               required
               pattern="[a-zA-Z0-9]{12}"
@@ -320,27 +315,58 @@ function Library({ session: { user, trips }, invite, go, act }: Shared) {
           )}
           <button
             disabled={busy || !code.trim() || preview === null}
-            className={invite ? "primary" : ""}
+            className="primary"
           >
             {user ? "Join trip" : "Sign in to join"}
           </button>
         </form>
+      </section>
+    );
+  const hasDraft = Object.values(draft).some(Boolean);
+  return (
+    <section className="stack">
+      <div className={s.libraryHead}>
+        <div>
+          <h2>My trips</h2>
+          <p>
+            {trips.length
+              ? "Pick up where you left off."
+              : "Plan your first trip or join your friends."}
+          </p>
+        </div>
+        <div className="row">
+          <button disabled={busy} onClick={() => go("Join")}>
+            <Ticket size={18} />
+            Join trip
+          </button>
+          <button
+            className="primary"
+            disabled={busy}
+            onClick={() => go("Create")}
+          >
+            <Plus size={18} />
+            {hasDraft ? "Resume draft" : "Create trip"}
+          </button>
+        </div>
+      </div>
+      <div>
         <div className="stack">
           {!trips.length && (
             <div className="card stack">
               <h3>Where to next?</h3>
               <span className="muted">
-                {user
-                  ? "Start a trip or enter an invite code."
-                  : "Sign in to create a trip or join friends with an invite code."}
+                Browse public itineraries for inspiration.
               </span>
+              <button onClick={() => go("Explore")}>
+                Explore stories <ArrowRight size={16} />
+              </button>
             </div>
           )}
           {groups.map(([title, ...stages]) => {
             const items = trips.filter((t) => stages.includes(t.stage));
             return (
               items.length > 0 && (
-                <div key={title} className="stack">
+                <div key={title} className={s.group}>
                   <h3>{title}</h3>
                   {items.map((t) => (
                     <button

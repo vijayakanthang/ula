@@ -10,7 +10,8 @@ import {
   Bell,
   Compass,
   ChevronRight,
-  ChevronDown,
+  Plus,
+  Ticket,
   House,
   MessagesSquare,
   CalendarDays,
@@ -22,7 +23,7 @@ import {
   X,
   UserRound,
 } from "lucide-react";
-import Home, { Face } from "./Home";
+import Home from "./Home";
 import { recordLedger } from "./ledger";
 import { outbox, canQueue, overlay, type Pending } from "./outbox";
 import { demo } from "./seed";
@@ -42,7 +43,19 @@ const pages = {
   Chat: dynamic(() => import("./Chat")),
   Account: dynamic(() => import("./Account")),
 };
+const library = ["Explore", "Trips", "Create", "Join"];
+const inside = ["Home", "Plan", "Chat", "Money", "Memories", "Members"];
+const protectedPages = [
+  "Create",
+  "Join",
+  "Trips",
+  "Notifications",
+  "Moderation",
+];
 const nav = {
+  Create: Plus,
+  Join: Ticket,
+  Notifications: Bell,
   Trips: BriefcaseBusiness,
   Explore: Compass,
   Home: House,
@@ -53,7 +66,27 @@ const nav = {
   Members: Users,
 };
 const label = (s: string) =>
-  s === "Home" ? "Trip home" : s === "Trips" ? "My trips" : s;
+  (
+    ({
+      Home: "Trip home",
+      Trips: "My trips",
+      Create: "Create trip",
+      Join: "Join trip",
+    }) as Record<string, string>
+  )[s] || s;
+const route = (name: string) =>
+  Object.hasOwn(pages, name) ||
+  ["Create", "Join", "Packing", "Balances", "Expense"].includes(name)
+    ? name
+    : "Explore";
+function returnPage() {
+  try {
+    const name = sessionStorage.getItem("ula.return");
+    sessionStorage.removeItem("ula.return");
+    if (name && name !== "Account") return route(name);
+  } catch {}
+  return "Trips";
+}
 async function api(action: string, data?: unknown) {
   if (document.querySelector('meta[name="ula-preview"]')) {
     if (action === "load") return { trips: [], listings: [] };
@@ -72,7 +105,8 @@ export default function App() {
   const [session, setSession] = useState<Session>({ trips: [], listings: [] }),
     [sample, setSample] = useState(demo),
     [id, select] = useState("demo");
-  const [page, setPage] = useState("Home"),
+  const [ready, setReady] = useState(false);
+  const [page, setPage] = useState("Explore"),
     [menu, setMenu] = useState(false),
     [notice, setNotice] = useState(""),
     [invite, setInvite] = useState("");
@@ -93,14 +127,44 @@ export default function App() {
       : page === "Packing"
         ? "Plan"
         : page;
-  const Page = pages[current as keyof typeof pages] ?? Home;
-  function go(name: string, record = true) {
-    if (record && location.hash !== "#" + name)
-      history.pushState({}, "", "#" + name);
+  const inTrip = inside.includes(current);
+  const chat = current === "Chat";
+  const Page =
+    pages[
+      (page === "Join" || page === "Create"
+        ? "Trips"
+        : current) as keyof typeof pages
+    ] ?? Home;
+  function navigate(
+    name: string,
+    mode: "push" | "replace" | "restore",
+    tripId = id,
+  ) {
+    if (mode !== "restore") {
+      const state = { tripId };
+      if (mode === "replace" || location.hash === "#" + name)
+        history.replaceState(state, "", location.pathname + "#" + name);
+      else history.pushState(state, "", location.pathname + "#" + name);
+    }
     setMenu(false);
-
     setPage(name);
     window.scrollTo(0, 0);
+  }
+  function go(name: string) {
+    let target = route(name);
+    if (!owner && (protectedPages.includes(target) || target === "Account")) {
+      const next = target === "Account" ? page : target;
+      if (next !== "Account")
+        try {
+          sessionStorage.setItem("ula.return", next);
+        } catch {}
+      target = "Account";
+    } else if (target !== "Account") {
+      try {
+        sessionStorage.removeItem("ula.return");
+      } catch {}
+    }
+    navigate(target, "push");
   }
   async function refresh() {
     const n = ++generation.current;
@@ -114,32 +178,83 @@ export default function App() {
       if (saved) setSample(JSON.parse(saved));
     } catch {}
     const code = new URLSearchParams(location.search).get("invite") || "";
+    if (code && /^[a-z0-9]{12}$/i.test(code)) {
+      setInvite(code);
+      try {
+        sessionStorage.setItem("ula.join", code);
+      } catch {}
+      history.replaceState({}, "", location.pathname + "#Join");
+    }
     function restorePage() {
-      const target = location.hash.slice(1);
-      go(
-        Object.hasOwn(pages, target) ||
-          ["Packing", "Balances", "Expense"].includes(target)
-          ? target
-          : "Home",
-        false,
-      );
+      const state = history.state?.tripId;
+      if (state) select(state);
+      navigate(route(location.hash.slice(1)), "restore");
     }
     window.addEventListener("popstate", restorePage);
-    if (!code) restorePage();
-    if (code && !invite) {
-      setInvite(code);
-      go("Trips", false);
-      history.replaceState({}, "", location.pathname + "#Trips");
-    }
-    const last = localStorage.getItem("ula-last");
+    restorePage();
+    let active = true;
     refresh()
-      .then((s) => {
-        if (last && s.trips.some((t: Trip) => t.id === last)) select(last);
+      .then((s: Session) => {
+        if (!active) return;
+        let last = history.state?.tripId;
+        try {
+          last ||= localStorage.getItem("ula-last");
+        } catch {}
+        if (last && s.trips.some((t) => t.id === last)) select(last);
+        if (s.user && location.hash === "#Trips") {
+          const target = returnPage();
+          try {
+            setInvite(sessionStorage.getItem("ula.join") || "");
+          } catch {}
+          navigate(
+            target,
+            "replace",
+            s.trips.some((t) => t.id === last) ? last : "demo",
+          );
+        }
       })
-      .catch(() => setNotice("Offline. Your sample trip is available."));
+      .catch(() => setNotice("Connection unavailable. Try again when online."))
+      .finally(() => {
+        if (active) setReady(true);
+      });
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator)
       navigator.serviceWorker.register("/sw.js").catch(() => {});
-    return () => window.removeEventListener("popstate", restorePage);
+    return () => {
+      active = false;
+      window.removeEventListener("popstate", restorePage);
+    };
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    if (!owner && protectedPages.includes(page)) {
+      try {
+        sessionStorage.setItem("ula.return", page);
+      } catch {}
+      navigate("Account", "replace");
+    } else if (inTrip && id !== "demo" && !serverTrip) {
+      select("demo");
+      navigate(owner ? "Trips" : "Explore", "replace", "demo");
+    }
+  }, [ready, page, owner, id, serverTrip, inTrip]);
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenu(false);
+    };
+    const button = document.querySelector<HTMLButtonElement>(".top .mobile");
+    document.querySelector<HTMLButtonElement>(".side .closeMenu")?.focus();
+    window.addEventListener("keydown", close);
+    return () => {
+      window.removeEventListener("keydown", close);
+      button?.focus();
+    };
+  }, [menu]);
+  useEffect(() => {
+    const resize = () => {
+      if (innerWidth > 960) setMenu(false);
+    };
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
   }, []);
   const chatConnected = useRef(false);
   const chatRevision = serverTrip?.revision;
@@ -215,7 +330,6 @@ export default function App() {
     };
   }, [id, current, owner, chatRevision, chatSelf]);
   useEffect(() => {
-    if (current === "Explore" || current === "Trips") refresh().catch(() => {});
     const timer = setInterval(() => {
       if (
         !chatConnected.current &&
@@ -321,7 +435,11 @@ export default function App() {
         localStorage.setItem("ula-last", res.id);
         select(res.id);
         setInvite("");
-        go(data.page || "Home");
+        navigate(
+          route(data.page || "Home"),
+          action === "select" ? "push" : "replace",
+          res.id,
+        );
       } else if (
         [
           "login",
@@ -339,7 +457,16 @@ export default function App() {
           localStorage.removeItem("ula-last");
           select("demo");
         }
-        go("Trips");
+        if (action === "logout" || action === "deleteAccount") {
+          try {
+            sessionStorage.removeItem("ula.return");
+            sessionStorage.removeItem("ula.join");
+          } catch {}
+          setInvite("");
+          navigate("Explore", "replace", "demo");
+        } else if (action === "leave" || action === "deleteTrip")
+          navigate("Trips", "replace", "demo");
+        else navigate(returnPage(), "replace");
       }
       return res;
     } catch (e) {
@@ -363,94 +490,205 @@ export default function App() {
     } else act("update", { patch }).catch(() => {});
   }
   const props: Shared = { trip, me, update, act, go, session, invite };
-  const link = (key: string) => {
+  const link = (key: string, compact = false) => {
     const Icon = nav[key as keyof typeof nav];
     return (
       <button
         key={key}
+        data-page={key}
+        aria-label={
+          !compact && key === "Create"
+            ? "Start a new trip"
+            : !compact && key === "Join"
+              ? "Enter invite code"
+              : undefined
+        }
         className={current === key ? "active" : ""}
+        aria-current={current === key ? "page" : undefined}
         onClick={() => go(key)}
       >
-        <Icon />
-        {label(key)}
+        <Icon aria-hidden size={21} />
+        {compact
+          ? (
+              {
+                Home: "Home",
+                Trips: "Trips",
+                Create: "Create",
+                Join: "Join",
+                Memories: "Album",
+              } as Record<string, string>
+            )[key] || label(key)
+          : label(key)}
       </button>
     );
   };
+  const contextTrip =
+    inTrip ||
+    ((current === "Notifications" || current === "Account") && !!serverTrip);
+  const sidebarAccount = (
+    <button
+      onClick={() => go("Account")}
+      className={current === "Account" ? "active" : ""}
+    >
+      <UserRound size={20} />
+      {owner ? "My account" : "Sign in"}
+    </button>
+  );
   return (
-    <div className="app">
+    <div
+      className={"app" + (chat ? " chatMode" : "") + (menu ? " menuOpen" : "")}
+    >
       {menu && (
         <button
           className="veil"
-          aria-label="Close navigation"
+          aria-label="Dismiss menu"
           onClick={() => setMenu(false)}
         />
       )}
-      <aside className={menu ? "side visible" : "side"}>
-        <button className="brand" onClick={() => go("Welcome")}>
-          <img width="38" height="38" src="/icon.svg" alt="" />
-          Ula
-        </button>
-        <nav>
-          {["Trips", "Explore"].map(link)}
+      <aside className={menu ? "side visible" : "side"} aria-label="Sidebar">
+        <div className="brandRow">
+          <button className="brand" onClick={() => go("Explore")}>
+            <img width="36" height="36" src="/icon.svg" alt="" />
+            Ula
+          </button>
+          <button
+            className="closeMenu"
+            aria-label="Close navigation"
+            onClick={() => setMenu(false)}
+          >
+            <X />
+          </button>
+        </div>
+        <nav aria-label="Travel">
+          {["Explore", "Trips"].map((k) => link(k))}
+        </nav>
+        <hr />
+        {contextTrip ? (
+          <>
+            <button className="switcher" onClick={() => go("Trips")}>
+              <span />
+              <strong>
+                {trip.name}
+                <small>{trip.id === "demo" ? "Sample trip" : trip.stage}</small>
+              </strong>
+              <ChevronRight size={15} />
+            </button>
+            <nav aria-label="Trip tools">{inside.map((k) => link(k))}</nav>
+          </>
+        ) : (
+          <>
+            <div className="eyebrow">Get started</div>
+            <nav aria-label="Trip actions">
+              {["Create", "Join"].map((k) => link(k))}
+            </nav>
+            {owner && session.trips.length > 0 && (
+              <>
+                <hr />
+                <div className="eyebrow">Your trips</div>
+                <nav aria-label="Quick access">
+                  {session.trips.slice(0, 4).map((t) => (
+                    <button
+                      key={t.id}
+                      className="shortcut"
+                      onClick={() =>
+                        void act("select", { id: t.id }).catch(() => {})
+                      }
+                    >
+                      <span>{t.place[0]}</span>
+                      <strong>{t.name}</strong>
+                    </button>
+                  ))}
+                </nav>
+              </>
+            )}
+          </>
+        )}
+        <div className="spacer" />
+        <nav className="sideFoot" aria-label="Personal">
           {session.user?.staff && (
             <button onClick={() => go("Moderation")}>Moderation</button>
           )}
-        </nav>
-        <hr />
-        <div className="eyebrow">Current trip</div>
-        <button className="switcher" onClick={() => go("Trips")}>
-          <span />
-          <strong>{trip.name}</strong>
-          <ChevronDown size={16} />
-        </button>
-        <nav>{Object.keys(nav).slice(2).map(link)}</nav>
-        <div className="spacer" />
-        <nav>
-          <button onClick={() => go("Account")}>
-            <UserRound />
-            {session.user ? "My account" : "Sign in"}
-          </button>
+          {sidebarAccount}
         </nav>
       </aside>
-      <main>
-        <header className="top">
-          <button
-            className="mobile"
-            onClick={() => setMenu(true)}
-            aria-label="Menu"
-          >
-            <Menu />
-          </button>
-          <button className="crumb" onClick={() => go("Trips")}>
-            My trips
-          </button>
-          <ChevronRight className="crumb" size={15} />
-          <b>{label(current)}</b>
-          <div className="spacer" />
-          {trip.id === "demo" && (
-            <button className="sample" onClick={() => go("Trips")}>
-              Sample trip
+      <main inert={menu}>
+        {!chat && (
+          <header className="top">
+            <button
+              className="mobile"
+              onClick={() => setMenu(true)}
+              aria-label="Menu"
+              aria-expanded={menu}
+            >
+              <Menu />
             </button>
-          )}
-          <button
-            aria-label="Notifications"
-            className="bell"
-            onClick={() => go("Notifications")}
-          >
-            <Bell />
-          </button>
-          <button
-            className="profile"
-            aria-label="Account"
-            onClick={() => go("Account")}
-          >
-            {session.user ? (
-              <span className="face">{session.user.name[0]}</span>
+            {inTrip ? (
+              <>
+                <button className="crumb" onClick={() => go("Trips")}>
+                  My trips
+                </button>
+                <ChevronRight className="crumb" size={15} />
+                <button className="tripTitle" onClick={() => go("Home")}>
+                  {trip.name}
+                </button>
+                {current !== "Home" && (
+                  <>
+                    <ChevronRight className="crumb" size={15} />
+                    <b className="crumb">{label(current)}</b>
+                  </>
+                )}
+              </>
             ) : (
-              <Face member={me} />
+              <b className="sectionTitle">
+                {current === "Explore"
+                  ? "Explore"
+                  : current === "Account" && !owner
+                    ? "Ula"
+                    : label(current)}
+              </b>
             )}
-          </button>
-        </header>
+            <div className="spacer" />
+            {inTrip && trip.id === "demo" && (
+              <button className="sample" onClick={() => go("Explore")}>
+                Exit demo
+              </button>
+            )}
+            {inTrip && (
+              <button aria-label="Trip members" onClick={() => go("Members")}>
+                <Users size={21} />
+              </button>
+            )}
+            {owner && (
+              <button
+                aria-label="Notifications"
+                className="bell"
+                onClick={() => go("Notifications")}
+              >
+                <Bell />
+              </button>
+            )}
+            {current === "Account" && !owner ? (
+              <button className="loginLink" onClick={() => go("Explore")}>
+                Back to Explore
+              </button>
+            ) : (
+              <button
+                className={owner ? "profile" : "loginLink"}
+                aria-label="Account"
+                onClick={() => go("Account")}
+              >
+                {session.user ? (
+                  <span className="face">{session.user.name[0]}</span>
+                ) : (
+                  <>
+                    <UserRound size={17} />
+                    Sign in
+                  </>
+                )}
+              </button>
+            )}
+          </header>
+        )}
         {notice && (
           <button role="alert" className="notice" onClick={() => setNotice("")}>
             {notice}
@@ -502,16 +740,28 @@ export default function App() {
           </section>
         )}
         <div className="content" inert={saving}>
-          <Page
-            key={trip.id + page + (session.user?.id || "")}
-            {...props}
-            initial={page}
-          />
+          {(!ready && page !== "Explore") ||
+          (!owner && protectedPages.includes(page)) ||
+          (inTrip && id !== "demo" && !serverTrip) ? (
+            <p role="status">Opening Ula…</p>
+          ) : (
+            <Page
+              key={trip.id + page + (session.user?.id || "")}
+              {...props}
+              initial={page}
+            />
+          )}
         </div>
       </main>
-      <nav className="bottom">
-        {["Home", "Chat", "Plan", "Money", "Memories"].map(link)}
-      </nav>
+      {!chat && page !== "Account" && (
+        <nav
+          className="bottom"
+          inert={menu}
+          aria-label={inTrip ? "Trip navigation" : "Main navigation"}
+        >
+          {(inTrip ? inside.slice(0, 5) : library).map((k) => link(k, true))}
+        </nav>
+      )}
     </div>
   );
 }

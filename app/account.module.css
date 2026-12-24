@@ -155,27 +155,6 @@
   outline-offset: 1px;
   border-color: #bf420f;
 }
-.authTabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  border-radius: 13px;
-  background: #f5f3ee;
-  padding: 4px;
-}
-.authTabs button {
-  background: none;
-  border: none;
-  box-shadow: none;
-  font-size: 13px;
-  padding: 8px 4px;
-  color: #52564f;
-  min-height: 38px;
-}
-.authTabs button[aria-pressed="true"] {
-  background: white;
-  box-shadow: 0 1px 4px #39352419;
-  color: var(--orange);
-}
 @media (max-width: 520px) {
   .account input:not([type="checkbox"]) {
     font-size: 16px;
@@ -186,4 +165,91 @@
   .account h2 {
     font-size: 25px;
   }
+}
+.credentials {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.credentials h2 {
+  margin-bottom: 3px;
+}
+.hint {
+  margin-top: -10px;
+  font-size: 12px;
+}
+.field {
+  display: block;
+  position: relative;
+  margin-top: 6px;
+}
+.credentials .field input,
+.credentials .password input {
+  padding-left: 41px;
+  min-height: 46px;
+}
+.credentials .password input {
+  padding-right: 46px;
+}
+.field > svg,
+.password > svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #74796f;
+  pointer-events: none;
+}
+.passwordHead,
+.switchMode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.passwordHead {
+  justify-content: space-between;
+}
+.passwordHead button,
+.switchMode button {
+  background: none;
+  border: none;
+  color: #a63b12;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: none;
+  min-height: 30px;
+  padding: 0;
+}
+.passwordHead button:hover,
+.switchMode button:hover {
+  text-decoration: underline;
+}
+.switchMode {
+  justify-content: center;
+  font-size: 13px;
+  color: #606858;
+}
+.divider {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 12px;
+  color: #70756a;
+  margin-block: -5px;
+}
+.divider::before,
+.divider::after {
+  content: "";
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+}
+.google,
+.credentials button[type="submit"] {
+  min-height: 46px;
+}
+.google + .quiet {
+  min-height: 28px;
+  margin-block: -8px;
 }

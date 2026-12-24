@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { hash, identify, issueSession, matches } from "../accounts";
+import { accountKey, hash, identify, issueSession, matches } from "../accounts";
 import { read, save } from "../store";
 import { clearPush } from "../pushService";
 
@@ -269,9 +269,8 @@ export async function POST(req: NextRequest) {
     const action = z.enum(["link", "login", "unlink"]).parse(d.action);
     if ((action === "login") === !!user)
       return fail("Your session changed. Refresh and try again.");
-    const key = user
-      ? session.data.key
-      : "account-" + hash(email.parse(d.email));
+    const key = user ? session.data.key : accountKey(d.username ?? d.email);
+    if (!key) return fail();
     if (!(await allowed(key + "-" + action, 8)))
       return fail("Please wait ten minutes before trying again.", 429);
     const record = user ? account : await read(key);
