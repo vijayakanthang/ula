@@ -150,18 +150,29 @@ export default function App() {
     setPage(name);
     window.scrollTo(0, 0);
   }
-  function go(name: string) {
+  const [feedVisit, setFeedVisit] = useState(0);
+  function go(name: string, intent?: import("./model").Reader) {
+    if (name === "Explore" && page === "Explore") setFeedVisit((n) => n + 1);
     let target = route(name);
     if (!owner && (protectedPages.includes(target) || target === "Account")) {
       const next = target === "Account" ? page : target;
       if (next !== "Account")
         try {
+          const reader = intent ?? history.state?.reader;
+          const key = "ula-explore-after-sign-in";
+          if (next === "Explore" && reader?.value)
+            sessionStorage.setItem(
+              key,
+              JSON.stringify({ ...reader, until: Date.now() + 30 * 60000 }),
+            );
+          else sessionStorage.removeItem(key);
           sessionStorage.setItem("ula.return", next);
         } catch {}
       target = "Account";
     } else if (target !== "Account") {
       try {
         sessionStorage.removeItem("ula.return");
+        sessionStorage.removeItem("ula-explore-after-sign-in");
       } catch {}
     }
     navigate(target, "push");
@@ -746,7 +757,7 @@ export default function App() {
             <p role="status">Opening Ula…</p>
           ) : (
             <Page
-              key={trip.id + page + (session.user?.id || "")}
+              key={trip.id + page + (session.user?.id || "") + feedVisit}
               {...props}
               initial={page}
             />

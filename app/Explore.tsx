@@ -391,18 +391,23 @@ export default function Explore({ session, go, act }: Shared) {
   const [stories, setStories] = useState(true);
   const [selected, setSelected] = useState<Focus | null>(null);
   const [showFilters, toggleFilters] = useState(false);
-  const previousScroll = useRef(0);
   const detailTitle = useRef<HTMLButtonElement>(null);
   const restoreKey = "ula-explore-after-sign-in";
   function login(value: Focus) {
-    try {
-      sessionStorage.setItem(
-        restoreKey,
-        JSON.stringify({ value, stories, until: Date.now() + 30 * 60000 }),
-      );
-    } catch {}
-    go("Account");
+    go("Account", { value, stories });
   }
+  useEffect(() => {
+    function restore() {
+      const reader = history.state?.reader;
+      setStories(reader?.stories ?? true);
+      setSelected(reader?.value ?? null);
+      if (!reader?.value && reader?.scroll)
+        requestAnimationFrame(() => window.scrollTo(0, reader.scroll));
+    }
+    restore();
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
   useEffect(() => {
     if (!session.user) return;
     try {
@@ -413,16 +418,43 @@ export default function Explore({ session, go, act }: Shared) {
         typeof data.stories === "boolean" &&
         typeof data.value?.id === "string"
       ) {
+        history.replaceState(
+          { ...history.state, reader: { stories: data.stories } },
+          "",
+        );
+        history.pushState(
+          { ...history.state, reader: { ...data, fromFeed: true } },
+          "",
+        );
         setStories(data.stories);
         setSelected(data.value);
       }
     } catch {}
   }, [session.user?.id]);
   function focus(value: Focus | null) {
-    if (!selected && value) previousScroll.current = window.scrollY;
+    if (!value && history.state?.reader?.fromFeed) {
+      history.back();
+      return;
+    }
+    if (!selected && value) {
+      history.replaceState(
+        { ...history.state, reader: { stories, scroll: window.scrollY } },
+        "",
+      );
+      history.pushState(
+        { ...history.state, reader: { stories, value, fromFeed: true } },
+        "",
+      );
+    } else {
+      history.replaceState(
+        {
+          ...history.state,
+          reader: { ...history.state?.reader, stories, value },
+        },
+        "",
+      );
+    }
     setSelected(value);
-    if (!value)
-      requestAnimationFrame(() => window.scrollTo(0, previousScroll.current));
   }
   useEffect(() => {
     if (selected) {

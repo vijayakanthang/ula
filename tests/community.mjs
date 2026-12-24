@@ -41,10 +41,10 @@ async function exercise(viewport) {
     await button("Account").click();
     await button("Create account").click();
     await page.getByLabel("Name", { exact: true }).fill("Nila");
-    await page.getByLabel("Username or email").fill(crypto.randomUUID() + "@example.org");
-    await page
-      .getByLabel("Password", { exact: true })
-      .fill(crypto.randomUUID());
+    const email = crypto.randomUUID() + "@example.org";
+    const password = crypto.randomUUID();
+    await page.getByLabel("Username or email").fill(email);
+    await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("checkbox").check();
     await page.locator('button[type="submit"]').click();
     await check(button("Create trip"), "Registration");
@@ -105,7 +105,9 @@ async function exercise(viewport) {
     try {
       await explore();
       const card = visitor.getByRole("article").filter({ hasText: title });
-      await card.getByRole("button",{name:"Read story",exact:true}).click()
+      await card
+        .getByRole("button", { name: "Read story", exact: true })
+        .click();
       await card.getByText("Shared by Nila", { exact: true }).waitFor();
       await card.getByAltText("Munnar · Trip photo 1").waitFor();
       assert.equal(
@@ -114,6 +116,21 @@ async function exercise(viewport) {
       );
       await button("Save story", card).click();
       await button("Create account", visitor).waitFor();
+      await visitor.goBack();
+      await button("Back to stories", visitor).waitFor();
+      await visitor.goBack();
+      await button("Read story", card).waitFor();
+      await visitor.goForward();
+      await button("Back to stories", visitor).waitFor();
+      await button("Account", visitor).click();
+      await visitor.getByLabel("Username or email").fill(email);
+      await visitor.getByLabel("Password", { exact: true }).fill(password);
+      await visitor.locator('form button[type="submit"]').click();
+      await button("Back to stories", visitor).waitFor();
+      await card.getByAltText("Munnar · Trip photo 1").waitFor();
+      await button("Back to stories", visitor).click();
+      await button("Read story", card).waitFor();
+      console.log(viewport.width, "Story history and header login return");
       page.once("dialog", (dialog) => dialog.accept());
       await button("Unpublish").click();
       await check(button("Create story"), "Unpublished story");

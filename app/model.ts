@@ -39,10 +39,14 @@ export type Trip = {
   requests: any[];
   tracker?: string;
 };
+export type Reader = {
+  stories: boolean;
+  value: { id: string; editing?: boolean };
+};
 export type Props = {
   trip: Trip;
   me: Member;
   update: (patch: Partial<Trip>) => void;
-  go: (page: string) => void;
+  go: (page: string, reader?: Reader) => void;
 };
 export const uid = () => crypto.randomUUID();

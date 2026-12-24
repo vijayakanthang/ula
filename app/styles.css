@@ -990,3 +990,16 @@ main[inert] {
     flex: none;
   }
 }
+
+@media (max-width: 480px) {
+  .top .sample {
+    white-space: nowrap;
+  }
+  .top .sample ~ .loginLink {
+    display: none;
+  }
+  .top:has(.sample) {
+    gap: 5px;
+    padding-inline: 10px;
+  }
+}
