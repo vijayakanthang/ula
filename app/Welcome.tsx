@@ -69,6 +69,10 @@ export default function Welcome({ go, act, session }: Shared) {
           <button onClick={() => go("Explore")}>Explore trips</button>
         </div>
       </section>
+      <div className="row">
+        <a href="/privacy">Privacy policy</a>
+        <a href="/terms">Terms of use</a>
+      </div>
     </div>
   );
 }

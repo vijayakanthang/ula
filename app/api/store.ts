@@ -55,3 +55,10 @@ export async function discard(key: string) {
   if (hosted) return bucket().delete(key);
   rmSync(folder() + key, { force: true });
 }
+
+// Check for a change without repeatedly downloading large trip records.
+export async function currentEtag(key: string): Promise<string | undefined> {
+  if (!/^trip-[a-f0-9-]+$/i.test(key)) throw Error();
+  if (hosted) return (await bucket().getMetadata(key))?.etag;
+  return local(key)?.etag;
+}

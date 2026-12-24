@@ -3,12 +3,13 @@ import { promisify } from "node:util";
 import { z } from "zod";
 import { NextRequest, NextResponse } from "next/server";
 import { read, save, keys } from "./store";
+import { clearPush } from "./pushService";
 const derive = promisify(scrypt);
 export const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 const emailSchema = z.string().trim().email().max(254).toLowerCase();
 const failure = (message: string, status = 400) =>
   NextResponse.json({ message }, { status });
-async function passwordFields(password: string) {
+export async function passwordFields(password: string) {
   const salt = randomBytes(16).toString("hex");
   const digest = (await derive(
     z.string().min(10).max(128).parse(password),
@@ -17,7 +18,7 @@ async function passwordFields(password: string) {
   )) as Buffer;
   return { salt, digest: digest.toString("hex") };
 }
-async function matches(password: string, account: any) {
+export async function matches(password: string, account: any) {
   const value = (await derive(
     z.string().max(128).parse(password),
     account?.salt || randomBytes(16).toString("hex"),
@@ -62,6 +63,7 @@ export async function accounts(
   if (action === "logout") {
     if (sid && session)
       await save("session-" + hash(sid), { expiry: 0 }, session.etag);
+    if (user && sid) await clearPush(user.id, hash(sid)).catch(() => {});
     const res = NextResponse.json({});
     res.cookies.delete("ula");
     return res;
@@ -144,6 +146,7 @@ export async function accounts(
           );
       }
       if (!(await save(key, { deleted: true }, record.etag))) return conflict();
+      await clearPush(user.id).catch(() => {});
       const res = NextResponse.json({});
       res.cookies.delete("ula");
       return res;
@@ -153,6 +156,7 @@ export async function accounts(
     if (action === "recover" || action === "password") {
       Object.assign(updated, await passwordFields(d.password));
       delete updated.recovery;
+      delete updated.identities;
     }
     if (action === "profile")
       updated.profile = {
@@ -160,7 +164,16 @@ export async function accounts(
         name: z.string().trim().min(1).max(80).parse(d.name),
       };
     if (!(await save(key, updated, record.etag))) return conflict();
+    if (old?.profile) await clearPush(old.profile.id).catch(() => {});
   }
+  return issueSession(req, key, version);
+}
+export async function issueSession(
+  req: NextRequest,
+  key: string,
+  version: string,
+  res: NextResponse = NextResponse.json({}),
+) {
   const value = randomBytes(32).toString("hex"),
     ttl = 2592000;
   if (
@@ -170,8 +183,7 @@ export async function accounts(
       expiry: Date.now() + ttl * 1000,
     }))
   )
-    return conflict();
-  const res = NextResponse.json({});
+    return failure("Session changed. Try again.", 409);
   res.cookies.set("ula", value, {
     httpOnly: true,
     path: "/",

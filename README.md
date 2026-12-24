@@ -28,7 +28,7 @@ Connect the GitHub repository's main branch to Netlify with the repository root 
 - New shared photos use separate private storage. The 4.2 MB trip record limit still includes receipts and older inline images. Departing members lose personal expense data and public photo consent. Shared history and private album photos stay with the trip.
 - Set RESEND_API_KEY and ULA_EMAIL_FROM in the server environment to enable verification email. Use a verified sender. Set ULA_MODERATOR_ID to the designated staff account ID for report review. Never put credentials in client variables.
 - Run `bash tests/smoke.sh` with a disposable local production server on port 3000 and Chromium available at CHROMIUM_PATH (default /usr/bin/chromium). This creates local data and checks accounts, trips, spending, publishing and reconnect behavior.
-- Remaining work includes Google and phone sign-in, background push, complete offline startup, route directions, indexed membership lookup, broader moderation roles and real-device testing. Age is self-declared.
+- See [Phase 1 setup and release checks](docs/PHASE1.md) for linked sign-in, email recovery, chat streaming, optional background chat alerts and device testing. Age is self-declared.
 
 ### Suttrula release
 

@@ -1,3 +1,5 @@
+import { notifyChat } from "./pushService";
+import { after } from "next/server";
 import { stage, attachPhotos, photoBytes, removePhotos, sweep } from "./media";
 import {
   safetyAction,
@@ -7,7 +9,7 @@ import {
 } from "./safety";
 import type { Session, Listing } from "../contracts";
 import { membership, validInvite, inviteLifetime } from "../membership";
-import { visibleLedger } from "../ledger";
+import { memberView, photoURL } from "./view";
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { accounts, identify } from "./accounts";
@@ -34,9 +36,6 @@ type RecordTrip = {
   pending: Record<string, string>;
 };
 const conflict = () => error("This trip changed. Refresh and try again.", 409);
-function photoURL(t: Trip, id: string) {
-  return "/api?trip=" + t.id + "&photo=" + encodeURIComponent(id);
-}
 // Keep private images out of sync responses. Re-evaluate membership and publication on every read.
 export async function GET(req: NextRequest) {
   const params = req.nextUrl.searchParams;
@@ -103,20 +102,7 @@ export async function POST(req: NextRequest) {
         if (!record?.data.trip) continue;
         const { trip: t, users } = record.data as RecordTrip;
         const me = user && t.members.find((m) => m.id === users[user.id]);
-        if (me)
-          trips.push({
-            ...visibleLedger(t, me.id),
-            self: me.id,
-            photos: t.photos.map((p) => ({ ...p, src: photoURL(t, p.id) })),
-            ...(me.role === "Member"
-              ? {
-                  claimExpires: undefined,
-                  claims: undefined,
-                  code: undefined,
-                  requests: [],
-                }
-              : {}),
-          } as Trip);
+        if (me) trips.push(memberView(t, me));
         {
           const s = t.story;
           collectListing(
@@ -399,6 +385,11 @@ export async function POST(req: NextRequest) {
     if (Buffer.byteLength(JSON.stringify(r)) > 4200000)
       return error("Trip storage full. Use smaller photos.");
     if (!(await save(key, r, current.etag))) return conflict();
+    if (action === "update" && d.patch.messages) {
+      const previous = new Set(t.messages.map((m) => m.id));
+      if (r.trip.messages.some((m) => !previous.has(m.id)))
+        after(() => notifyChat(r.trip.id, user.id));
+    }
     if (action === "update" && d.patch.photos)
       await removePhotos(t, r.trip).catch(() =>
         console.warn("Photo cleanup deferred"),

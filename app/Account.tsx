@@ -3,6 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { ArrowRight, CircleUserRound, Eye, EyeOff, LogOut } from "lucide-react";
 import type { Shared } from "./contracts";
+import Identity from "./Identity";
+import EmailRecovery from "./EmailRecovery";
 import s from "./account.module.css";
 
 const settings = {
@@ -13,7 +15,7 @@ const settings = {
   ],
   password: [
     "Change password",
-    "Changing your password signs out other sessions and invalidates your recovery key.",
+    "Changing your password signs out other sessions and removes linked sign-in methods and your recovery key.",
     "Password changed. Generate a new recovery key.",
   ],
   recoveryKey: [
@@ -343,6 +345,7 @@ function AccountForm({ session, act }: Shared) {
                       </button>
                     ))}
                   </div>
+                  <Identity member />
                   <h3>Private export</h3>
                   <small>
                     Download your profile, requests, memberships, personal
@@ -419,7 +422,7 @@ function AccountForm({ session, act }: Shared) {
                   />
                   <small>
                     Use your saved key once. Resetting signs out other sessions
-                    and invalidates this key.
+                    and removes linked sign-in methods and this key.
                   </small>
                 </label>
               )}
@@ -458,6 +461,19 @@ function AccountForm({ session, act }: Shared) {
                 I’m 18 or older
               </label>
             )}
+            {register && (
+              <small>
+                By creating an account, you agree to the{" "}
+                <a href="/terms" target="_blank" rel="noopener">
+                  Terms
+                </a>{" "}
+                and acknowledge the{" "}
+                <a href="/privacy" target="_blank" rel="noopener">
+                  Privacy Policy
+                </a>
+                .
+              </small>
+            )}
             <button type="submit" className="primary" disabled={busy}>
               {busy
                 ? "Please wait…"
@@ -481,6 +497,12 @@ function AccountForm({ session, act }: Shared) {
               </button>
             )}
           </form>
+        )}
+        {!user && !register && !recover && (
+          <>
+            <EmailRecovery />
+            <Identity member={false} />
+          </>
         )}
       </div>
       <p className="muted">

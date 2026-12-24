@@ -1,5 +1,5 @@
 // Cache the public shell only. Never store account responses or invite URLs.
-const version = "ula-shell-v2";
+const version = "ula-shell-v3";
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches.open(version).then(async (c) => {
@@ -46,4 +46,20 @@ self.addEventListener("fetch", (e) => {
       }),
     );
   }
+});
+
+// No names, trip identifiers or message content on a locked screen.
+self.addEventListener("push", (event) => {
+  if (event.data?.text() !== "chat") return;
+  event.waitUntil(
+    self.registration.showNotification("Ula", {
+      body: "New trip chat activity.",
+      tag: "ula-activity",
+      icon: "/icon.svg",
+    }),
+  );
+});
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow("/#Notifications"));
 });
