@@ -8,7 +8,8 @@ export function mailEnabled() {
 export async function requestReset(email: string) {
   const key = "account-" + hash(email);
   const account = (await read(key))?.data;
-  if (!account?.profile?.verified || !account.version) return;
+  if (!account?.digest || !account.profile?.verified || !account.version)
+    return;
   const id = "reset-" + account.profile.id;
   const prior = await read(id);
   const now = Date.now();
@@ -58,7 +59,7 @@ export async function redeemReset(
   const key = "account-" + hash(email);
   const record = await read(key);
   const account = record?.data;
-  if (!account?.profile?.verified) return false;
+  if (!account?.digest || !account.profile?.verified) return false;
   const id = "reset-" + account.profile.id;
   const row = await read(id);
   if (

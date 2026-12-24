@@ -1,13 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import {
-  hash,
-  identify,
-  issueSession,
-  matches,
-  passwordFields,
-} from "../accounts";
+import { hash, identify, issueSession, matches } from "../accounts";
 import { read, save } from "../store";
 import { clearPush } from "../pushService";
 
@@ -123,7 +117,7 @@ function beginGoogle() {
     client_id: process.env.GOOGLE_CLIENT_ID!,
     redirect_uri: callback(),
     response_type: "code",
-    scope: "openid email",
+    scope: "openid email profile",
     prompt: "select_account",
     state: "direct-" + state,
     code_challenge: challenge(verifier),
@@ -156,9 +150,16 @@ async function directGoogle(req: NextRequest, code: string, state: string) {
       key,
       record.data.version,
       setDirect(redirect("/#Trips"), ""),
+      Date.now() + 600000,
     );
   }
-  const token = randomBytes(32).toString("base64url");
+  // Keep the suggested name only in the short-lived HTTP-only setup cookie.
+  // The stored hash binds the entire cookie, including this optional hint.
+  const name = z.string().trim().max(80).catch("").parse(info.name);
+  const token =
+    randomBytes(32).toString("base64url") +
+    "~" +
+    Buffer.from(name).toString("base64url");
   if (
     !(await save("google-setup-" + hash(token), {
       key,
@@ -170,12 +171,18 @@ async function directGoogle(req: NextRequest, code: string, state: string) {
     throw Error();
   return setDirect(redirect("/?identity=setup#Account"), token);
 }
+async function setupName(req: NextRequest) {
+  const token = req.cookies.get(directCookie)?.value;
+  if (!token || token.includes(".")) return undefined;
+  const row = (await read("google-setup-" + hash(token)))?.data;
+  if (!row?.key || !(row.expires > Date.now())) return undefined;
+  return Buffer.from(token.split("~")[1] || "", "base64url").toString("utf8");
+}
 async function completeGoogle(req: NextRequest, d: unknown) {
   const input = z
     .object({
       name: z.string().trim().min(1).max(80),
       adult: z.literal(true),
-      password: z.string().min(10).max(128),
     })
     .parse(d);
   const token = req.cookies.get(directCookie)?.value;
@@ -197,13 +204,18 @@ async function completeGoogle(req: NextRequest, d: unknown) {
         profile: { id: crypto.randomUUID(), name: input.name, verified: true },
         version,
         identities: { google: row.subject },
-        ...(await passwordFields(input.password)),
       },
       row.etag,
     ))
   )
     return fail();
-  return issueSession(req, row.key, version, setDirect(json({ ok: true }), ""));
+  return issueSession(
+    req,
+    row.key,
+    version,
+    setDirect(json({ ok: true }), ""),
+    row.expires,
+  );
 }
 export async function POST(req: NextRequest) {
   try {
@@ -231,6 +243,7 @@ export async function POST(req: NextRequest) {
     if (d.action === "config")
       return json({
         enabled: enabled(),
+        setupName: !user && enabled().google ? await setupName(req) : undefined,
         linked: {
           google: !!account?.data.identities?.google,
           phone: !!account?.data.identities?.phone,
@@ -263,6 +276,8 @@ export async function POST(req: NextRequest) {
       return fail("Please wait ten minutes before trying again.", 429);
     const record = user ? account : await read(key);
     const data = record?.data;
+    if (user?.googleOnly)
+      return fail("Keep Google linked to sign in to this account.", 403);
     if (user && !(await matches(d.password, data)))
       return fail("Check your current password.");
     if (action === "unlink") {
@@ -403,7 +418,15 @@ async function finish(
       : json({ ok: true });
   response.headers.set("Referrer-Policy", "no-referrer");
   response.cookies.set(cookie, "", { path: "/api/identity", maxAge: 0 });
-  return user ? response : issueSession(req, row.key, row.version, response);
+  return user
+    ? response
+    : issueSession(
+        req,
+        row.key,
+        row.version,
+        response,
+        p === "google" ? Date.now() + 600000 : 0,
+      );
 }
 
 // Keep the browser callback independent of storage, token exchange and session
