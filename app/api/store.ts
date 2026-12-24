@@ -9,7 +9,22 @@ import {
 } from "node:fs";
 const hosted =
   process.env.NETLIFY === "true" || process.env.ULA_STORE === "netlify";
-const bucket = () => getStore({ name: "ula-v1", consistency: "strong" });
+// Next can clone fetch streams. Cancelling one branch of a cloned 404
+// can wait indefinitely for its sibling. Drain misses before the Blobs SDK
+// calls cancel(), preserving the status and conditional-write headers.
+export const blobFetch: typeof fetch = async (url, init) => {
+  const response = await fetch(url, { ...init, cache: "no-store" });
+  if (response.body && !response.ok) {
+    await response.arrayBuffer();
+    return new Response(null, {
+      status: response.status,
+      headers: response.headers,
+    });
+  }
+  return response;
+};
+const bucket = () =>
+  getStore({ name: "ula-v1", consistency: "strong", fetch: blobFetch });
 function folder() {
   mkdirSync(".data", { recursive: true });
   return ".data/";

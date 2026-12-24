@@ -7,3 +7,13 @@
 5. Confirm cancellation, returning sign-in, sign-out and unlinking with test accounts. To disable, remove the two Google values from Netlify and redeploy. Preserve ULA_ORIGIN for phone sign-in.
 
 The server exchanges an authorization code with PKCE and checks the verified email and stable Google subject. The flow uses HTTP-only cookies and does not save Google access tokens. No client secret belongs in public Next.js variables.
+
+## Local callback regression test
+
+After npm run build, start a disposable local server with simulated Google responses.
+
+```sh
+ULA_ORIGIN=http://localhost:3025 GOOGLE_CLIENT_ID=fixture GOOGLE_CLIENT_SECRET=fixture node --require ./tests/google-stub.cjs node_modules/next/dist/bin/next start -H localhost -p 3025
+```
+
+Run `node tests/google-browser.mjs` in a second terminal. Restart that test server before repeating the test to get a new fixture email. Never use the stub in a deployment.

@@ -85,16 +85,9 @@ test("Linked Google and SMS sign-in require valid one-use challenges", async (t)
         const state = new URL((await start.json()).redirect).searchParams.get(
           "state",
         );
-        const callback = (s: string) =>
-          GET(
-            new NextRequest(url + "?code=fixture&state=" + s, {
-              headers: { cookie },
-            }),
-          );
-        assert.match(
-          (await callback("invalid")).headers.get("location")!,
-          /failed/,
-        );
+        const callback = (state: string) =>
+          post({ action: "googleCallback", code: "fixture", state }, cookie);
+        assert.equal((await callback("invalid")).status, 400);
         finish = () => callback(state!);
       } else {
         const check = (code: string) =>
@@ -103,7 +96,7 @@ test("Linked Google and SMS sign-in require valid one-use challenges", async (t)
         finish = () => check("123456");
       }
       const result = await finish();
-      assert.equal(result.status, provider === "google" ? 303 : 200);
+      assert.equal(result.status, 200);
       assert.ok((await read(key))!.data.identities[provider]);
       if (action === "login") {
         const sid = result.headers
@@ -137,14 +130,13 @@ test("Linked Google and SMS sign-in require valid one-use challenges", async (t)
     assert.equal(auth.searchParams.get("scope"), "openid email");
     const cookie = "ula-google=" + start.cookies.get("ula-google")!.value;
     const state = auth.searchParams.get("state");
-    return GET(
-      new NextRequest(url + "?code=test&state=" + state, {
-        headers: { cookie },
-      }),
-    );
+    return post({ action: "googleCallback", code: "test", state }, cookie);
   }
+  const page = await GET();
+  assert.equal(page.headers.get("Referrer-Policy"), "no-referrer");
+  assert.match(await page.text(), /history.replaceState/);
   const setup = await direct();
-  assert.match(setup.headers.get("location")!, /identity=setup/);
+  assert.match((await setup.json()).next, /identity=setup/);
   const setupCookie = "ula-google=" + setup.cookies.get("ula-google")!.value;
   const input = {
     action: "completeGoogle",
@@ -159,13 +151,13 @@ test("Linked Google and SMS sign-in require valid one-use challenges", async (t)
   assert.equal((await post(input, setupCookie)).status, 200);
   assert.equal((await post(input, setupCookie)).status, 400);
   const signedIn = await direct();
-  assert.match(signedIn.headers.get("location")!, /#Trips/);
+  assert.match((await signedIn.json()).next, /#Trips/);
   assert.ok(signedIn.cookies.get("ula"));
   const newKey = "account-" + hash("new@example.org");
   const account = await read(newKey);
   assert.equal(account!.data.profile.verified, true);
   await save(newKey, { ...account!.data, identities: {} }, account!.etag);
   const refused = await direct();
-  assert.match(refused.headers.get("location")!, /identity=link/);
+  assert.match((await refused.json()).next, /identity=link/);
   assert.equal(refused.cookies.get("ula"), undefined);
 });
