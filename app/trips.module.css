@@ -87,3 +87,65 @@ button.trip {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.libraryHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding: clamp(18px, 4vw, 40px);
+  border-radius: 24px;
+  background: linear-gradient(115deg, #ffedcb, #ffdcc5);
+}
+.libraryHead h2 {
+  font-size: clamp(28px, 4vw, 40px);
+}
+.libraryHead p {
+  margin-top: 6px;
+  color: #624735;
+}
+.group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+}
+.group h3 {
+  grid-column: 1/-1;
+  margin-top: 10px;
+}
+.group button.trip {
+  border-top: 4px solid #e57443;
+}
+.group button.trip:nth-of-type(3n + 2) {
+  border-color: #deded4;
+  border-top-color: #298363;
+}
+.group button.trip:nth-of-type(3n) {
+  border-top-color: #6e66bc;
+}
+.group button.trip:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px #3133120d;
+}
+.joinOnly h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 26px;
+}
+.joinOnly h3 svg {
+  color: var(--orange);
+}
+.back {
+  justify-self: start;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+@media (max-width: 430px) {
+  .libraryHead button {
+    font-size: 13px;
+    padding: 9px;
+    gap: 5px;
+  }
+}

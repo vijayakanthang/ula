@@ -19,9 +19,9 @@ async function exercise(viewport) {
     root.getByRole("button", { name, exact: true });
   const content = page.locator(".content");
   const nav = async (name) => {
-    const menu = button("Menu");
-    if (await menu.isVisible()) await menu.click();
-    await button(name, page.locator(".side")).click();
+    if (name === "Members" && viewport.width <= 730)
+      return button("Trip members").click();
+    await button(name, page.locator(".tripTools")).click();
   };
   const check = async (locator, step) => {
     await locator.waitFor();
@@ -34,18 +34,18 @@ async function exercise(viewport) {
     console.log(viewport.width, step);
   };
   try {
-    await page.goto("http://localhost:3000", {
+    await page.goto("http://localhost:3000/#Explore", {
       waitUntil: "networkidle",
       timeout: 60000,
     });
     await button("Account").click();
     await button("Create account").click();
     await page.getByLabel("Name", { exact: true }).fill("Nila");
-    await page.getByLabel("Email").fill(crypto.randomUUID() + "@example.org");
+    await page.getByLabel("Username or email").fill(crypto.randomUUID() + "@example.org");
     await page
       .getByLabel("Password", { exact: true })
       .fill(crypto.randomUUID());
-    await page.getByRole("checkbox").check();
+    await page.getByLabel("Birth date").fill("1990-01-01");
     await page.locator('button[type="submit"]').click();
     await check(button("Create trip"), "Registration");
 

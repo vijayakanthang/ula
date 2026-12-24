@@ -776,3 +776,242 @@ main[inert] {
     font-size: 34px;
   }
 }
+
+/* The library and the selected trip have separate sets of destinations. */
+:root {
+  --orange: #c2410c;
+  --muted: #615f55;
+  background: #faf7f0;
+}
+.side {
+  background: #132e28;
+  padding: 24px 16px 18px;
+}
+.side .brandRow {
+  display: flex;
+  align-items: center;
+  margin: 0 0 24px;
+}
+.side .brand {
+  margin: 0;
+  font-size: 32px;
+}
+.side .closeMenu {
+  display: none;
+  width: 42px;
+  padding: 0;
+  justify-content: center;
+}
+.side button {
+  font-weight: 600;
+  min-height: 44px;
+  border-radius: 14px;
+}
+.side button.active {
+  background: #fff1da;
+  color: #633215;
+}
+.side button.active svg {
+  color: var(--orange);
+}
+.side .sideFoot {
+  border-top: 1px solid #ffffff24;
+  padding-top: 12px;
+  margin-top: 20px;
+}
+.top .tripTitle,
+.top .sectionTitle {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.top .tripTitle {
+  display: block;
+  text-align: left;
+  max-width: 50%;
+}
+.top .sectionTitle {
+  font: 750 21px var(--title);
+  letter-spacing: -0.03em;
+}
+.top .loginLink {
+  border: 1px solid #e5dfce;
+  padding: 0 14px;
+  gap: 6px;
+  background: white;
+  border-radius: 24px;
+  flex: none;
+}
+.top .profile .face {
+  background: #ffdfbe;
+  color: #88310b;
+}
+.app.chatMode main,
+.app.chatMode .content {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.app.chatMode .content {
+  flex: 1;
+  width: 100%;
+  margin: 0 auto;
+  max-width: none;
+}
+.chatMode .sync {
+  margin: 0;
+  max-height: 28dvh;
+  overflow: auto;
+}
+@media (max-width: 960px) {
+  .side .closeMenu {
+    display: flex;
+  }
+  .side.visible {
+    width: min(84vw, 300px);
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+  body:has(.menuOpen) {
+    overflow: hidden;
+  }
+  .bottom {
+    left: 50%;
+    right: auto;
+    bottom: max(13px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    width: min(92vw, 370px);
+    padding: 6px;
+    gap: 1px;
+    background: #122f29;
+    color: white;
+    border-radius: 36px;
+    box-shadow: 0 8px 22px #122f2936;
+    border: 1px solid #ffffff26;
+  }
+  .bottom button {
+    color: #e2eee9;
+    border-radius: 29px;
+    min-width: 0;
+    min-height: 54px;
+    font-size: 11px;
+    gap: 2px;
+    line-height: 1.25;
+  }
+  .bottom button.active,
+  .bottom button:hover {
+    color: #fff;
+    background: #34544b;
+  }
+  .bottom button.active svg {
+    color: #ffb779;
+  }
+  .bottom button svg {
+    height: 21px;
+  }
+  .content {
+    padding-bottom: calc(108px + env(safe-area-inset-bottom));
+  }
+  .top .mobile,
+  .top button:not(.tripTitle) {
+    min-width: 36px;
+    justify-content: center;
+  }
+  .top {
+    gap: 9px;
+  }
+  .top .bell {
+    padding: 0;
+    border: none;
+  }
+}
+@media (max-width: 480px) {
+  .top .loginLink {
+    font-size: 12px;
+    padding: 0 10px;
+    min-height: 36px;
+  }
+  .top .loginLink svg {
+    display: none;
+  }
+  .top .sectionTitle {
+    font-size: 19px;
+  }
+  .top .sample {
+    flex: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .top .sample {
+    white-space: nowrap;
+  }
+  .top .sample ~ .loginLink {
+    display: none;
+  }
+  .top:has(.sample) {
+    gap: 5px;
+    padding-inline: 10px;
+  }
+}
+
+/* Global destinations stay separate from the open trip. */
+.side nav button { min-height: 52px; font-size: 16px; }
+.side .currentTrip {
+  border-left: 2px solid #7da69a;
+  border-radius: 0;
+  margin: 8px 0 0 24px;
+  width: calc(100% - 24px);
+  color: #ffddb2;
+  font-size: 14px;
+}
+.currentTrip strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tripTools {
+  max-width: 1280px;
+  margin: 0 auto 24px;
+  padding-inline: clamp(24px,3.4vw,64px);
+  display: flex;
+  gap: 8px;
+}
+.tripTools button {
+  transition-property: color, background-color;
+  background: transparent;
+  border: 0;
+  color: #495650;
+  min-height: 48px;
+  gap: 7px;
+  padding: 0 14px;
+  border-radius: 14px;
+}
+.tripTools button:hover { background: #eeeae1; }
+.tripTools button.active { background: #ffead7; color: #9e360b; font-weight: 750; }
+.tripTools button.active svg, .bottom button.active svg { stroke-width: 2.5; }
+.tripTools button:focus-visible, .bottom button:focus-visible, .side button:focus-visible {
+  outline: 3px solid #159d9a;
+  outline-offset: 1px;
+}
+@media (max-width: 1100px) {
+  .tripTools { gap: 2px; padding-inline: 16px; }
+  .tripTools button { padding: 0 10px; }
+}
+@media (max-width: 960px) {
+  .top [aria-label="Account"] { display: none; }
+  .bottom button { font-size: 12px; }
+  .bottom button.active { background: #fff1da; color: #60301b; }
+  .bottom button.active svg { color: #bf410c; }
+  .tripTools { justify-content: center; }
+}
+@media (max-width: 730px) {
+  .tripTools { padding-inline: 8px; margin-bottom: 16px; }
+  .tripTools button {
+    flex: 1; flex-direction: column; padding: 6px 0; gap: 4px;
+    font-size: clamp(11px,3vw,14px); min-height: 56px;
+  }
+  .tripTools [data-page="Members"] { display: none; }
+}
+@media (min-width: 731px) {
+  .top [aria-label="Trip members"] { display: none; }
+}

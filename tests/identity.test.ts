@@ -146,10 +146,10 @@ test("Linked Google and SMS sign-in require valid one-use challenges", async (t)
   const input = {
     action: "completeGoogle",
     name: "Traveler",
-    adult: true,
+    birth_date: "1990-01-01",
   };
   assert.equal(
-    (await post({ ...input, adult: false }, setupCookie)).status,
+    (await post({ ...input, birth_date: "2020-01-01" }, setupCookie)).status,
     400,
   );
   const created = await post(input, setupCookie);
@@ -180,7 +180,7 @@ test("Linked Google and SMS sign-in require valid one-use challenges", async (t)
       await act("", "register", {
         email: "new@example.org",
         password,
-        adult: true,
+        birth_date: "1990-01-01",
         name: "Duplicate",
       })
     ).status,

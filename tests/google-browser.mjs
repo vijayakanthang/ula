@@ -19,11 +19,15 @@ try {
       callback.searchParams.set("state", u.searchParams.get("state"));
       await r.fulfill({ status: 302, headers: { location: callback.href } });
     });
-    await page.goto("/#Account");
-    await page.getByText("Continue with email", { exact: true }).click();
+    await page.goto(width === 390 ? "/#Account" : "/#Explore");
+    if (width === 1366)
+      await page
+        .getByRole("button", { name: "Join trip", exact: true })
+        .first()
+        .click();
+    await page.getByLabel("Username or email", { exact: true }).waitFor();
     await page.getByLabel("Password", { exact: true }).waitFor();
-    await page.getByText("Sign-in options", { exact: true }).click();
-    assert.equal(await page.locator("input[type=password]").count(), 0);
+    assert.equal(await page.locator("input[type=password]").count(), 1);
     await page.getByText("Continue with Google", { exact: true }).click();
     if (width === 390) {
       assert.equal(
@@ -32,24 +36,27 @@ try {
       );
       assert.equal(await page.locator("form").count(), 1);
       assert.equal(await page.locator("input[type=password]").count(), 0);
-      assert.equal(await page.getByText("Welcome back").count(), 0);
+      assert.equal(await page.getByText("Sign in to Ula").count(), 0);
       assert.equal(
         await page.evaluate(() => document.documentElement.scrollWidth),
         width,
       );
-      await page.locator("[name=adult]").check();
+      await page.getByLabel("Birth date").fill("1990-01-01");
       await page.getByText("Finish sign-up", { exact: true }).click();
     }
-    await page.waitForURL(baseURL + "/#Trips");
+    await page.waitForURL(baseURL + (width === 390 ? "/#Trips" : "/#Join"));
+    if (width === 1366)
+      await page.getByRole("textbox", { name: "Invite code" }).waitFor();
     assert.ok(
       (await page.context().cookies()).some(
         (c) => c.name === "ula" && c.httpOnly,
       ),
     );
-    await page
-      .getByRole("button", { name: "Create trip", exact: true })
-      .first()
-      .waitFor();
+    if (width === 390)
+      await page
+        .getByRole("button", { name: "Create trip", exact: true })
+        .first()
+        .waitFor();
     await page.getByRole("button", { name: "Account", exact: true }).click();
     await page.getByText("Change name", { exact: true }).click();
     assert.equal(await page.locator("input[type=password]").count(), 0);

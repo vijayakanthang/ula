@@ -95,8 +95,10 @@ categories:z.record(id,amount).optional(), version: amount,
       .object({
         title: str,
         text: str,
+        stays: z.string().max(600).optional(),
+        packing: z.string().max(600).optional(),
         photoIds: z.array(id),
-        plan: z.array(z.object({ day: amount.max(366), title: str })),
+        plan: z.array(z.object({ day: amount.max(366), title: str, food:z.boolean().optional() })),
         cost: num,
       })
       .nullable(),

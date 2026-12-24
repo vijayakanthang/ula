@@ -7,9 +7,17 @@ export type Listing = {
   place: string;
   story?: {
     names?: string[];
+    days?: number;
+    travellers?: number;
+    publishedAt?: number;
+    verified?: boolean;
+    total?: number;
+    clones?: number;
+    stays?: string;
+    packing?: string;
     title: string;
     text: string;
-    plan: { title: string; day: number }[];
+    plan: { title: string; day: number; food?: boolean }[];
     cost: number;
     photos: string[];
   };
@@ -19,6 +27,7 @@ export type Action = (action: string, data?: any) => Promise<any>;
 export type Session = {
   user?: {
     staff?: boolean;
+    phoneVerified?: boolean;
     emailEnabled?: boolean;
     verified?: boolean;
     googleOnly?: boolean;

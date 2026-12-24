@@ -26,7 +26,7 @@ try {
       name,
       email: crypto.randomUUID() + "@example.org",
       password: crypto.randomUUID(),
-      adult: true,
+      birth_date: "1990-01-01",
     });
     return { api, context };
   }

@@ -1,7 +1,15 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ArrowRight, CircleUserRound, Eye, EyeOff, LogOut } from "lucide-react";
+import {
+  ArrowRight,
+  CircleUserRound,
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  UserRound,
+  LogOut,
+} from "lucide-react";
 import type { Shared } from "./contracts";
 import Identity from "./Identity";
 import EmailRecovery from "./EmailRecovery";
@@ -195,7 +203,7 @@ function AccountForm({ session, act }: Shared) {
           email,
           password,
           name: String(data.get("name")).trim(),
-          adult: data.has("adult"),
+          birth_date: data.get("birth_date"),
         });
       } else {
         await act("login", { email, password });
@@ -388,35 +396,38 @@ function AccountForm({ session, act }: Shared) {
               ))}
           </>
         ) : (
-          <Identity member={false}>
-            <form onSubmit={submit} className="stack">
+          <Identity
+            member={false}
+            recovering={recover}
+            footer={
+              <div className={s.switchMode}>
+                {register
+                  ? "Already have an account?"
+                  : recover
+                    ? "Remember your password?"
+                    : "New to Ula?"}
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setRecover(false);
+                    setRegister(!register && !recover);
+                    setVisible(false);
+                  }}
+                >
+                  {register || recover ? "Sign in" : "Create account"}
+                </button>
+              </div>
+            }
+          >
+            <form onSubmit={submit} className={s.credentials}>
               <h2>
                 {recover
                   ? "Reset your password"
                   : register
                     ? "Create your account"
-                    : "Welcome back"}
+                    : "Sign in to Ula"}
               </h2>
-              <div className={s.authTabs}>
-                {["Sign in", "Create account"].map((text, i) => (
-                  <button
-                    key={text}
-                    type="button"
-                    className={
-                      !recover && register === Boolean(i) ? "active" : ""
-                    }
-                    aria-pressed={!recover && register === Boolean(i)}
-                    disabled={busy}
-                    onClick={() => {
-                      setRecover(false);
-                      setRegister(Boolean(i));
-                      setVisible(false);
-                    }}
-                  >
-                    {text}
-                  </button>
-                ))}
-              </div>
               {register && (
                 <label>
                   Name
@@ -431,14 +442,27 @@ function AccountForm({ session, act }: Shared) {
                 </label>
               )}
               <label>
-                Email
-                <input
-                  name="email"
-                  required
-                  type="email"
-                  autoComplete="username"
-                />
+                Username or email
+                <span className={s.field}>
+                  <UserRound size={18} aria-hidden />
+                  <input
+                    name="email"
+                    required
+                    type="text"
+                    autoCapitalize="none"
+                    maxLength={254}
+                    spellCheck={false}
+                    placeholder="Username or email address"
+                    autoComplete="username"
+                  />
+                </span>
               </label>
+              {register && (
+                <small className={s.hint}>
+                  Use an email or a username of 3–32 characters. With a
+                  username, save a recovery key in Account.
+                </small>
+              )}
               <div>
                 {recover && (
                   <label>
@@ -456,12 +480,28 @@ function AccountForm({ session, act }: Shared) {
                     </small>
                   </label>
                 )}
-                <label htmlFor="account-password">
-                  {recover ? "New password" : "Password"}
-                </label>
+                <div className={s.passwordHead}>
+                  <label htmlFor="account-password">
+                    {recover ? "New password" : "Password"}
+                  </label>
+                  {!register && !recover && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        setRecover(true);
+                        setVisible(false);
+                      }}
+                    >
+                      Use a recovery key
+                    </button>
+                  )}
+                </div>
                 <div className={s.password}>
+                  <LockKeyhole aria-hidden size={17} />
                   <input
                     id="account-password"
+                    placeholder="Enter your password"
                     key={recover ? "recover" : String(register)}
                     name="password"
                     type={visible ? "text" : "password"}
@@ -490,9 +530,14 @@ function AccountForm({ session, act }: Shared) {
                 )}
               </div>
               {register && (
-                <label className={s.confirm}>
-                  <input type="checkbox" name="adult" required />
-                  I’m 18 or older
+                <label>
+                  Birth date
+                  <input
+                    type="date"
+                    name="birth_date"
+                    autoComplete="bday"
+                    required
+                  />
                 </label>
               )}
               {register && (
@@ -518,21 +563,8 @@ function AccountForm({ session, act }: Shared) {
                       : "Sign in"}
                 <ArrowRight size={17} aria-hidden />
               </button>
-              {!register && !recover && (
-                <button
-                  type="button"
-                  className={s.quiet}
-                  disabled={busy}
-                  onClick={() => {
-                    setRecover(true);
-                    setVisible(false);
-                  }}
-                >
-                  Use a recovery key
-                </button>
-              )}
             </form>
-            {!register && !recover && <EmailRecovery />}
+            {recover && <EmailRecovery />}
           </Identity>
         )}
       </div>

@@ -3,10 +3,23 @@ import { promisify } from "node:util";
 import { z } from "zod";
 import { NextRequest, NextResponse } from "next/server";
 import { read, save, keys } from "./store";
+import { isAdult } from "../returnTo";
 import { clearPush } from "./pushService";
 const derive = promisify(scrypt);
 export const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 const emailSchema = z.string().trim().email().max(254).toLowerCase();
+// Keep legacy email keys intact. A display name is never a login alias.
+const usernameSchema = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{2,31}$/)
+  .toLowerCase();
+export function accountKey(identifier: unknown) {
+  const username = usernameSchema.safeParse(identifier);
+  if (username.success) return "username-" + hash(username.data);
+  const email = emailSchema.safeParse(identifier);
+  return email.success ? "account-" + hash(email.data) : null;
+}
 const failure = (message: string, status = 400) =>
   NextResponse.json({ message }, { status });
 export async function passwordFields(password: string) {
@@ -44,10 +57,13 @@ export async function identify(req: NextRequest) {
     session,
     user: {
       ...profile,
+      phoneVerified: !!account.data.identities?.phone,
       googleOnly: !account.data.digest && !!account.data.identities?.google,
       googleVerifiedUntil: data.googleVerifiedUntil ?? 0,
       emailEnabled: !!(
-        process.env.RESEND_API_KEY && process.env.ULA_EMAIL_FROM
+        data.key.startsWith("account-") &&
+        process.env.RESEND_API_KEY &&
+        process.env.ULA_EMAIL_FROM
       ),
       staff: profile.id === process.env.ULA_MODERATOR_ID,
     },
@@ -72,9 +88,12 @@ export async function accounts(
   }
   const publicAction = ["register", "login", "recover"].includes(action);
   if (!publicAction && !user) return failure("Sign in again.", 401);
-  const key = publicAction
-    ? "account-" + hash(emailSchema.parse(d.email))
-    : session.data.key;
+  const identifier = d.username ?? d.email;
+  const key = publicAction ? accountKey(identifier) : session.data.key;
+  if (!key)
+    return failure(
+      "Enter an email or a username with 3–32 letters, numbers, dots, underscores or hyphens. Start with a letter or number.",
+    );
   const record = publicAction ? await read(key) : identity.account;
   const old = record?.data;
   const conflict = () => failure("Account changed. Try again.", 409);
@@ -98,23 +117,37 @@ export async function accounts(
   }
   let version = old?.version || crypto.randomUUID();
   if (action === "register") {
-    if (old?.profile || old?.digest || d.adult !== true)
+    if (!isAdult(d.birth_date))
+      return failure("You must be at least 18 to join Ula.");
+    if (old?.profile || old?.digest)
       return failure("Unable to register. Check eligibility or sign in.");
     const profile = {
-      name: z.string().trim().min(1).max(80).parse(d.name),
+      name: z
+        .string()
+        .trim()
+        .min(1)
+        .max(80)
+        .parse(
+          d.name || (key.startsWith("username-") ? identifier : undefined),
+        ),
       id: crypto.randomUUID(),
     };
     if (
       !(await save(
         key,
-        { profile, version, ...(await passwordFields(d.password)) },
+        {
+          profile,
+          version,
+          birth_date: d.birth_date,
+          ...(await passwordFields(d.password)),
+        },
         record?.etag,
       ))
     )
       return conflict();
   } else if (action === "login") {
     if (!(await matches(d.password, old)))
-      return failure("Check your email and password.");
+      return failure("Check your username or email and password.");
     if (!old.version && !(await save(key, { ...old, version }, record.etag)))
       return conflict();
   } else {
@@ -124,7 +157,7 @@ export async function accounts(
         !old.recovery ||
         hash(z.string().trim().max(100).parse(d.code)) !== old.recovery
       )
-        return failure("Check your email and recovery key.");
+        return failure("Check your username or email and recovery key.");
     } else if (user?.googleOnly) {
       if (!["profile", "revokeSessions", "deleteAccount"].includes(action))
         return failure("This account uses Google sign-in.", 403);

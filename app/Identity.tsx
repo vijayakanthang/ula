@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, Mail, CheckCircle2 } from "lucide-react";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
 import s from "./account.module.css";
-function GoogleMark() {
+export function GoogleMark() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
       <path
@@ -44,15 +44,19 @@ async function post(data: object) {
 export default function Identity({
   member,
   children,
+  footer,
+  recovering = false,
 }: {
   member: boolean;
   children?: React.ReactNode;
+  footer?: React.ReactNode;
+  recovering?: boolean;
 }) {
   const [config, setConfig] = useState<Config>();
   const [provider, setProvider] = useState<Provider>();
   const [message, setMessage] = useState("");
   const [setup, setSetup] = useState(false);
-  const [emailMode, setEmailMode] = useState(false);
+
   const [other, setOther] = useState(false);
   const [busy, setBusy] = useState(false);
   const [number, setNumber] = useState("");
@@ -108,7 +112,7 @@ export default function Identity({
           try {
             await post({
               name: fields.get("name"),
-              adult: fields.has("adult"),
+              birth_date: fields.get("birth_date"),
               action: "completeGoogle",
             });
             location.replace("/#Trips");
@@ -138,8 +142,11 @@ export default function Identity({
             autoComplete="name"
           />
         </label>
-        <label className={s.agree}>
-          <input type="checkbox" name="adult" required />
+        <label>
+          Birth date
+          <input type="date" name="birth_date" autoComplete="bday" required />
+        </label>
+        <small>
           <span>
             I’m 18 or older and agree to the{" "}
             <a href="/terms" target="_blank" rel="noopener">
@@ -151,7 +158,7 @@ export default function Identity({
             </a>
             .
           </span>
-        </label>
+        </small>
         {message && <small role="alert">{message}</small>}
         <button className="primary" disabled={busy}>
           {busy ? "Creating account…" : "Finish sign-up"}{" "}
@@ -168,15 +175,11 @@ export default function Identity({
       </form>
     );
   }
-  if (!providers.length) return member ? null : <>{children}</>;
-  if (!member && emailMode)
-    return (
+  if (!providers.length || recovering)
+    return member ? null : (
       <>
-        <button className={s.back} onClick={() => setEmailMode(false)}>
-          <ArrowLeft size={16} />
-          Sign-in options
-        </button>
         {children}
+        {footer}
       </>
     );
   const unlink = provider && config.linked[provider];
@@ -186,47 +189,36 @@ export default function Identity({
   return (
     <div className="stack">
       {member && <h3>Linked sign-in</h3>}
+      {message && <small role="status">{message}</small>}
       {!provider ? (
         <>
-          {!member && (
-            <div>
-              <h2>Welcome to Ula</h2>
-              <p className={s.intro}>
-                Sign in or create an account to plan trips together.
-              </p>
-            </div>
-          )}
+          {!member && children}
           {!member && config.enabled.google && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                try {
-                  location.assign((await post({ action: "google" })).redirect);
-                } catch {
-                  setBusy(false);
-                  setMessage("Google is unavailable. Try again.");
-                }
-              }}
-            >
-              <GoogleMark />
-              Continue with Google
-            </button>
+            <>
+              <span className={s.divider}>or</span>
+              <button
+                className={s.google}
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    location.assign(
+                      (await post({ action: "google" })).redirect,
+                    );
+                  } catch {
+                    setBusy(false);
+                    setMessage("Google is unavailable. Try again.");
+                  }
+                }}
+              >
+                <GoogleMark />
+                Continue with Google
+              </button>
+            </>
           )}
           {!member && (
             <>
-              <button
-                className="primary"
-                disabled={busy}
-                onClick={() => {
-                  setEmailMode(true);
-                  setMessage("");
-                }}
-              >
-                <Mail size={18} />
-                Continue with email
-              </button>
               <button
                 type="button"
                 className={s.quiet}
@@ -249,10 +241,11 @@ export default function Identity({
                 }}
               >
                 {!member && p === "google"
-                  ? "Use a different linked Google email"
+                  ? "Google linked to another username or email"
                   : label(p)}
               </button>
             ))}
+          {!member && footer}
         </>
       ) : (
         <form
@@ -311,10 +304,12 @@ export default function Identity({
               </label>
             ) : (
               <label>
-                Ula account email
+                Ula username or email
                 <input
                   name="email"
-                  type="email"
+                  type="text"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   autoComplete="username"
                   required
                 />
@@ -377,7 +372,6 @@ export default function Identity({
           </button>
         </form>
       )}
-      {message && <small role="status">{message}</small>}
     </div>
   );
 }

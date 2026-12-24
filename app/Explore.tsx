@@ -1,21 +1,54 @@
 "use client";
-import { useState } from "react";
-import { Compass, MapPin, Copy, Send, Bookmark } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import {
+  ArrowRight,
+  ArrowLeft,
+  Compass,
+  MapPin,
+  Copy,
+  Send,
+  Bookmark,
+  Plus,
+  Ticket,
+  Route,
+  TrainFront,
+  Search,
+  SlidersHorizontal,
+  Users,
+  BookOpen,
+  X,
+  Images,
+  Sparkles,
+  MountainSnow,
+} from "lucide-react";
 import type { Shared, Listing } from "./contracts";
 import s from "./explore.module.css";
 
 const money = (amount: number) => "₹" + (amount / 100).toLocaleString("en-IN");
+type Focus = { id: string; editing?: boolean };
 type Entry = {
+  selected: Focus | null;
+  focus: (value: Focus | null) => void;
+  login: (value: Focus) => void;
   onReport: (message: string) => void;
   listing: Listing;
   stories: boolean;
 } & Pick<Shared, "session" | "go" | "act">;
 
-function Card({ onReport, listing, stories, session, go, act }: Entry) {
+function Card({
+  selected,
+  focus,
+  login,
+  onReport,
+  listing,
+  stories,
+  session,
+  act,
+}: Entry) {
   const { id, place } = listing;
   const story = stories ? listing.story : undefined;
   const open = stories ? undefined : listing.open;
-  const [editing, setEditing] = useState(false);
+  const editing = !!selected?.editing;
   const [busy, setBusy] = useState(false);
 
   const [start, setStart] = useState("");
@@ -32,12 +65,71 @@ function Card({ onReport, listing, stories, session, go, act }: Entry) {
   const item = story || open;
   if (!item) return null;
   const joined = open && session.trips.some((t) => t.id === id);
+  const view = () => focus({ id });
+  function startAction() {
+    if (!session.user) login({ id, editing: true });
+    else focus({ id, editing: true });
+  }
+  const readLabel = story ? "Read story" : "View trip";
+  const seats = open && (
+    <span className={s.seats}>
+      <Users size={15} />
+      {open.seats} {open.seats === 1 ? "seat" : "seats"} left
+    </span>
+  );
   return (
-    <article className={"card stack " + s.entry}>
+    <article
+      className={"card stack " + s.entry + (selected ? " " + s.detail : "")}
+    >
+      {!!story?.photos.length ? (
+        selected ? (
+          <div className={s.photos}>
+            {story.photos.map((src, i) => (
+              <img
+                loading="lazy"
+                key={i}
+                src={src}
+                alt={place + " · Trip photo " + (i + 1)}
+              />
+            ))}
+          </div>
+        ) : (
+          <button
+            className={s.cover}
+            onClick={view}
+            aria-label={readLabel + " · " + item.title}
+          >
+            <img
+              loading="lazy"
+              src={story.photos[0]}
+              alt={place + " · Trip photo 1"}
+            />
+            {story.photos.length > 1 && (
+              <span>
+                <Images size={15} />
+                {story.photos.length}
+              </span>
+            )}
+          </button>
+        )
+      ) : (
+        !selected && (
+          <button
+            className={s.postcard}
+            onClick={view}
+            aria-label={readLabel + " · " + item.title}
+          >
+            <MountainSnow size={58} />
+            <span>{place}</span>
+          </button>
+        )
+      )}
       <div className={s.location}>
-        <MapPin size={16} />
-        {place}
-        {story && (
+        <span className={s.pin}>
+          <MapPin size={16} />
+          {place}
+        </span>
+        {story ? (
           <button
             className={s.save}
             aria-pressed={!!listing.saved}
@@ -46,7 +138,7 @@ function Card({ onReport, listing, stories, session, go, act }: Entry) {
                 ? act("saveStory", { id, saved: !listing.saved }).catch(
                     () => {},
                   )
-                : go("Account")
+                : login({ id })
             }
           >
             <Bookmark
@@ -55,226 +147,241 @@ function Card({ onReport, listing, stories, session, go, act }: Entry) {
             />
             {listing.saved ? "Saved" : "Save story"}
           </button>
+        ) : (
+          seats
         )}
       </div>
-      <h3>{item.title}</h3>
+      <h3>
+        {selected ? (
+          item.title
+        ) : (
+          <button className={s.title} onClick={view}>
+            {item.title}
+          </button>
+        )}
+      </h3>
       {!!story?.names?.length && (
-        <small>Shared by {story.names.join(", ")}</small>
+        <small className={selected ? "" : s.clamp}>
+          Shared by {story.names.join(", ")}
+        </small>
       )}
-      <div className="row">
-        <strong>{money(item.cost)} per person</strong>
-        {open && (
-          <span className="positive">
-            {open.seats} {open.seats === 1 ? "seat" : "seats"} left
+      <p className={s.description + (selected ? "" : " " + s.clamp)}>
+        {story?.text ?? open?.details}
+      </p>
+      <div className={s.meta}>
+        <span>
+          <strong>{money(item.cost)}</strong> per person
+        </span>
+        {!selected && !!story?.plan.length && (
+          <span>
+            <Route size={16} />
+            {story.plan.length} {story.plan.length === 1 ? "stop" : "stops"}
           </span>
         )}
       </div>
-      {!!story?.photos.length && (
-        <div className={s.photos}>
-          {story.photos.map((src, i) => (
-            <img
-              loading="lazy"
-              key={i}
-              src={src}
-              alt={place + " · Trip photo " + (i + 1)}
-            />
-          ))}
-        </div>
-      )}
-      <p className={s.description}>{story?.text ?? open?.details}</p>
-      {!!story?.plan.length && (
-        <details>
-          <summary>
-            Itinerary · {story.plan.length}{" "}
-            {story.plan.length === 1 ? "stop" : "stops"}
-          </summary>
-          {story.plan.map((stop, i) => (
-            <div className={s.stop} key={i}>
-              <strong>Day {stop.day}</strong>
-              <span>{stop.title}</span>
-            </div>
-          ))}
-        </details>
-      )}
-      {joined ? (
-        <span className="muted">You’re on this trip</span>
-      ) : open && listing.pending ? (
-        <div role="status" className="positive stack">
-          Request sent · Awaiting approval
-          <button onClick={() => act("withdraw", { id }).catch(() => {})}>
-            Withdraw request
-          </button>
-        </div>
-      ) : !editing ? (
-        <button
-          className="primary"
-          onClick={() => (session.user ? setEditing(true) : go("Account"))}
-        >
-          {story ? <Copy size={16} /> : <Send size={16} />}
-          {story ? "Reuse this trip" : "Request to join"}
+      {!selected && (
+        <button className={s.read} onClick={view}>
+          {readLabel}
+          <ArrowRight size={17} />
         </button>
-      ) : (
-        <form
-          className="stack"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (busy || invalid) return;
-            const data = new FormData(e.currentTarget);
-            setBusy(true);
-            try {
-              if (story)
-                await act("create", {
-                  source: id,
-                  place,
-                  name: String(data.get("name")).trim(),
-                  start,
-                  end: data.get("end"),
-                  guests,
-                });
-              else {
-                await act("request", { id, text: text.trim() });
-              }
-              setEditing(false);
-            } catch {
-              /* Shared action handler displays errors. */
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          {story ? (
-            <>
-              <label>
-                Trip name
-                <input
-                  required
-                  name="name"
-                  maxLength={80}
-                  pattern=".*\S.*"
-                  defaultValue={story.title.slice(0, 80)}
-                />
-              </label>
-              <div className={s.dates}>
-                <label>
-                  Start date
-                  <input
-                    type="date"
-                    name="start"
-                    required
-                    value={start}
-                    onChange={(e) => setStart(e.target.value)}
-                  />
-                </label>
-                <label>
-                  End date
-                  <input type="date" name="end" required min={start} />
-                </label>
-              </div>
-              <label>
-                Guests (optional)
-                <textarea
-                  placeholder="Names separated by commas"
-                  value={friends}
-                  onChange={(e) => setFriends(e.target.value)}
-                />
-              </label>
-              {invalid ? (
-                <p className="negative">
-                  Use up to 80 unique names, each 80 characters or fewer.
-                </p>
-              ) : (
-                <p className="muted">
-                  We’ll copy the itinerary
-                  {story.cost
-                    ? " and set a budget of " +
-                      money(story.cost * (1 + guests.length)) +
-                      " for " +
-                      (guests.length + 1)
-                    : ""}
-                  . Photos and personal details stay private.
-                </p>
-              )}
-            </>
-          ) : (
-            <label>
-              Introduce yourself
-              <textarea
-                required
-                value={text}
-                maxLength={80}
-                onChange={(e) => setText(e.target.value)}
-              />
-              <span className="muted">
-                {text.length}/80 · The organizers will see your name and
-                message.
-              </span>
-            </label>
-          )}
-          <div className="row">
-            <button
-              disabled={busy || (story ? invalid : !text.trim())}
-              className="primary"
-            >
-              {story ? "Create trip" : "Send request"}
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => setEditing(false)}
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
       )}
-      {session.user && (
-        <details className={s.safety}>
-          <summary>Report or block trip</summary>
-          <div className="stack">
-            <p className="muted">
-              Blocking hides both listings for you. Pending requests stay active
-              until withdrawn.
-            </p>
+      {selected && (
+        <>
+          {!!story?.plan.length && (
+            <details open>
+              <summary>
+                Itinerary · {story.plan.length}{" "}
+                {story.plan.length === 1 ? "stop" : "stops"}
+              </summary>
+              {story.plan.map((stop, i) => (
+                <div className={s.stop} key={i}>
+                  <strong>Day {stop.day}</strong>
+                  <span>{stop.title}</span>
+                </div>
+              ))}
+            </details>
+          )}
+          {joined ? (
             <button
-              onClick={() =>
-                act("blockTrip", { id, blocked: true }).catch(() => {})
-              }
+              className="primary"
+              onClick={() => act("select", { id }).catch(() => {})}
             >
-              Block trip
+              Go to my trip <ArrowRight size={17} />
             </button>
-            {listing.reported ? (
-              <p>Report submitted</p>
-            ) : (
-              <form
-                className="stack"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const reason = String(
-                    new FormData(e.currentTarget).get("reason"),
-                  ).trim();
-                  if (reason)
-                    act("report", { id, reason })
-                      .then(() =>
-                        onReport("Report submitted. The trip is now blocked."),
-                      )
-                      .catch(() => {});
-                }}
-              >
+          ) : open && listing.pending ? (
+            <div role="status" className="positive stack">
+              Request sent · Awaiting approval
+              <button onClick={() => act("withdraw", { id }).catch(() => {})}>
+                Withdraw request
+              </button>
+            </div>
+          ) : !editing ? (
+            <button className="primary" onClick={startAction}>
+              {story ? <Copy size={16} /> : <Send size={16} />}
+              {story ? "Reuse this trip" : "Request to join"}
+            </button>
+          ) : (
+            <form
+              className="stack"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (busy || invalid) return;
+                const data = new FormData(e.currentTarget);
+                setBusy(true);
+                try {
+                  if (story)
+                    await act("create", {
+                      source: id,
+                      place,
+                      name: String(data.get("name")).trim(),
+                      start,
+                      end: data.get("end"),
+                      guests,
+                    });
+                  else {
+                    await act("request", { id, text: text.trim() });
+                  }
+                  view();
+                } catch {
+                  /* Shared action handler displays errors. */
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              {story ? (
+                <>
+                  <label>
+                    Trip name
+                    <input
+                      required
+                      name="name"
+                      maxLength={80}
+                      pattern=".*\S.*"
+                      defaultValue={story.title.slice(0, 80)}
+                    />
+                  </label>
+                  <div className={s.dates}>
+                    <label>
+                      Start date
+                      <input
+                        type="date"
+                        name="start"
+                        required
+                        value={start}
+                        onChange={(e) => setStart(e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      End date
+                      <input type="date" name="end" required min={start} />
+                    </label>
+                  </div>
+                  <label>
+                    Guests (optional)
+                    <textarea
+                      placeholder="Names separated by commas"
+                      value={friends}
+                      onChange={(e) => setFriends(e.target.value)}
+                    />
+                  </label>
+                  {invalid ? (
+                    <p className="negative">
+                      Use up to 80 unique names, each 80 characters or fewer.
+                    </p>
+                  ) : (
+                    <p className="muted">
+                      We’ll copy the itinerary
+                      {story.cost
+                        ? " and set a budget of " +
+                          money(story.cost * (1 + guests.length)) +
+                          " for " +
+                          (guests.length + 1)
+                        : ""}
+                      . Photos and personal details stay private.
+                    </p>
+                  )}
+                </>
+              ) : (
                 <label>
-                  What happened?
-                  <input
-                    name="reason"
+                  Introduce yourself
+                  <textarea
                     required
-                    pattern=".*\S.*"
-                    maxLength={300}
-                    placeholder="Describe the concern for moderators"
+                    value={text}
+                    maxLength={80}
+                    onChange={(e) => setText(e.target.value)}
                   />
+                  <span className="muted">
+                    {text.length}/80 · The organizers will see your name and
+                    message.
+                  </span>
                 </label>
-                <button>Report and block trip</button>
-              </form>
-            )}
-          </div>
-        </details>
+              )}
+              <div className="row">
+                <button
+                  disabled={busy || (story ? invalid : !text.trim())}
+                  className="primary"
+                >
+                  {story ? "Create trip" : "Send request"}
+                </button>
+                <button type="button" disabled={busy} onClick={view}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
+          {session.user && (
+            <details className={s.safety}>
+              <summary>Report or block trip</summary>
+              <div className="stack">
+                <p className="muted">
+                  Blocking hides both listings for you. Pending requests stay
+                  active until withdrawn.
+                </p>
+                <button
+                  onClick={() =>
+                    act("blockTrip", { id, blocked: true }).catch(() => {})
+                  }
+                >
+                  Block trip
+                </button>
+                {listing.reported ? (
+                  <p>Report submitted</p>
+                ) : (
+                  <form
+                    className="stack"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const reason = String(
+                        new FormData(e.currentTarget).get("reason"),
+                      ).trim();
+                      if (reason)
+                        act("report", { id, reason })
+                          .then(() =>
+                            onReport(
+                              "Report submitted. The trip is now blocked.",
+                            ),
+                          )
+                          .catch(() => {});
+                    }}
+                  >
+                    <label>
+                      What happened?
+                      <input
+                        name="reason"
+                        required
+                        pattern=".*\S.*"
+                        maxLength={300}
+                        placeholder="Describe the concern for moderators"
+                      />
+                    </label>
+                    <button>Report and block trip</button>
+                  </form>
+                )}
+              </div>
+            </details>
+          )}
+        </>
       )}
     </article>
   );
@@ -282,14 +389,87 @@ function Card({ onReport, listing, stories, session, go, act }: Entry) {
 
 export default function Explore({ session, go, act }: Shared) {
   const [stories, setStories] = useState(true);
+  const [selected, setSelected] = useState<Focus | null>(null);
+  const [showFilters, toggleFilters] = useState(false);
+  const detailTitle = useRef<HTMLButtonElement>(null);
+  const restoreKey = "ula-explore-after-sign-in";
+  function login(value: Focus) {
+    go("Account", { value, stories });
+  }
+  useEffect(() => {
+    function restore() {
+      const reader = history.state?.reader;
+      setStories(reader?.stories ?? true);
+      setSelected(reader?.value ?? null);
+      if (!reader?.value && reader?.scroll)
+        requestAnimationFrame(() => window.scrollTo(0, reader.scroll));
+    }
+    restore();
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
+  useEffect(() => {
+    if (!session.user) return;
+    try {
+      const data = JSON.parse(sessionStorage.getItem(restoreKey) || "null");
+      sessionStorage.removeItem(restoreKey);
+      if (
+        data?.until > Date.now() &&
+        typeof data.stories === "boolean" &&
+        typeof data.value?.id === "string"
+      ) {
+        history.replaceState(
+          { ...history.state, reader: { stories: data.stories } },
+          "",
+        );
+        history.pushState(
+          { ...history.state, reader: { ...data, fromFeed: true } },
+          "",
+        );
+        setStories(data.stories);
+        setSelected(data.value);
+      }
+    } catch {}
+  }, [session.user?.id]);
+  function focus(value: Focus | null) {
+    if (!value && history.state?.reader?.fromFeed) {
+      history.back();
+      return;
+    }
+    if (!selected && value) {
+      history.replaceState(
+        { ...history.state, reader: { stories, scroll: window.scrollY } },
+        "",
+      );
+      history.pushState(
+        { ...history.state, reader: { stories, value, fromFeed: true } },
+        "",
+      );
+    } else {
+      history.replaceState(
+        {
+          ...history.state,
+          reader: { ...history.state?.reader, stories, value },
+        },
+        "",
+      );
+    }
+    setSelected(value);
+  }
+  useEffect(() => {
+    if (selected) {
+      window.scrollTo(0, 0);
+      detailTitle.current?.focus({ preventScroll: true });
+    }
+  }, [selected?.id]);
   const [query, setQuery] = useState("");
   const [confirmation, onReport] = useState("");
   const [saved, setSaved] = useState(false);
   const [limit, setLimit] = useState("");
   const [minimum, setMinimum] = useState("");
   const [sort, setSort] = useState("default");
-  const filters =
-    query.trim() || limit || minimum || saved || sort !== "default";
+  const advanced = !!(limit || minimum || saved || sort !== "default");
+  const filters = query.trim() || advanced;
   function reset() {
     setQuery("");
     setLimit("");
@@ -324,73 +504,147 @@ export default function Explore({ session, go, act }: Shared) {
   });
   if (sort === "price") filtered.sort((a, b) => price(a) - price(b));
   if (sort === "place") filtered.sort((a, b) => a.place.localeCompare(b.place));
+  const active =
+    selected &&
+    session.listings.find(
+      (l) => l.id === selected.id && (stories ? l.story : l.open),
+    );
+  const actions = {
+    session,
+    stories,
+    act,
+    go,
+    onReport,
+    focus,
+    login,
+    selected,
+  };
+  if (selected)
+    return (
+      <section className={"stack " + s.reader}>
+        <button
+          ref={detailTitle}
+          className={s.back}
+          onClick={() => focus(null)}
+        >
+          <ArrowLeft size={18} /> Back to {stories ? "stories" : "open trips"}
+        </button>
+        {confirmation && <div role="status">{confirmation}</div>}
+        {active ? (
+          <Card listing={active} {...actions} />
+        ) : (
+          !confirmation && (
+            <p className="card">
+              This trip is no longer public or is hidden from your feed.
+            </p>
+          )
+        )}
+      </section>
+    );
+  const published = session.listings.some((l) =>
+    stories ? l.story : l.open?.seats,
+  );
   return (
-    <section className="stack">
+    <section className={"stack " + s.feed}>
+      <div className={s.hero}>
+        <h1>
+          Where to <em>next?</em>
+        </h1>
+        <p>Find a trip you love. Plan one together.</p>
+        <div className={s.buttons}>
+          <button className="primary" onClick={() => go("Create")}>
+            <Plus size={18} />
+            Create trip
+          </button>
+          <button onClick={() => go("Join")}>
+            <Ticket size={18} />
+            Join trip
+          </button>
+        </div>
+      </div>
       <div className={s.filters}>
-        <div className="tabs">
+        <div className={s.tabs}>
           {["Stories", "Open trips"].map((name, i) => (
             <button
               key={name}
               aria-pressed={stories === (i === 0)}
-              className={stories === (i === 0) ? "active" : ""}
               onClick={() => {
                 setStories(i === 0);
                 setMinimum("");
                 setSaved(false);
               }}
             >
+              {i === 0 ? <BookOpen size={17} /> : <Users size={17} />}
               {name}
             </button>
           ))}
         </div>
-        <input
-          type="search"
-          placeholder="Search by destination or title"
-          aria-label="Search by destination or title"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </div>
-      <div className={s.refine}>
-        <label>
-          Max ₹ per person
-          <input
-            type="number"
-            min="0"
-            value={limit}
-            placeholder="Any budget"
-            onChange={(e) => setLimit(e.target.value)}
-          />
-        </label>
-        <label>
-          {stories ? "Minimum stops" : "Minimum seats"}
-          <input
-            type="number"
-            min="0"
-            value={minimum}
-            placeholder="Any"
-            onChange={(e) => setMinimum(e.target.value)}
-          />
-        </label>
-        <label>
-          Sort by
-          <select value={sort} onChange={(e) => setSort(e.target.value)}>
-            <option value="default">Default</option>
-            <option value="price">Lowest cost</option>
-            <option value="place">Destination</option>
-          </select>
-        </label>
-        {session.user && stories && (
-          <button
-            aria-pressed={saved}
-            className={saved ? "primary" : ""}
-            onClick={() => setSaved(!saved)}
-          >
-            Saved only
-          </button>
+        {(published || filters) && (
+          <div className={s.search}>
+            <label>
+              <Search size={18} />
+              <input
+                type="search"
+                placeholder="Search trips"
+                aria-label="Search by destination or title"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </label>
+            <button
+              aria-expanded={showFilters}
+              aria-label="Filters"
+              title="Filters"
+              className={advanced ? s.used : ""}
+              onClick={() => toggleFilters(!showFilters)}
+            >
+              {showFilters ? <X size={17} /> : <SlidersHorizontal size={17} />}
+            </button>
+          </div>
         )}
-        {filters && <button onClick={reset}>Reset filters</button>}
       </div>
+      {showFilters && (published || filters) && (
+        <div className={s.refine}>
+          <label>
+            Max ₹ per person
+            <input
+              type="number"
+              min="0"
+              value={limit}
+              placeholder="Any budget"
+              onChange={(e) => setLimit(e.target.value)}
+            />
+          </label>
+          <label>
+            {stories ? "Minimum stops" : "Minimum seats"}
+            <input
+              type="number"
+              min="0"
+              value={minimum}
+              placeholder="Any"
+              onChange={(e) => setMinimum(e.target.value)}
+            />
+          </label>
+          <label>
+            Sort by
+            <select value={sort} onChange={(e) => setSort(e.target.value)}>
+              <option value="default">Default</option>
+              <option value="price">Lowest cost</option>
+              <option value="place">Destination</option>
+            </select>
+          </label>
+          {session.user && stories && (
+            <button
+              aria-pressed={saved}
+              className={saved ? "primary" : ""}
+              onClick={() => setSaved(!saved)}
+            >
+              Saved only
+            </button>
+          )}
+          {filters && <button onClick={reset}>Reset filters</button>}
+        </div>
+      )}
       {!!session.withdrawals?.length && (
         <div className="card stack">
           <h3>Pending requests</h3>
@@ -436,34 +690,62 @@ export default function Explore({ session, go, act }: Shared) {
           {filtered.map((listing) => (
             <Card
               key={[listing.id, session.user?.id, stories].join("-")}
-              {...{ listing, stories, session, go, act, onReport }}
+              listing={listing}
+              {...actions}
             />
           ))}
         </div>
       ) : (
-        <div className={"card stack " + s.empty}>
-          <Compass size={40} strokeWidth={1.4} color="#c2410c" />
-          <h3>
-            {filters
-              ? "No matches"
-              : stories
-                ? "No public stories yet"
-                : "No open trips yet"}
-          </h3>
+        <div className={s.empty}>
           {filters ? (
-            <button onClick={reset}>Clear search and filters</button>
+            <>
+              <h3>No matches</h3>
+              <button onClick={reset}>Clear search and filters</button>
+            </>
           ) : (
             <>
-              <p className="muted">
-                {stories
-                  ? "Published trip stories will appear here with photos, itineraries and costs per person."
-                  : "When organizers offer seats on their trips, you can introduce yourself and ask to join."}
-              </p>
-              <button onClick={() => setStories(!stories)}>
+              <div className={s.emptyCopy}>
+                <span className={s.stamp}>
+                  <Compass size={29} />
+                </span>
+                <div>
+                  <h3>
+                    {stories ? "No public stories yet" : "No open trips yet"}
+                  </h3>
+                  <p>
+                    {stories
+                      ? "When travelers publish their trips, you’ll find their photos, routes and costs here."
+                      : "When groups have room for more, you’ll see available seats here."}
+                  </p>
+                </div>
+              </div>
+              <button className={s.switch} onClick={() => setStories(!stories)}>
                 {stories ? "Browse open trips" : "Browse stories"}
+                <ArrowRight size={17} />
               </button>
             </>
           )}
+        </div>
+      )}
+      {!filters && (
+        <div className={s.sample}>
+          <div className={s.ticket}>
+            <span className={s.badge}>
+              <Sparkles size={15} />
+              Sample trip
+            </span>
+            <h3>Ooty getaway</h3>
+            <p>Explore a group itinerary, split expenses and try the chat.</p>
+          </div>
+          <div className={s.route} aria-hidden="true">
+            <TrainFront size={27} />
+            <span />
+            <MapPin size={25} />
+          </div>
+          <button onClick={() => act("select", { id: "demo" }).catch(() => {})}>
+            Try Ooty
+            <ArrowRight size={17} />
+          </button>
         </div>
       )}
     </section>

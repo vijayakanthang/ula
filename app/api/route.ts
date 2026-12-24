@@ -1,3 +1,4 @@
+import { publish, projection } from "./publication";
 import { notifyChat } from "./pushService";
 import { after } from "next/server";
 import { stage, attachPhotos, photoBytes, removePhotos, sweep } from "./media";
@@ -30,6 +31,8 @@ const error = (message: string, status = 400) =>
   NextResponse.json({ message }, { status });
 type RecordTrip = {
   safety?: Safety;
+  published_trips?: Listing;
+  clones?: number;
   trip: Trip;
   users: Record<string, string>;
   ops?: string[];
@@ -103,38 +106,12 @@ export async function POST(req: NextRequest) {
         const { trip: t, users } = record.data as RecordTrip;
         const me = user && t.members.find((m) => m.id === users[user.id]);
         if (me) trips.push(memberView(t, me));
-        {
-          const s = t.story;
-          collectListing(
-            community,
-            record.data,
-            {
-              pending:
-                !!user && Object.values(record.data.pending).includes(user.id),
-              id: t.id,
-              place: t.place,
-              open: t.open,
-              story: s
-                ? {
-                    names: t.members
-                      .filter(
-                        (x) =>
-                          t.nameConsent?.[x.id] && !t.departed?.includes(x.id),
-                      )
-                      .map((x) => x.name),
-                    title: s.title,
-                    text: s.text,
-                    plan: s.plan,
-                    cost: s.cost,
-                    photos: t.photos
-                      .filter((p) => p.consent && s.photoIds.includes(p.id))
-                      .map((p) => photoURL(t, p.id)),
-                  }
-                : undefined,
-            },
-            user?.id,
-          );
-        }
+        collectListing(
+          community,
+          record.data,
+          projection(record.data, user?.id),
+          user?.id,
+        );
       }
       return NextResponse.json(
         { trips, user, ...community },
@@ -206,13 +183,14 @@ export async function POST(req: NextRequest) {
       if (d.source) {
         const source = (await read("trip-" + z.uuid().parse(d.source)))?.data;
         check(source?.trip && publicVisible(source, user.id));
-        const s = source.trip.story;
+        const s = projection(source, user.id).story!;
         check(s);
         t.stops = s.plan.map((p: any) => ({
-          ...p,
+          day: p.day,
+          title: p.title,
           id: crypto.randomUUID(),
           place: "",
-          type: "Activity",
+          type: p.food ? "Food" : "Activity",
           time: "09:00",
         }));
         if (s.cost)
@@ -230,6 +208,19 @@ export async function POST(req: NextRequest) {
           pending: {},
         }),
       );
+      if (d.source) {
+        // Counting is best effort. Never retry a committed clone on a counter conflict.
+        try {
+          const key = "trip-" + d.source;
+          const original = await read(key);
+          if (original?.data.trip?.story)
+            await save(
+              key,
+              { ...original.data, clones: (original.data.clones ?? 0) + 1 },
+              original.etag,
+            );
+        } catch {}
+      }
       return NextResponse.json({ id: t.id });
     }
     let key = action === "join" ? "" : "trip-" + z.uuid().parse(d.id),
@@ -278,6 +269,8 @@ export async function POST(req: NextRequest) {
         return false;
       });
     } else if (action === "request") {
+      if (!identity.account?.data.identities?.phone)
+        return error("Verify your phone before requesting a seat.", 403);
       check(
         !m &&
           publicVisible(r, user.id) &&
@@ -326,6 +319,12 @@ export async function POST(req: NextRequest) {
               p.src = t.photos.find((old) => old.id === p.id)?.src;
           }
         r.trip = apply(t, m, d.patch);
+        if (
+          d.patch.story !== undefined ||
+          d.patch.open !== undefined ||
+          (!r.trip.story && !r.trip.open)
+        )
+          r.published_trips = publish(r.trip);
         if (d.patch.photos) await attachPhotos(t, r.trip, user.id);
       } else if (!membership(r, m, action, d, token)) {
         check(m.role === "Leader" || m.role === "Co-leader");
@@ -340,6 +339,7 @@ export async function POST(req: NextRequest) {
             r.users[uid] = member.id;
             t.members.push(member);
             if (--t.open.seats === 0) t.open = null;
+            if (r.published_trips) r.published_trips.open = t.open ?? undefined;
           }
           delete r.pending[d.request];
           t.requests = t.requests.filter((x) => x.id !== d.request);
