@@ -1,0 +1,62 @@
+import Policy from "../Policy";
+export const metadata = { title: "Privacy policy · Ula" };
+export default function Privacy() {
+  return (
+    <Policy title="Privacy policy">
+      <p>
+        Ula helps adults plan trips together. This notice covers the Ula site,
+        including the sample trip.
+      </p>
+      <h2>On your device</h2>
+      <p>
+        The sample trip, packing preferences and queued edits can stay in your
+        browser. We use a session cookie to keep you signed in. Sync edits
+        before clearing site data. On a shared device, sign out and clear site
+        data when finished.
+      </p>
+      <h2>What we store and why</h2>
+      <p>
+        We use your profile, hashed email identifier, password hash, session and
+        sign-in records to manage access and prevent abuse. If you link a
+        provider, we use its identifier to recognize you. We process your
+        address or phone number to send codes. When you enable push we store a
+        browser subscription to deliver alerts.
+      </p>
+      <p>
+        Netlify hosts the site and shared data and may process network
+        information such as your IP address. Depending on the features you use,
+        Google handles Google sign-in, Twilio handles SMS verification, Resend
+        delivers email and your browser vendor delivers push alerts. Loading
+        embedded maps sends requests to OpenStreetMap.
+      </p>
+      <h2>Who can see trip data</h2>
+      <p>
+        Trip members can see shared plans, messages, group expenses, attached
+        receipts and album photos. Personal expenses are private to you. People
+        with invitation links may preview or join a trip. Keep claim links
+        private.
+      </p>
+      <p>
+        Open trips and published stories can be viewed publicly. Check your
+        publishing choices for names and photos. Withdrawing consent or
+        unpublishing cannot erase copies others have saved. Moderators can
+        review reports.
+      </p>
+      <h2>Your controls and retention</h2>
+      <p>
+        Use Account to edit your profile, export data or delete your account
+        after leaving trips and withdrawing requests. Leaving removes your
+        personal expenses and withdraws photo publication consent. Shared
+        records, names in history, messages and private album photos can remain
+        with the group until deleted. Ask the trip leader about shared records
+        before leaving.
+      </p>
+      <p>
+        Session cookies last up to 30 days. Reset codes expire after ten
+        minutes. Expiry stops use but does not guarantee immediate deletion of
+        technical records. You can disable alerts in Notifications or browser
+        settings.
+      </p>
+    </Policy>
+  );
+}

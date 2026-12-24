@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { Bell, ChevronRight, CheckCheck } from "lucide-react";
 import type { Session, Shared } from "./contracts";
 import type { Trip } from "./model";
+import ChatPush from "./ChatPush";
 import s from "./notifications.module.css";
 
 type Entry = {
@@ -176,6 +177,7 @@ function Inbox({ session, trip, go, act }: Shared) {
           </button>
         </div>
       )}
+      {user && supported && <ChatPush user={user} />}
       {notice && <p role="status">{notice}</p>}
       {!rows.length && (
         <p className="card">

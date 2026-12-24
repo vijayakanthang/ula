@@ -141,10 +141,84 @@ export default function App() {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     return () => window.removeEventListener("popstate", restorePage);
   }, []);
+  const chatConnected = useRef(false);
+  const chatRevision = serverTrip?.revision;
+  const chatSelf = serverTrip?.self;
+  useEffect(() => {
+    if (current !== "Chat" || !owner || !chatSelf || !window.EventSource)
+      return;
+    let stream: EventSource | undefined;
+    function close() {
+      stream?.close();
+      stream = undefined;
+      chatConnected.current = false;
+    }
+    function connect() {
+      close();
+      if (document.hidden || !navigator.onLine) return;
+      const params = new URLSearchParams({
+        trip: id,
+        since: String(chatRevision ?? 0),
+      });
+      const source = new EventSource("/api/chat?" + params);
+      stream = source;
+      source.onopen = () => {
+        if (stream === source) chatConnected.current = true;
+      };
+      source.onerror = () => {
+        if (stream !== source) return;
+        chatConnected.current = false;
+        // Normal stream expiry reconnects automatically. A terminal error
+        // (e.g. removed membership) requires a fresh session snapshot.
+        if (source.readyState === EventSource.CLOSED && !busy.current) {
+          refresh().catch(() => {});
+        }
+      };
+      source.addEventListener("revoked", () => {
+        if (stream !== source) return;
+        close();
+        if (!busy.current) refresh().catch(() => {});
+      });
+      source.onmessage = (event) => {
+        if (stream !== source || busy.current) return;
+        const updated: Trip = JSON.parse(event.data);
+        if (updated.id !== id || updated.self !== chatSelf) {
+          close();
+          refresh().catch(() => {});
+          return;
+        }
+        // Invalidate any earlier background load that could replace this snapshot.
+        generation.current++;
+        setSession((prev) =>
+          prev.user?.id !== owner
+            ? prev
+            : {
+                ...prev,
+                trips: prev.trips.map((t) =>
+                  t.id === id && (t.revision ?? 0) < (updated.revision ?? 0)
+                    ? updated
+                    : t,
+                ),
+              },
+        );
+      };
+    }
+    connect();
+    document.addEventListener("visibilitychange", connect);
+    window.addEventListener("online", connect);
+    window.addEventListener("offline", close);
+    return () => {
+      close();
+      document.removeEventListener("visibilitychange", connect);
+      window.removeEventListener("online", connect);
+      window.removeEventListener("offline", close);
+    };
+  }, [id, current, owner, chatRevision, chatSelf]);
   useEffect(() => {
     if (current === "Explore" || current === "Trips") refresh().catch(() => {});
     const timer = setInterval(() => {
       if (
+        !chatConnected.current &&
         (!document.hidden || browserAlertsEnabled(owner)) &&
         !busy.current &&
         (owner || id !== "demo" || current === "Trips" || current === "Explore")
