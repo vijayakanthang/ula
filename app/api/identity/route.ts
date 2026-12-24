@@ -1,7 +1,13 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { hash, identify, issueSession, matches } from "../accounts";
+import {
+  hash,
+  identify,
+  issueSession,
+  matches,
+  passwordFields,
+} from "../accounts";
 import { read, save } from "../store";
 import { clearPush } from "../pushService";
 
@@ -95,9 +101,117 @@ async function googleSubject(code: string, verifier: string) {
     "https://openidconnect.googleapis.com/v1/userinfo",
     { headers: { Authorization: "Bearer " + access } },
   );
-  return z.string().min(1).max(255).parse(info.sub);
+  return { ...info, sub: z.string().min(1).max(255).parse(info.sub) };
 }
 
+const directCookie = "ula-google";
+function setDirect(res: NextResponse, value: string) {
+  res.cookies.set(directCookie, value, {
+    httpOnly: true,
+    secure: origin().startsWith("https:"),
+    sameSite: "lax",
+    maxAge: value ? 600 : 0,
+    path: "/api/identity",
+  });
+  return res;
+}
+function beginGoogle() {
+  const verifier = randomBytes(32).toString("base64url");
+  const state = randomBytes(32).toString("base64url");
+  const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+  url.search = new URLSearchParams({
+    client_id: process.env.GOOGLE_CLIENT_ID!,
+    redirect_uri: callback(),
+    response_type: "code",
+    scope: "openid email",
+    prompt: "select_account",
+    state: "direct-" + state,
+    code_challenge: challenge(verifier),
+    code_challenge_method: "S256",
+  }).toString();
+  return setDirect(json({ redirect: url.href }), state + "." + verifier);
+}
+async function directGoogle(req: NextRequest, code: string, state: string) {
+  const [expected, verifier] = (
+    req.cookies.get(directCookie)?.value || ""
+  ).split(".");
+  if (
+    !verifier ||
+    !expected ||
+    state !== "direct-" + expected ||
+    (await identify(req)).user
+  )
+    throw Error();
+  const info = await googleSubject(code, verifier);
+  if (info.email_verified !== true) throw Error();
+  const key = "account-" + hash(email.parse(info.email)),
+    subject = hash(info.sub);
+  const record = await read(key);
+  const redirect = (path: string) =>
+    NextResponse.redirect(origin() + path, {
+      status: 303,
+      headers: {
+        "Referrer-Policy": "no-referrer",
+        "Cache-Control": "no-store",
+      },
+    });
+  if (record?.data.profile) {
+    if (record.data.identities?.google !== subject)
+      return setDirect(redirect("/?identity=link#Account"), "");
+    return issueSession(
+      req,
+      key,
+      record.data.version,
+      setDirect(redirect("/#Trips"), ""),
+    );
+  }
+  const token = randomBytes(32).toString("base64url");
+  if (
+    !(await save("google-setup-" + hash(token), {
+      key,
+      subject,
+      expires: Date.now() + 600000,
+      etag: record?.etag,
+    }))
+  )
+    throw Error();
+  return setDirect(redirect("/?identity=setup#Account"), token);
+}
+async function completeGoogle(req: NextRequest, d: unknown) {
+  const input = z
+    .object({
+      name: z.string().trim().min(1).max(80),
+      adult: z.literal(true),
+      password: z.string().min(10).max(128),
+    })
+    .parse(d);
+  const token = req.cookies.get(directCookie)?.value;
+  if (!token) return fail();
+  const id = "google-setup-" + hash(token),
+    record = await read(id);
+  const row = record?.data;
+  if (
+    !row?.key ||
+    row.expires <= Date.now() ||
+    !(await save(id, { used: true }, record.etag))
+  )
+    return fail();
+  const version = crypto.randomUUID();
+  if (
+    !(await save(
+      row.key,
+      {
+        profile: { id: crypto.randomUUID(), name: input.name, verified: true },
+        version,
+        identities: { google: row.subject },
+        ...(await passwordFields(input.password)),
+      },
+      row.etag,
+    ))
+  )
+    return fail();
+  return issueSession(req, row.key, version, setDirect(json({ ok: true }), ""));
+}
 export async function POST(req: NextRequest) {
   try {
     if (
@@ -122,6 +236,10 @@ export async function POST(req: NextRequest) {
           phone: !!account?.data.identities?.phone,
         },
       });
+    if (!user && enabled().google) {
+      if (d.action === "google") return beginGoogle();
+      if (d.action === "completeGoogle") return await completeGoogle(req, d);
+    }
     const p = provider.parse(d.provider);
     if (!enabled()[p] && d.action !== "unlink")
       return fail("This sign-in method is unavailable.", 503);
@@ -260,7 +378,7 @@ async function finish(
   if (to) {
     await sms(to, code);
     subject = hash(to);
-  } else subject = hash(await googleSubject(code, verifier));
+  } else subject = hash((await googleSubject(code, verifier)).sub);
   const current = await read(flow);
   if (
     current?.data.verifier !== row.verifier ||
@@ -300,6 +418,9 @@ export async function GET(req: NextRequest) {
       .min(1)
       .max(4096)
       .parse(req.nextUrl.searchParams.get("code"));
+    const state = req.nextUrl.searchParams.get("state");
+    if (state?.startsWith("direct-"))
+      return await directGoogle(req, code, state);
     const response = await finish(req, "google", code);
     if (response.status === 303) return response;
   } catch {}

@@ -4,7 +4,7 @@ The app supports password accounts without external providers. Configure the fol
 
 | Feature | Configuration | Acceptance check |
 | --- | --- | --- |
-| Google | Set ULA_ORIGIN to the canonical HTTPS origin, GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET. Register the web callback at https://suttrula.netlify.app/api/identity for production. | Register with email, link from Account with your password, then sign out and sign in using your Ula email and Google. Check cancellation and unlink. |
+| Google | Set ULA_ORIGIN to the canonical HTTPS origin, GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET. See [Google setup](GOOGLE.md) for direct sign-up and GitHub secrets. Register the web callback at https://suttrula.netlify.app/api/identity for production. | Register with email, link from Account with your password, then sign out and sign in using your Ula email and Google. Check cancellation and unlink. |
 | SMS | Set ULA_ORIGIN, TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_VERIFY_SERVICE_SID. Configure geographic restrictions and spend alerts in Twilio. | Link a number with country code from Account. Sign in with email, number and SMS code. Check incorrect and reused codes. |
 | Email | Configure RESEND_API_KEY and ULA_EMAIL_FROM with a verified domain. | Verify a mailbox, request a reset and redeem within ten minutes. Confirm prior sessions, keys and linked methods stop working. |
 | Push | Generate a stable VAPID key pair privately using web-push generate-vapid-keys. Set VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT with a mailto contact. | Enable chat push, close the app and send from a second member. Verify no message text appears and test opt-out, removal and sign-out. |

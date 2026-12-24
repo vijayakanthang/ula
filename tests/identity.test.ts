@@ -36,7 +36,11 @@ test("Linked Google and SMS sign-in require valid one-use challenges", async (t)
       if (endpoint.endsWith("/token"))
         return Response.json({ access_token: "test" });
       if (endpoint.endsWith("/userinfo"))
-        return Response.json({ sub: "google-user" });
+        return Response.json({
+          sub: "google-user",
+          email: "new@example.org",
+          email_verified: true,
+        });
       const code = (init.body as URLSearchParams).get("Code");
       return Response.json({
         to: phone,
@@ -127,4 +131,41 @@ test("Linked Google and SMS sign-in require valid one-use challenges", async (t)
       }
     }
   }
+  async function direct() {
+    const start = await post({ action: "google" }, "");
+    const auth = new URL((await start.json()).redirect);
+    assert.equal(auth.searchParams.get("scope"), "openid email");
+    const cookie = "ula-google=" + start.cookies.get("ula-google")!.value;
+    const state = auth.searchParams.get("state");
+    return GET(
+      new NextRequest(url + "?code=test&state=" + state, {
+        headers: { cookie },
+      }),
+    );
+  }
+  const setup = await direct();
+  assert.match(setup.headers.get("location")!, /identity=setup/);
+  const setupCookie = "ula-google=" + setup.cookies.get("ula-google")!.value;
+  const input = {
+    action: "completeGoogle",
+    name: "Traveler",
+    adult: true,
+    password,
+  };
+  assert.equal(
+    (await post({ ...input, adult: false }, setupCookie)).status,
+    400,
+  );
+  assert.equal((await post(input, setupCookie)).status, 200);
+  assert.equal((await post(input, setupCookie)).status, 400);
+  const signedIn = await direct();
+  assert.match(signedIn.headers.get("location")!, /#Trips/);
+  assert.ok(signedIn.cookies.get("ula"));
+  const newKey = "account-" + hash("new@example.org");
+  const account = await read(newKey);
+  assert.equal(account!.data.profile.verified, true);
+  await save(newKey, { ...account!.data, identities: {} }, account!.etag);
+  const refused = await direct();
+  assert.match(refused.headers.get("location")!, /identity=link/);
+  assert.equal(refused.cookies.get("ula"), undefined);
 });

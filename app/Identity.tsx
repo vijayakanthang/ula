@@ -20,10 +20,17 @@ export default function Identity({ member }: { member: boolean }) {
   const [config, setConfig] = useState<Config>();
   const [provider, setProvider] = useState<Provider>();
   const [message, setMessage] = useState("");
+  const [setup, setSetup] = useState(false);
   const [busy, setBusy] = useState(false);
   const [number, setNumber] = useState("");
   useEffect(() => {
-    if (new URLSearchParams(location.search).get("identity") === "failed") {
+    const status = new URLSearchParams(location.search).get("identity");
+    if (!member && status === "setup") setSetup(true);
+    if (status === "link")
+      setMessage(
+        "This email already has a Ula account. Sign in with your password and link Google in Account.",
+      );
+    if (status === "failed") {
       setMessage(
         "Google sign-in failed. Use your password to check your linked account.",
       );
@@ -38,6 +45,67 @@ export default function Identity({ member }: { member: boolean }) {
     (p) => config.enabled[p] || config.linked[p],
   );
   if (!providers.length) return null;
+  if (setup && !member && config.enabled.google)
+    return (
+      <form
+        className="stack"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const fields = Object.fromEntries(new FormData(e.currentTarget));
+          setBusy(true);
+          try {
+            await post({
+              ...fields,
+              adult: fields.adult === "on",
+              action: "completeGoogle",
+            });
+            location.replace("/#Trips");
+          } catch {
+            setMessage(
+              "Setup expired or the account changed. Start again with Google.",
+            );
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <h3>Finish your Google sign-up</h3>
+        <label>
+          Display name
+          <input name="name" required maxLength={80} autoComplete="name" />
+        </label>
+        <label>
+          Choose a Ula password for account settings
+          <input
+            name="password"
+            type="password"
+            required
+            minLength={10}
+            maxLength={128}
+            autoComplete="new-password"
+          />
+        </label>
+        <label>
+          <input type="checkbox" name="adult" required /> I’m 18 or older and
+          agree to the{" "}
+          <a href="/terms" target="_blank" rel="noopener">
+            terms
+          </a>
+          . Read the{" "}
+          <a href="/privacy" target="_blank" rel="noopener">
+            privacy policy
+          </a>
+          .
+        </label>
+        <button className="primary" disabled={busy}>
+          Finish sign-up
+        </button>
+        <a href="/#Account" onClick={() => setSetup(false)}>
+          Cancel
+        </a>
+        <span role="alert">{message}</span>
+      </form>
+    );
   const unlink = provider && config.linked[provider];
   const label = (p: Provider) =>
     (member ? (config.linked[p] ? "Unlink " : "Link ") : "Sign in with ") +
@@ -47,8 +115,22 @@ export default function Identity({ member }: { member: boolean }) {
       {member && <h3>Linked sign-in</h3>}
       {!provider ? (
         <>
-          {!member && (
-            <small>Use an option you’ve already linked in Profile.</small>
+          {!member && config.enabled.google && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  location.assign((await post({ action: "google" })).redirect);
+                } catch {
+                  setBusy(false);
+                  setMessage("Google is unavailable. Try again.");
+                }
+              }}
+            >
+              Continue with Google
+            </button>
           )}
           {providers.map((p) => (
             <button
@@ -59,7 +141,9 @@ export default function Identity({ member }: { member: boolean }) {
                 setMessage("");
               }}
             >
-              {label(p)}
+              {!member && p === "google"
+                ? "Linked Google account with a different email"
+                : label(p)}
             </button>
           ))}
         </>
