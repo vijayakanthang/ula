@@ -1043,3 +1043,18 @@ main[inert] {
   .opening::after { animation: opening 1.5s linear infinite; }
 }
 @keyframes opening { to { background-position: -170% 0; } }
+
+@media (max-width: 960px) {
+  .chatMode .top, .chatMode .tripTools { display: none; }
+}
+@media (min-width: 961px) {
+  .chatMode .top, .chatMode .tripTools, .app.chatMode .content {
+    width: 100%;
+    max-width: 1280px;
+    flex-shrink: 0;
+  }
+  .chatMode .top { margin-block: 0; }
+  .chatMode .tripTools [data-page="Chat"] { --accent: #036a96; }
+  .app.chatMode .content { padding: 0 clamp(24px,3.4vw,64px) 24px; }
+  .app.chatMode main { min-height: 560px; }
+}

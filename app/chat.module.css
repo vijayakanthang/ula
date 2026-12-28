@@ -639,3 +639,261 @@
     border-radius: 24px 24px 0 0;
   }
 }
+
+.conversation {
+  display: contents;
+}
+.desktopTime,
+.board,
+.quickReply,
+.selfFace,
+.desktopTitle {
+  display: none;
+}
+@media (min-width: 961px) {
+  .chat {
+    --pad: 20px;
+    flex-direction: row;
+    background: transparent;
+    gap: clamp(14px, 1.6vw, 24px);
+  }
+  .conversation,
+  .schedule,
+  .crew {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow: 0 3px 6px #533b1006;
+    overflow: hidden;
+  }
+  .conversation {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+  }
+  .header {
+    padding-block: 12px;
+  }
+  .group .picture,
+  .group .mobileTitle {
+    display: none;
+  }
+  .group .desktopTitle,
+  .selfFace {
+    display: inline-block;
+  }
+  .group > span.desktopTitle,
+  .group > span > span.desktopTitle {
+    font: 750 22px var(--title);
+    letter-spacing: -0.03em;
+  }
+  .header .group {
+    padding-inline: 6px;
+  }
+  .header button:not(.group),
+  .compose button {
+    border-radius: 13px;
+  }
+  .feed {
+    background: white;
+    padding-block: 14px;
+  }
+  .day {
+    align-items: center;
+    margin: 0 0 8px;
+  }
+  .day::before,
+  .day::after {
+    content: "";
+    height: 1px;
+    background: var(--line);
+    flex: 1;
+  }
+  .day span {
+    border: none;
+    font-size: 12px;
+  }
+  .mine,
+  .other {
+    align-items: flex-start;
+    gap: 12px;
+    max-width: 100%;
+    width: 100%;
+    margin: 0 0 6px;
+    padding: 10px;
+    border-radius: 14px;
+  }
+  .mine {
+    background: var(--canvas);
+  }
+  .other:hover {
+    background: #faf9f5;
+  }
+  .body {
+    flex: 1;
+  }
+  .bubble,
+  .mine .bubble {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    background: transparent;
+    padding: 0;
+    box-shadow: none;
+    min-width: 0;
+    justify-items: start;
+  }
+  .meta {
+    width: 100%;
+    font-size: 14px;
+    justify-content: flex-start;
+    gap: 4px;
+  }
+  .meta strong {
+    max-width: 42%;
+    order: 0;
+  }
+  .meta button {
+    margin: 0;
+    order: 2;
+    min-width: 32px;
+    min-height: 32px;
+    border-radius: 10px;
+  }
+  .meta .quickReply {
+    display: inline-flex;
+    margin-left: auto;
+  }
+  .mobileTime {
+    display: none;
+  }
+  .desktopTime {
+    display: block;
+    margin-left: 5px;
+  }
+  .time {
+    font-size: 11px;
+    margin: 0;
+    align-self: center;
+  }
+  .bubble .text {
+    max-width: 100%;
+    line-height: 1.55;
+  }
+  .mine .reactions {
+    justify-content: flex-start;
+  }
+  .composer {
+    padding-block: 14px;
+  }
+  .compose {
+    border: 1px solid #ded9cc;
+    padding: 6px;
+    border-radius: 18px;
+    align-items: center;
+  }
+  .compose:focus-within {
+    border-color: var(--accent);
+  }
+  .compose textarea {
+    border: 0;
+    background: white;
+    border-radius: 10px;
+    padding-inline: 6px;
+    min-width: 0;
+  }
+  .board {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: clamp(242px, 23vw, 310px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .board > * {
+    flex-shrink: 0;
+  }
+  .scenery {
+    padding: 18px;
+    background:
+      linear-gradient(90deg, #ffedc7 8%, #ffedc788 56%, transparent 95%),
+      url(/hills.webp) center right/cover;
+  }
+  .scenery h3,
+  .pager,
+  .faces {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .scenery h3 {
+    font-size: 20px;
+  }
+  .pager {
+    margin-top: 14px;
+    width: fit-content;
+    background: white;
+    border-radius: 12px;
+    font-size: 13px;
+  }
+  .pager button {
+    border: 0;
+    min-height: 36px;
+    width: 34px;
+    padding: 0;
+  }
+  .schedule p {
+    margin: 14px 16px 6px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .schedule .stop {
+    background: transparent;
+    width: 100%;
+    border: none;
+    padding: 10px 16px;
+    gap: 8px;
+    text-align: left;
+    justify-content: space-between;
+    color: var(--ink);
+  }
+  .stop span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .stop small {
+    display: block;
+    color: #086960;
+    margin-bottom: 2px;
+  }
+  .stop svg {
+    color: #086960;
+  }
+  .schedule .stop:hover,
+  .openPlan:hover {
+    background: #ecf8f5;
+  }
+  .openPlan {
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    width: 100%;
+    color: #086960;
+    min-height: 48px;
+  }
+  .crew {
+    padding: 16px;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .faces {
+    gap: 0;
+    padding-left: 8px;
+  }
+  .faces :global(.face) {
+    margin-left: -8px;
+    width: 30px;
+    height: 30px;
+    border: 2px solid white;
+  }
+}
