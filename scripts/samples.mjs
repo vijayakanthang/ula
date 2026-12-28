@@ -35,7 +35,7 @@ if (process.argv[2] === "postgres") {
           PGUSER: u.username,
           PGPASSWORD: decodeURIComponent(u.password),
           PGSSLMODE: "verify-full",
-          PGSSLROOTCERT: "/etc/ssl/certs/ca-certificates.crt",
+          PGSSLROOTCERT: "scripts/supabase-root.crt",
           PGCONNECT_TIMEOUT: "15",
         },
         input: passed ? "select 1;" : sql,
