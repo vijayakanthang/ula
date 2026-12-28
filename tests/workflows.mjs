@@ -60,6 +60,9 @@ async function exercise(viewport) {
     await check(content.getByText("Dates flexible"), "Flexible trip");
 
     await nav("Members");
+    await button("Invite friends").click();
+    await check(page.getByLabel("Trip invitation link"), "General invitation");
+    await button("Close invitation").click();
     await button("Invite Arun").click();
     const claim = page.getByLabel("Private claim link for Arun");
     await check(claim, "Guest invitation");
@@ -74,7 +77,7 @@ async function exercise(viewport) {
     await claim.waitFor({ state: "detached" });
     await page.getByLabel("Guest name").fill("Sara");
     await button("Add guest").click();
-    await content.getByText("Manage Sara").click();
+    await button("Manage Sara").click();
     page.once("dialog", (dialog) => dialog.accept());
     await button("Remove").click();
     await check(content.getByText("Former members (1)"), "Guest removal");
@@ -109,7 +112,7 @@ async function exercise(viewport) {
       .filter({ hasText: "Private snack" });
     await check(snack, "Personal expense");
     assert.match(await snack.innerText(), /₹125/);
-    await button("Expenses").click();
+    await button("Shared").click();
     assert.equal(await snack.count(), 0);
 
     await nav("Plan");
@@ -120,7 +123,7 @@ async function exercise(viewport) {
     await check(button("Edit Lake walk"), "Itinerary");
     await page.reload({ waitUntil: "networkidle" });
     await nav("Plan");
-    await check(button("Edit Lake walk"), "Saved itinerary");
+    await check(page.getByText("Lake walk", { exact: true }), "Saved itinerary");
     await nav("Money");
     await button("Personal").click();
     await check(snack, "Saved personal spending");

@@ -72,6 +72,10 @@ async function exercise(viewport) {
     assert.equal(await page.getByLabel(/Allow the leader/).isChecked(), false);
     await button("Save to album").click();
     await check(button("View full photo"), "Private album");
+    await button("Day 1").click();
+    await button("View full photo").waitFor();
+    await button("All days").click();
+    await content.getByText("Sharing & privacy", { exact: true }).click();
     await button("Create story").click();
     await page.getByText(/Nobody has approved/).waitFor();
     assert.equal(await button("Select Tea fields").count(), 0);
@@ -80,8 +84,10 @@ async function exercise(viewport) {
     assert.equal(await names.isChecked(), false);
     await names.click();
     await page.locator("input:checked").waitFor();
+    await button("View full photo").click();
     await page.getByLabel("Allow in public story").click();
-    await content.locator("article input:checked").waitFor();
+    await page.getByRole("dialog").locator("input:checked").waitFor();
+    await button("Close photo").click();
     await button("Create story").click();
     const title = "Munnar " + crypto.randomUUID().slice(0, 8);
     await page.getByLabel("Story title").fill(title);

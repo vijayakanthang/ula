@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, Pencil, Users, Link2 } from "lucide-react";
+import { Check, Copy, Pencil, Users, Link2, Ellipsis, X } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import type { Shared } from "./contracts";
 import { outstanding, paise } from "./finance";
@@ -117,12 +117,19 @@ export default function Members({ trip, me, update, act, go }: Shared) {
     demo = trip.id === "demo";
   const [edit, setEdit] = useState(false);
   const [listing, setListing] = useState(false);
+  const manage = useRef<HTMLDialogElement>(null);
+  const [person, setPerson] = useState("");
+  const invite = useRef<HTMLDialogElement>(null);
   const [guest, setGuest] = useState("");
   const [error, setError] = useState("");
   const pending =
     outstanding(trip) > 0 || trip.payments.some((p) => !p.confirmed);
   const open = trip.open;
   const current = trip.members.filter((m) => !trip.departed?.includes(m.id));
+  const m = current.find((member) => member.id === person);
+  useEffect(() => {
+    if (!m || !leader || m.id === me.id) manage.current?.close();
+  }, [m, leader, me.id]);
   const nominee = current.find((m) => m.id === trip.transferTo);
   const run = (action: string, member?: string) =>
     act(action, { member }).catch(() => {});
@@ -134,6 +141,15 @@ export default function Members({ trip, me, update, act, go }: Shared) {
           <h2>
             <Users size={21} /> Members ({current.length})
           </h2>
+          {admin && !demo && (
+            <button
+              className="primary"
+              aria-haspopup="dialog"
+              onClick={() => invite.current?.showModal()}
+            >
+              <Link2 size={18} /> Invite friends
+            </button>
+          )}
         </div>
         {demo && (
           <div className="row">
@@ -186,59 +202,22 @@ export default function Members({ trip, me, update, act, go }: Shared) {
                 </div>
               </div>
               {leader && m.id !== me.id && !demo && (
-                <details className={s.controls}>
-                  <summary>Manage {m.name}</summary>
-                  <div className="row">
-                    {m.role !== "Guest" && (
-                      <>
-                        <button
-                          onClick={() =>
-                            update({
-                              members: trip.members.map((x) =>
-                                x.id === m.id
-                                  ? {
-                                      ...x,
-                                      role:
-                                        m.role === "Member"
-                                          ? "Co-leader"
-                                          : "Member",
-                                    }
-                                  : x,
-                              ),
-                            })
-                          }
-                        >
-                          {m.role === "Member"
-                            ? "Make co-leader"
-                            : "Make member"}
-                        </button>
-                        {!nominee && (
-                          <button onClick={() => run("transfer", m.id)}>
-                            Offer leadership
-                          </button>
-                        )}
-                      </>
-                    )}
-                    <button
-                      className="negative"
-                      onClick={() => {
-                        if (
-                          window.confirm(
-                            "Remove " +
-                              m.name +
-                              "? Their shared history and balances will remain. Their personal expenses and private receipts will be deleted, and their name and photos will be removed from public stories. Removing an account also revokes all invitation links.",
-                          )
-                        )
-                          void run("remove", m.id);
-                      }}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                </details>
+                <button
+                  aria-label={"Manage " + m.name}
+                  aria-haspopup="dialog"
+                  className={s.more}
+                  onClick={() => {
+                    setPerson(m.id);
+                    manage.current?.showModal();
+                  }}
+                >
+                  <Ellipsis size={22} />
+                </button>
               )}
               {admin && !demo && m.role === "Guest" && (
                 <button
+                  aria-label={guest === m.id ? "Hide link" : "Invite " + m.name}
+                  aria-expanded={guest === m.id}
                   onClick={() => {
                     if (guest === m.id) {
                       setGuest("");
@@ -252,15 +231,92 @@ export default function Members({ trip, me, update, act, go }: Shared) {
                       void act("invite", { guest: m.id }).catch(() => {});
                   }}
                 >
-                  {guest === m.id ? "Hide link" : "Invite " + m.name}
+                  {guest === m.id ? "Hide link" : "Invite"}
                 </button>
               )}
             </div>
             {admin && !demo && m.role === "Guest" && guest === m.id && (
-              <Links trip={trip} act={act} id={m.id} />
+              <div className={s.claim}>
+                <strong>Private claim link · {m.name}</strong>
+                <Links trip={trip} act={act} id={m.id} />
+              </div>
             )}
           </div>
         ))}
+        <dialog
+          ref={manage}
+          className={s.sheet}
+          aria-labelledby="member-management"
+          onClose={() => setPerson("")}
+        >
+          <div className={s.heading}>
+            <h3 id="member-management">Manage {m?.name}</h3>
+            <button
+              aria-label="Close member actions"
+              onClick={() => manage.current?.close()}
+            >
+              <X size={20} />
+            </button>
+          </div>
+          {leader && !demo && m && m.id !== me.id && (
+            <>
+              <p>{m.role}</p>
+              <div className="row">
+                {m.role !== "Guest" && (
+                  <>
+                    <button
+                      onClick={() => {
+                        manage.current?.close();
+                        update({
+                          members: trip.members.map((x) =>
+                            x.id === m.id
+                              ? {
+                                  ...x,
+                                  role:
+                                    m.role === "Member"
+                                      ? "Co-leader"
+                                      : "Member",
+                                }
+                              : x,
+                          ),
+                        });
+                      }}
+                    >
+                      {m.role === "Member" ? "Make co-leader" : "Make member"}
+                    </button>
+                    {!nominee && (
+                      <button
+                        onClick={() => {
+                          manage.current?.close();
+                          void run("transfer", m.id);
+                        }}
+                      >
+                        Offer leadership
+                      </button>
+                    )}
+                  </>
+                )}
+                <button
+                  className="negative"
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        "Remove " +
+                          m.name +
+                          "? Their shared history and balances will remain. Their personal expenses and private receipts will be deleted, and their name and photos will be removed from public stories. Removing an account also revokes all invitation links.",
+                      )
+                    ) {
+                      manage.current?.close();
+                      void run("remove", m.id);
+                    }
+                  }}
+                >
+                  Remove
+                </button>
+              </div>
+            </>
+          )}
+        </dialog>
         {trip.departed?.length ? (
           <details className={s.controls}>
             <summary>Former members ({trip.departed.length})</summary>
@@ -338,12 +394,26 @@ export default function Members({ trip, me, update, act, go }: Shared) {
       </section>
 
       {admin && !demo && (
-        <section className="card stack">
-          <h2>
-            <Link2 size={20} /> Invite friends
-          </h2>
+        <dialog
+          className={s.sheet}
+          ref={invite}
+          aria-labelledby="invite-heading"
+        >
+          <div className={s.heading}>
+            <h3 id="invite-heading">Invite friends</h3>
+            <button
+              aria-label="Close invitation"
+              onClick={() => invite.current?.close()}
+            >
+              <X size={20} />
+            </button>
+          </div>
+          <p>
+            For existing guests, use the personal invite next to their name
+            instead.
+          </p>
           <Links trip={trip} act={act} />
-        </section>
+        </dialog>
       )}
       {admin && trip.requests.length > 0 && (
         <section className="card stack">
@@ -453,7 +523,8 @@ export default function Members({ trip, me, update, act, go }: Shared) {
           <div>
             <strong>{trip.name}</strong>
             <p>
-              {trip.place} · {trip.start?trip.start+" – "+trip.end:"Dates flexible"}
+              {trip.place} ·{" "}
+              {trip.start ? trip.start + " – " + trip.end : "Dates flexible"}
             </p>
           </div>
         )}
@@ -507,7 +578,32 @@ export default function Members({ trip, me, update, act, go }: Shared) {
         )}
       </section>
 
-      {leader&&!demo&&trip.members.filter(x=>x.role!=="Guest").length===1&&!trip.open&&!trip.story&&<details className="card"><summary>Delete this trip</summary><p>Only the leader has an account on this private trip. All trip data, including guest balances, will be removed.</p><button className="negative" onClick={()=>{if(confirm("Permanently delete this private trip and its ledger?"))void act("deleteTrip").catch(()=>{})}}>Delete permanently</button></details>}
+      {leader &&
+        !demo &&
+        trip.members.filter((x) => x.role !== "Guest").length === 1 &&
+        !trip.open &&
+        !trip.story && (
+          <details className="card">
+            <summary>Delete this trip</summary>
+            <p>
+              Only the leader has an account on this private trip. All trip
+              data, including guest balances, will be removed.
+            </p>
+            <button
+              className="negative"
+              onClick={() => {
+                if (
+                  confirm(
+                    "Permanently delete this private trip and its ledger?",
+                  )
+                )
+                  void act("deleteTrip").catch(() => {});
+              }}
+            >
+              Delete permanently
+            </button>
+          </details>
+        )}
       {leader && !demo && !["Cancelled", "Completed"].includes(trip.stage) && (
         <section className="card stack">
           <div className={s.heading}>

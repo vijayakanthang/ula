@@ -135,3 +135,28 @@ test("departed members retain historical amounts but cannot incur new charges", 
   split[former.id]++;
   assert.throws(() => edit({ ...first, split, weights: split }));
 });
+test("chat cards can only reference this trip's album or shared expenses", () => {
+  const t = demo(),
+    m = t.members[0];
+  const send = (attachment: object) =>
+    apply(t, m, {
+      messages: [
+        ...t.messages,
+        {
+          id: "attachment",
+          text: "Shared expense",
+          author: m.id,
+          time: new Date().toISOString(),
+          ...attachment,
+        },
+      ],
+    });
+  const expense = t.expenses[0].id;
+  assert.equal(send({ expense }).messages.at(-1).expense, expense);
+  assert.throws(() => send({ expense: "private" }));
+  assert.throws(() => send({ photo: "missing" }));
+  assert.throws(() => send({ expense, options: ["One", "Two"] }));
+  t.photos = [{ id: "tripPhoto" }];
+  assert.equal(send({ photo: "tripPhoto" }).messages.at(-1).photo, "tripPhoto");
+  assert.throws(() => send({ expense, photo: "tripPhoto" }));
+});

@@ -1,7 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  ChevronLeft,
+  ChevronRight,
   Camera,
   Check,
   Earth,
@@ -15,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { uid, type Props } from "./model";
+import { resize } from "./resize";
 import s from "./memories.module.css";
 
 type Comment = { id: string; author: string; text: string };
@@ -39,26 +42,6 @@ type Story = {
   plan: { day: number; title: string }[];
   cost: number;
 };
-
-async function resize(file: File) {
-  const image = await createImageBitmap(file);
-  try {
-    const scale = Math.min(1, 1280 / Math.max(image.width, image.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(image.width * scale));
-    canvas.height = Math.max(1, Math.round(image.height * scale));
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error();
-    ctx.fillStyle = "white";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const src = canvas.toDataURL("image/jpeg", 0.8);
-    if (!src.startsWith("data:image/jpeg;base64,")) throw new Error();
-    return src;
-  } finally {
-    image.close();
-  }
-}
 
 function Upload({
   days,
@@ -393,6 +376,18 @@ function Album({ trip, me, update, go }: Props) {
   );
   const photos = trip.photos as Photo[];
   const filtered = photos.filter((p) => !day || p.day === day);
+  const [privacy, setPrivacy] = useState(false);
+  const index = filtered.findIndex((p) => p.id === full);
+  useEffect(() => {
+    if (index < 0) dialog.current?.close();
+    else {
+      if (!dialog.current?.open) dialog.current?.showModal();
+      dialog.current?.scrollTo(0, 0);
+    }
+  }, [index]);
+  function move(offset: number) {
+    setFull(filtered[(index + offset + filtered.length) % filtered.length].id);
+  }
   const story: Story | undefined = trip.story;
   const canPublish = me.role === "Leader" && trip.stage === "Completed";
   const close = () => setPanel("album");
@@ -438,7 +433,7 @@ function Album({ trip, me, update, go }: Props) {
     );
   // Offer a single draft per batch, only once the upload appears in the album.
   const offer = photos.find((p) => p.id === offerId);
-  const expanded = photos.find((p) => p.id === full);
+
   return (
     <div className="stack">
       <div className={s.between}>
@@ -496,59 +491,72 @@ function Album({ trip, me, update, go }: Props) {
           </div>
         </section>
       )}
-      <div className={s.banner}>
-        {story ? <Earth size={20} /> : <LockKeyhole size={19} />}
-        <div>
-          {story ? (
-            <>
-              <strong>{story.title}</strong>
-              <div>Public on Explore · {story.photoIds.length} photos</div>
-            </>
-          ) : (
-            "Only trip members can see this album. The leader can publish a story with approved photos after the trip."
-          )}
-        </div>
-        {(canPublish || (story && me.role === "Leader")) && (
-          <div className="row">
-            {canPublish && (
-              <button onClick={() => setPanel("story")}>
-                {story ? "Edit story" : "Create story"}
-              </button>
-            )}
-            {story && me.role === "Leader" && (
-              <button
-                onClick={() => {
-                  if (
-                    confirm(
-                      "Remove this story from Explore? Your album will stay private.",
-                    )
-                  )
-                    update({ story: null });
-                }}
-              >
-                Unpublish
-              </button>
+      <details
+        className={s.privacy}
+        open={privacy}
+        onToggle={(e) => setPrivacy(e.currentTarget.open)}
+      >
+        <summary>
+          <span>Sharing &amp; privacy</span>
+          <strong>{story ? "Story published" : "Private"}</strong>
+        </summary>
+        <div className={s.banner}>
+          {story ? <Earth size={20} /> : <LockKeyhole size={19} />}
+          <div>
+            {story ? (
+              <>
+                <strong>{story.title}</strong>
+                <div>Public on Explore · {story.photoIds.length} photos</div>
+              </>
+            ) : (
+              "Only trip members can see this album. The leader can publish a story with approved photos after the trip."
             )}
           </div>
-        )}
-        <label className={s.check}>
-          <input
-            type="checkbox"
-            checked={trip.nameConsent?.[me.id] ?? false}
-            onChange={(e) =>
-              update({
-                nameConsent: { ...trip.nameConsent, [me.id]: e.target.checked },
-              })
-            }
-          />
-          <span>
-            Show my display name ({me.name}) in this trip’s public story on
-            Explore
-          </span>
-        </label>
-      </div>
+          {(canPublish || (story && me.role === "Leader")) && (
+            <div className="row">
+              {canPublish && (
+                <button onClick={() => setPanel("story")}>
+                  {story ? "Edit story" : "Create story"}
+                </button>
+              )}
+              {story && me.role === "Leader" && (
+                <button
+                  onClick={() => {
+                    if (
+                      confirm(
+                        "Remove this story from Explore? Your album will stay private.",
+                      )
+                    )
+                      update({ story: null });
+                  }}
+                >
+                  Unpublish
+                </button>
+              )}
+            </div>
+          )}
+          <label className={s.check}>
+            <input
+              type="checkbox"
+              checked={trip.nameConsent?.[me.id] ?? false}
+              onChange={(e) =>
+                update({
+                  nameConsent: {
+                    ...trip.nameConsent,
+                    [me.id]: e.target.checked,
+                  },
+                })
+              }
+            />
+            <span>
+              Show my display name ({me.name}) in this trip’s public story on
+              Explore
+            </span>
+          </label>
+        </div>
+      </details>
       {photos.length > 0 && (
-        <div className="tabs">
+        <div className={s.days} role="group" aria-label="Filter photos by day">
           {[0, ...days].map((d) => (
             <button
               key={d}
@@ -571,156 +579,189 @@ function Album({ trip, me, update, go }: Props) {
         </div>
       )}
       <div className={s.gallery}>
-        {filtered.map((p) => {
-          const owner = me.id === p.author;
-          const liked = p.likes.includes(me.id);
-          return (
-            <article key={p.id} className={s.entry}>
-              <button
-                className={s.cover}
-                aria-label="View full photo"
-                onClick={() => {
-                  setFull(p.id);
-                  dialog.current?.showModal();
-                }}
-              >
-                <img loading="lazy" src={p.src} alt={p.title || "Trip photo"} />
-                <span>Day {p.day}</span>
-              </button>
-              <div className={s.details}>
-                <div className={s.between}>
-                  <strong>{name(p.author)}</strong>
-                  {owner && (
-                    <button
-                      aria-label="Delete photo"
-                      onClick={() => {
-                        if (confirm("Delete this photo and its comments?"))
-                          change(p, null);
-                      }}
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  )}
-                </div>
-                {p.title && <p>{p.title}</p>}
-                {(p.place || p.price) && (
-                  <div className="muted">
-                    {p.place && (
-                      <>
-                        <MapPin size={14} /> {p.place}{" "}
-                      </>
-                    )}
-                    {p.price && " ₹" + p.price}
-                  </div>
-                )}
-                <div className="row">
-                  <button
-                    aria-label={liked ? "Unlike" : "Like"}
-                    aria-pressed={liked}
-                    onClick={() =>
-                      change(p, {
-                        likes: liked
-                          ? p.likes.filter((id) => id !== me.id)
-                          : [...p.likes, me.id],
-                      })
-                    }
-                  >
-                    <Heart size={17} fill={liked ? "#c2410c" : "none"} />{" "}
-                    {p.likes.length}
-                  </button>
-                  <button
-                    aria-expanded={discussion === p.id}
-                    onClick={() =>
-                      setDiscussion(discussion === p.id ? "" : p.id)
-                    }
-                  >
-                    <MessageCircle size={17} /> Comments ({p.comments.length})
-                  </button>
-                </div>
-                {discussion === p.id && (
-                  <>
-                    {p.comments.map((c) => (
-                      <div key={c.id} className={s.between}>
-                        <div>
-                          <strong>{name(c.author)} </strong>
-                          {c.text}
-                        </div>
-                        {me.id === c.author && (
-                          <button
-                            aria-label="Delete comment"
-                            onClick={() =>
-                              change(p, {
-                                comments: p.comments.filter(
-                                  (other) => other.id !== c.id,
-                                ),
-                              })
-                            }
-                          >
-                            <X size={14} />
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                    <form
-                      className={s.compose}
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        const text = String(
-                          new FormData(event.currentTarget).get("comment"),
-                        ).trim();
-                        if (!text) return;
-                        change(p, {
-                          comments: [
-                            ...p.comments,
-                            { id: uid(), author: me.id, text },
-                          ],
-                        });
-                        event.currentTarget.reset();
-                      }}
-                    >
-                      <input
-                        aria-label="Comment"
-                        name="comment"
-                        required
-                        maxLength={600}
-                        placeholder="Write a comment…"
-                      />
-                      <button className="primary" aria-label="Post comment">
-                        <Send size={17} />
-                      </button>
-                    </form>
-                  </>
-                )}
-                {story?.photoIds.includes(p.id) && (
-                  <small>Visible on Explore</small>
-                )}
-                {owner && (
-                  <label className={s.check}>
-                    <input
-                      type="checkbox"
-                      checked={p.consent}
-                      onChange={(e) => change(p, { consent: e.target.checked })}
-                    />
-                    Allow in public story
-                  </label>
-                )}
-              </div>
-            </article>
-          );
-        })}
+        {filtered.map((p) => (
+          <button
+            key={p.id}
+            className={s.cover}
+            aria-label="View full photo"
+            aria-description={p.title || "Day " + p.day}
+            aria-haspopup="dialog"
+            onClick={() => setFull(p.id)}
+          >
+            <img loading="lazy" src={p.src} alt={p.title || "Trip photo"} />
+            <span>Day {p.day}</span>
+          </button>
+        ))}
       </div>
       <dialog
         ref={dialog}
         className={s.modal}
         aria-label="Full photo"
-        onClick={() => dialog.current?.close()}
+        onClose={() => setFull("")}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) dialog.current?.close();
+        }}
+        onKeyDown={(e) => {
+          if (e.target instanceof HTMLInputElement || filtered.length < 2)
+            return;
+          if (e.key === "ArrowLeft") move(-1);
+          if (e.key === "ArrowRight") move(1);
+        }}
       >
-        <button aria-label="Close photo">
-          <X />
-        </button>
-        {expanded && (
-          <img src={expanded.src} alt={expanded.title || "Trip photo"} />
-        )}
+        <div className={s.controls}>
+          <button
+            aria-label="Close photo"
+            onClick={() => dialog.current?.close()}
+          >
+            <X />
+          </button>
+          <span aria-live="polite">
+            {index + 1} of {filtered.length}
+          </span>
+          {filtered.length > 1 && (
+            <>
+              <button aria-label="Previous photo" onClick={() => move(-1)}>
+                <ChevronLeft />
+              </button>
+              <button aria-label="Next photo" onClick={() => move(1)}>
+                <ChevronRight />
+              </button>
+            </>
+          )}
+        </div>
+        {filtered
+          .filter((p) => p.id === full)
+          .map((p) => {
+            const owner = me.id === p.author;
+            const liked = p.likes.includes(me.id);
+            return (
+              <div className={s.view} key={p.id}>
+                <img src={p.src} alt={p.title || "Trip photo"} />
+                <div className={s.details}>
+                  <div className={s.between}>
+                    <strong>{name(p.author)}</strong>
+                    {owner && (
+                      <button
+                        aria-label="Delete photo"
+                        onClick={() => {
+                          if (confirm("Delete this photo and its comments?")) {
+                            dialog.current?.close();
+                            change(p, null);
+                          }
+                        }}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    )}
+                  </div>
+                  {p.title && <p>{p.title}</p>}
+                  {(p.place || p.price) && (
+                    <div className="muted">
+                      {p.place && (
+                        <>
+                          <MapPin size={14} /> {p.place}{" "}
+                        </>
+                      )}
+                      {p.price && " ₹" + p.price}
+                    </div>
+                  )}
+                  <div className="row">
+                    <button
+                      aria-label={liked ? "Unlike" : "Like"}
+                      aria-pressed={liked}
+                      onClick={() =>
+                        change(p, {
+                          likes: liked
+                            ? p.likes.filter((id) => id !== me.id)
+                            : [...p.likes, me.id],
+                        })
+                      }
+                    >
+                      <Heart size={17} fill={liked ? "#c2410c" : "none"} />{" "}
+                      {p.likes.length}
+                    </button>
+                    <button
+                      aria-expanded={discussion === p.id}
+                      onClick={() =>
+                        setDiscussion(discussion === p.id ? "" : p.id)
+                      }
+                    >
+                      <MessageCircle size={17} /> Comments ({p.comments.length})
+                    </button>
+                  </div>
+                  {discussion === p.id && (
+                    <>
+                      {p.comments.map((c) => (
+                        <div key={c.id} className={s.between}>
+                          <div>
+                            <strong>{name(c.author)} </strong>
+                            {c.text}
+                          </div>
+                          {me.id === c.author && (
+                            <button
+                              aria-label="Delete comment"
+                              onClick={() =>
+                                change(p, {
+                                  comments: p.comments.filter(
+                                    (other) => other.id !== c.id,
+                                  ),
+                                })
+                              }
+                            >
+                              <X size={14} />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                      <form
+                        className={s.compose}
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          const text = String(
+                            new FormData(event.currentTarget).get("comment"),
+                          ).trim();
+                          if (!text) return;
+                          change(p, {
+                            comments: [
+                              ...p.comments,
+                              { id: uid(), author: me.id, text },
+                            ],
+                          });
+                          event.currentTarget.reset();
+                        }}
+                      >
+                        <input
+                          aria-label="Comment"
+                          name="comment"
+                          required
+                          maxLength={600}
+                          placeholder="Write a comment…"
+                        />
+                        <button className="primary" aria-label="Post comment">
+                          <Send size={17} />
+                        </button>
+                      </form>
+                    </>
+                  )}
+                  {story?.photoIds.includes(p.id) && (
+                    <small>Visible on Explore</small>
+                  )}
+                  {owner && (
+                    <label className={s.check}>
+                      <input
+                        type="checkbox"
+                        checked={p.consent}
+                        onChange={(e) =>
+                          change(p, { consent: e.target.checked })
+                        }
+                      />
+                      Allow in public story
+                    </label>
+                  )}
+                </div>
+              </div>
+            );
+          })}
       </dialog>
     </div>
   );

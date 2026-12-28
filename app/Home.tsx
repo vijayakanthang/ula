@@ -1,3 +1,4 @@
+import { tripDay } from "./planning";
 import {
   ArrowUpRight,
   MapPin,
@@ -11,8 +12,12 @@ import {
   ArrowRight,
   Wallet,
   Backpack,
+  CalendarPlus,
+  MessageCircle,
+  Images,
 } from "lucide-react";
 import type { Props, Member } from "./model";
+import styles from "./home.module.css";
 import { balances } from "./finance";
 export function Face({ member }: { member: Member }) {
   const pic = [32, 22, 44, 75, 12, 68][Number(member.id.replace("demo", ""))];
@@ -38,16 +43,21 @@ export default function Home({ trip: t, me, go }: Props) {
   const paid = t.expenses.reduce((n, e) => n + e.amount, 0),
     net = balances(t)[me.id],
     limit = t.budget?.amount;
-  const day = !t.start
-    ? 1
-    : Math.max(
-        1,
-        Math.min(
-          Math.floor((Date.now() - Date.parse(t.start)) / 86400000) + 1,
-          1 + (Date.parse(t.end) - Date.parse(t.start)) / 86400000,
-        ),
-      );
+  const now = new Date();
+  const { day, today } = tripDay(t, now);
   const stops = t.stops.filter((s) => s.day === day);
+  const time = now.toTimeString().slice(0, 5);
+  const dayStart = Date.parse(t.start) + (day - 1) * 86400000;
+  const upcoming = stops.find(
+    (stop) =>
+      dayStart > today ||
+      (dayStart === today && (!stop.time || stop.time >= time)),
+  );
+  const preview = upcoming ? stops.slice(stops.indexOf(upcoming)) : stops;
+  function openPlan(stopId?: string, add = false) {
+    go("Plan");
+    history.replaceState({ ...history.state, plan: { day, stopId, add } }, "");
+  }
   const packed = t.items.filter((x) => x.done).length;
   const date = !t.start
     ? ""
@@ -61,8 +71,8 @@ export default function Home({ trip: t, me, go }: Props) {
         },
       );
   return (
-    <div className="home">
-      <section className="hero">
+    <div className={"home " + styles.overview}>
+      <section className={"hero " + styles.banner}>
         <div className="stage">
           <i />
           {t.stage}
@@ -93,11 +103,32 @@ export default function Home({ trip: t, me, go }: Props) {
           </button>
         </div>
       </section>
+      <div className={styles.shortcuts} role="group" aria-label="Quick actions">
+        <button onClick={() => openPlan(undefined, true)}>
+          <CalendarPlus size={20} />
+          Add stop
+        </button>
+        <button
+          disabled={!!t.tracker && t.tracker !== me.id && me.role !== "Leader"}
+          className={styles.expense}
+          onClick={() => go("Expense")}
+        >
+          <Wallet size={20} /> Add expense
+        </button>
+        <button className={styles.chat} onClick={() => go("Chat")}>
+          <MessageCircle size={20} />
+          Open chat
+        </button>
+        <button className={styles.album} onClick={() => go("Memories")}>
+          <Images size={20} />
+          Photos
+        </button>
+      </div>
       <div className="dash">
         <section className="card itinerary">
           <div className="between">
-            <h2>Itinerary</h2>
-            <button className="link" onClick={() => go("Plan")}>
+            <h2>{upcoming ? "Up next" : "Itinerary"}</h2>
+            <button className="link" onClick={() => openPlan()}>
               View plan <ArrowRight />
             </button>
           </div>
@@ -105,7 +136,7 @@ export default function Home({ trip: t, me, go }: Props) {
             <span>Day {day}</span>
             {date}
           </div>
-          {stops.slice(0, 4).map((s) => {
+          {preview.slice(0, 4).map((s) => {
             const Icon =
               s.type === "Stay"
                 ? BedDouble
@@ -115,7 +146,11 @@ export default function Home({ trip: t, me, go }: Props) {
                     ? TrainFront
                     : Camera;
             return (
-              <button key={s.id} className="stop" onClick={() => go("Plan")}>
+              <button
+                key={s.id}
+                className="stop"
+                onClick={() => openPlan(s.id)}
+              >
                 <span className={"tile " + s.type}>
                   <Icon />
                 </span>
@@ -128,7 +163,7 @@ export default function Home({ trip: t, me, go }: Props) {
             );
           })}
           {!stops.length && (
-            <button onClick={() => go("Plan")}>
+            <button onClick={() => openPlan(undefined, true)}>
               <Plus /> Add your first stop
             </button>
           )}
@@ -178,15 +213,6 @@ export default function Home({ trip: t, me, go }: Props) {
               </b>
               <ChevronRight size={16} />
             </button>
-            <button
-              disabled={
-                !!t.tracker && t.tracker !== me.id && me.role !== "Leader"
-              }
-              className="primary wide"
-              onClick={() => go("Expense")}
-            >
-              <Plus size={18} /> Add expense
-            </button>
           </section>
           <button className="card compact" onClick={() => go("Packing")}>
             <span className="tile">
@@ -205,7 +231,7 @@ export default function Home({ trip: t, me, go }: Props) {
           <div className="between">
             <h2>Trip chat</h2>
             <button className="link" onClick={() => go("Chat")}>
-              Open chat <ArrowRight />
+              View all <ArrowRight />
             </button>
           </div>
           {t.messages

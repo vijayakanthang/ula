@@ -11,10 +11,6 @@ import {
   Compass,
   ChevronRight,
   House,
-  MessagesSquare,
-  CalendarDays,
-  Wallet,
-  Images,
   Users,
   BriefcaseBusiness,
   Menu,
@@ -27,6 +23,13 @@ import { outbox, canQueue, overlay, type Pending } from "./outbox";
 import { demo } from "./seed";
 import type { Trip } from "./model";
 import type { Session, Shared } from "./contracts";
+function Opening() {
+  return (
+    <div role="status" className="opening">
+      Opening Ula…
+    </div>
+  );
+}
 const pages = {
   Notifications,
   Welcome: dynamic(() => import("./Welcome")),
@@ -34,11 +37,11 @@ const pages = {
   Home,
   Trips: dynamic(() => import("./Trips")),
   Explore: dynamic(() => import("./Explore")),
-  Plan: dynamic(() => import("./Plan")),
-  Money: dynamic(() => import("./Money")),
-  Memories: dynamic(() => import("./Memories")),
-  Members: dynamic(() => import("./Members")),
-  Chat: dynamic(() => import("./Chat")),
+  Plan: dynamic(() => import("./Plan"), { loading: Opening }),
+  Money: dynamic(() => import("./Money"), { loading: Opening }),
+  Memories: dynamic(() => import("./Memories"), { loading: Opening }),
+  Members: dynamic(() => import("./Members"), { loading: Opening }),
+  Chat: dynamic(() => import("./Chat"), { loading: Opening }),
   Account: dynamic(() => import("./Account")),
 };
 const library = ["Explore", "Trips", "Account"];
@@ -55,12 +58,6 @@ const nav = {
   Notifications: Bell,
   Trips: BriefcaseBusiness,
   Explore: Compass,
-  Home: House,
-  Chat: MessagesSquare,
-  Plan: CalendarDays,
-  Money: Wallet,
-  Memories: Images,
-  Members: Users,
 };
 const label = (s: string) =>
   (
@@ -144,7 +141,7 @@ export default function App({
     tripId = id,
   ) {
     if (mode !== "restore") {
-      const state = { tripId };
+      const state = { tripId, fromTrip: name === "Chat" && inTrip && !chat };
       const base = start === "Explore" ? location.pathname : "/trips";
       if (mode === "replace" || location.hash === "#" + name)
         history.replaceState(state, "", base + "#" + name);
@@ -156,6 +153,19 @@ export default function App({
   }
   const [feedVisit, setFeedVisit] = useState(0);
   function go(name: string, intent?: import("./model").Reader) {
+    if (name === "BackFromChat") {
+      if (history.state?.fromTrip) {
+        history.back();
+        return;
+      }
+      name = "Home";
+    }
+    if (name === "Chat" && inTrip && !chat) {
+      history.replaceState(
+        { ...history.state, tripId: id, scrollY: window.scrollY },
+        "",
+      );
+    }
     if (name === "Explore" && page === "Explore") setFeedVisit((n) => n + 1);
     if (start !== "Explore" && name === "Explore") {
       location.assign("/explore");
@@ -215,6 +225,8 @@ export default function App({
           : route(location.hash.slice(1) || start),
         "restore",
       );
+      const y = history.state?.scrollY;
+      if (y) requestAnimationFrame(() => window.scrollTo(0, y));
     }
     window.addEventListener("popstate", restorePage);
     restorePage();
@@ -546,7 +558,7 @@ export default function App({
         }
         onClick={() => go(key)}
       >
-        <Icon aria-hidden size={22} />
+        {Icon && <Icon aria-hidden size={22} />}
         {key === "Home" ? "Overview" : label(key)}
       </button>
     );
@@ -586,6 +598,10 @@ export default function App({
           </button>
         </div>
         <nav aria-label="Travel">
+          <button onClick={() => location.assign("/")}>
+            <House aria-hidden />
+            Home
+          </button>
           {["Explore", "Trips"].map((k) => link(k))}
         </nav>
         {inTrip && (
@@ -733,7 +749,7 @@ export default function App({
           {(!ready && page !== "Explore") ||
           (!owner && protectedPages.includes(page)) ||
           (inTrip && id !== "demo" && !serverTrip) ? (
-            <p role="status">Opening Ula…</p>
+            <Opening />
           ) : (
             <Page
               key={trip.id + page + (session.user?.id || "") + feedVisit}

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   mapUrl,
+  tripDay,
   stayWarnings,
   noteChanged,
   personalItems,
@@ -56,4 +57,12 @@ test("personal storage rejects malformed entries", () => {
   assert.deepEqual(personalItems(null), []);
   assert.deepEqual(personalItems(JSON.stringify([item])), [item]);
   assert.throws(() => personalItems('[{"title":"Boots"}]'));
+});
+
+test("overview and chat use the same local trip day within the itinerary", () => {
+  const trip = { start: "2027-03-13", end: "2027-03-15" };
+  for (const [date, expected] of [[12, 1], [14, 2], [17, 3]]) {
+    assert.equal(tripDay(trip, new Date(2027, 2, date)).day, expected);
+  }
+  assert.equal(tripDay({ start: "", end: "" }).day, 1);
 });

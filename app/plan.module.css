@@ -1,6 +1,6 @@
 .plan {
   display: grid;
-  gap: 20px;
+  gap: 15px;
   grid-template-columns: minmax(0, 1fr);
   overflow-wrap: anywhere;
 }
@@ -32,15 +32,17 @@
 }
 .days {
   overflow-x: auto;
-  padding-bottom: 5px;
+  padding: 5px;
+  margin: -5px;
+  scroll-padding-inline: 5px;
 }
 .days button {
   display: grid;
   text-align: left;
   justify-content: start;
   gap: 5px;
-  min-width: 130px;
-  padding: 13px 18px;
+  min-width: 108px;
+  padding: 10px 14px;
   border: 1px solid #dedbd1;
   border-radius: 15px;
   background: #fffdf8;
@@ -48,13 +50,12 @@
 }
 .days span {
   font-weight: 400;
-  font-size: 13px;
-  opacity: 0.78;
+  font-size: 12px;
 }
 .days button[aria-pressed="true"] {
   color: #fff;
-  background: #171814;
-  border-color: #171814;
+  background: #096e65;
+  border-color: #096e65;
 }
 .stop {
   display: grid;
@@ -69,13 +70,13 @@
   top: 32px;
   bottom: -32px;
   left: 18px;
-  border-left: 1px dashed #c7bcad;
+  border-left: 2px dashed #9ccbc2;
 }
 .marker {
   position: relative;
   margin-top: 15px;
-  background: #fbe7d9;
-  color: #b03b0b;
+  background: #daf6eb;
+  color: #096e65;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -84,9 +85,7 @@
 .body {
   position: relative;
 }
-.body h3 {
-  margin: 6px 0;
-}
+
 .body a {
   color: #a43308;
   font-size: 14px;
@@ -101,7 +100,7 @@
   flex-wrap: wrap;
 }
 .line strong {
-  color: #b53c0a;
+  color: #096e65;
   font-variant-numeric: tabular-nums;
 }
 .actions,
@@ -266,4 +265,140 @@
 }
 .modal details[open] summary {
   margin-bottom: 10px;
+}
+.plan .tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: #f1ede3;
+  border-radius: 16px;
+  padding: 4px;
+  width: min(100%, 480px);
+}
+.plan .tabs button {
+  background: transparent;
+  padding: 8px 2px;
+  min-height: 44px;
+  border: none;
+  border-radius: 12px;
+}
+.plan .tabs button[aria-pressed="true"] {
+  color: #08645c;
+  background: white;
+  box-shadow: 0 1px 5px #37342e18;
+}
+.plan h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 23px;
+}
+.count {
+  font:
+    600 13px/26px "Plus Jakarta Sans Variable",
+    sans-serif;
+  background: #daf6eb;
+  color: #096e65;
+  text-align: center;
+  min-width: 26px;
+  border-radius: 20px;
+}
+.add {
+  background: #096e65;
+  color: #fff;
+  border: none;
+  border-radius: 22px;
+  min-height: 44px;
+}
+.add:hover {
+  background: #06574f;
+}
+.stop[data-type="Food"] .marker {
+  background: #ffead7;
+  color: #a13b07;
+}
+.stop[data-type="Stay"] .marker {
+  background: #efebff;
+  color: #6735b2;
+}
+.stop[data-type="Transport"] .marker {
+  background: #e0f2fe;
+  color: #075985;
+}
+.stop .body {
+  padding: 0;
+}
+.summary {
+  padding: 16px 18px;
+  background: transparent;
+  border: none;
+  text-align: left;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  border-radius: inherit;
+}
+.title {
+  font: 700 20px/1.2 var(--title);
+  letter-spacing: -0.025em;
+}
+.summary svg {
+  grid-column: 2;
+  grid-row: 1/3;
+  color: #096e65;
+}
+.summary[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.body:has(.summary[aria-expanded="true"]) {
+  border-color: #8cbfb8;
+}
+.more {
+  border-top: 1px solid #e8e5da;
+  margin: 0 16px;
+  padding: 12px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.more .actions {
+  order: 1;
+  align-self: flex-end;
+}
+.more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #096e65;
+}
+.more .reorder {
+  margin-bottom: -44px;
+}
+.actions button,
+.reorder button {
+  min-width: 44px;
+  min-height: 44px;
+}
+@media (max-width: 560px) {
+  .summary {
+    padding: 14px;
+  }
+  .title {
+    font-size: 18px;
+  }
+  .more {
+    margin: 0 10px;
+  }
+  .days button {
+    min-width: 97px;
+    padding: 10px;
+  }
+  .days {
+    gap: 7px;
+  }
+  .modal input,
+  .modal textarea,
+  .modal select {
+    font-size: 16px;
+  }
 }

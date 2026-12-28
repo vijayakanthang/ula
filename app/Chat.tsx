@@ -1,5 +1,6 @@
 "use client";
 import { Fragment, useState, useRef, useEffect } from "react";
+import { tripDay } from "./planning";
 import {
   ArrowDown,
   ArrowLeft,
@@ -7,6 +8,7 @@ import {
   ChartColumn,
   Check,
   Ellipsis,
+  ImagePlus,
   MessagesSquare,
   Pin,
   Reply,
@@ -19,6 +21,7 @@ import {
 } from "lucide-react";
 import { uid, type Props } from "./model";
 import { Face } from "./Home";
+import { resize } from "./resize";
 import s from "./chat.module.css";
 
 type Message = {
@@ -27,6 +30,8 @@ type Message = {
   time: string;
   text: string;
   reply?: string;
+  photo?: string;
+  expense?: string;
   pinned?: boolean;
   reactions?: Record<string, string>;
   options?: string[];
@@ -36,8 +41,17 @@ const destinations = ["Packing", "Note", "Place"] as const;
 const themes = ["Sunset", "Lagoon", "Lilac"] as const;
 const reactions = ["👍", "❤️", "😂", "🎉", "👀"];
 const colors = ["#8b4617", "#007369", "#af2966", "#6b48ac", "#1366a4"];
+const price = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  minimumFractionDigits: 0,
+});
+type Attachment = { photo: string; src?: string } | { expense: string };
 type Panel =
-  { type: "settings" | "pins" | "search" } | { type: "message"; id: string };
+  | { type: "photo"; id: string }
+  | { type: "attach" | "photos" | "expenses" }
+  | { type: "settings" | "pins" | "search" }
+  | { type: "message"; id: string };
 const dateLabel = (stamp: string) => {
   const date = new Date(stamp),
     reference = new Date();
@@ -59,6 +73,12 @@ export default function Chat({ trip, me, update, go }: Props) {
   const [query, setQuery] = useState("");
   const [draft, setDraft] = useState("");
   const [poll, setPoll] = useState(false);
+  const [attachment, setAttachment] = useState<Attachment>();
+  const [reading, setReading] = useState(false);
+  const [fileError, setFileError] = useState("");
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const photos = new Map(trip.photos.map((p) => [p.id, p]));
+  const expenses = new Map(trip.expenses.map((e) => [e.id, e]));
   const [count, setCount] = useState(2);
   const [save, setSave] = useState<Message>();
   const [kind, setKind] = useState<(typeof destinations)[number]>("Packing");
@@ -124,6 +144,16 @@ export default function Chat({ trip, me, update, go }: Props) {
     setPanel(undefined);
     setQuery("");
   }
+  function attach(item: Attachment) {
+    dismiss();
+    setAttachment(item);
+    input.current?.focus();
+  }
+  function startReply(message: Message) {
+    dismiss();
+    setReply(message);
+    input.current?.focus();
+  }
   function jump(id: string) {
     dismiss();
     const el = document.getElementById("chat-" + id);
@@ -156,20 +186,28 @@ export default function Chat({ trip, me, update, go }: Props) {
           .reverse()
       : pinned;
   const panelTitle =
-    panel?.type === "settings"
-      ? "Chat settings"
-      : panel?.type === "pins"
-        ? "Pinned messages"
-        : panel?.type === "search"
-          ? "Search messages"
-          : "Message actions";
+    panel?.type === "attach"
+      ? "Add to message"
+      : panel?.type === "photos"
+        ? "Share a photo"
+        : panel?.type === "expenses"
+          ? "Share an expense"
+          : panel?.type === "photo"
+            ? "Trip photo"
+            : panel?.type === "settings"
+              ? "Chat settings"
+              : panel?.type === "pins"
+                ? "Pinned messages"
+                : panel?.type === "search"
+                  ? "Search messages"
+                  : "Message actions";
   return (
     <section className={s.chat} data-theme={theme} aria-label="Trip chat">
       <header className={s.header}>
         <button
           aria-label="Back to trip"
           title="Back to trip"
-          onClick={() => go("Home")}
+          onClick={() => go("BackFromChat")}
         >
           <ArrowLeft size={22} />
         </button>
@@ -249,7 +287,7 @@ export default function Chat({ trip, me, update, go }: Props) {
                 </button>
                 <button
                   onClick={() => {
-                    if (!poll) togglePoll();
+                    if (!poll && !attachment) togglePoll();
                     else input.current?.focus();
                   }}
                 >
@@ -260,6 +298,8 @@ export default function Chat({ trip, me, update, go }: Props) {
             </div>
           )}
           {messages.map((m, index) => {
+            const photo = photos.get(m.photo);
+            const expense = expenses.get(m.expense);
             const parent = m.reply ? byId.get(m.reply) : undefined;
             const votes = m.votes || {};
             const counts = Object.values(votes);
@@ -281,6 +321,24 @@ export default function Chat({ trip, me, update, go }: Props) {
                 <article
                   id={"chat-" + m.id}
                   tabIndex={-1}
+                  onTouchStart={(e) => {
+                    const touch = e.touches[0];
+                    swipe.current =
+                      e.touches.length === 1
+                        ? { x: touch.clientX, y: touch.clientY }
+                        : null;
+                  }}
+                  onTouchEnd={(e) => {
+                    const start = swipe.current;
+                    swipe.current = null;
+                    const touch = e.changedTouches[0];
+                    if (
+                      start &&
+                      touch.clientX - start.x > 55 &&
+                      Math.abs(touch.clientY - start.y) < 30
+                    )
+                      startReply(m);
+                  }}
                   className={mine ? s.mine : s.other}
                 >
                   {!mine && author && <Face member={author} />}
@@ -314,7 +372,43 @@ export default function Chat({ trip, me, update, go }: Props) {
                           {name(parent.author)} · {parent.text}
                         </button>
                       )}
-                      <div className={s.text}>{m.text}</div>
+                      {m.photo &&
+                        (photo ? (
+                          <button
+                            className={s.photo}
+                            onClick={() =>
+                              setPanel({ type: "photo", id: photo.id })
+                            }
+                          >
+                            <img
+                              alt={photo.title || "View trip photo"}
+                              src={photo.src}
+                            />
+                          </button>
+                        ) : (
+                          <small>Photo removed</small>
+                        ))}
+                      {m.expense &&
+                        (expense ? (
+                          <button
+                            className={s.expense}
+                            onClick={() => go("Money")}
+                          >
+                            <Wallet size={18} />
+                            <span>
+                              {expense.title}
+                              <strong>
+                                {price.format(expense.amount / 100)}
+                              </strong>
+                            </span>
+                          </button>
+                        ) : (
+                          <small>Expense removed</small>
+                        ))}
+                      {((!m.photo && !m.expense) ||
+                        m.text !== (m.photo ? "Photo" : "Shared expense")) && (
+                        <div className={s.text}>{m.text}</div>
+                      )}
                       {m.options?.map((option, i) => {
                         const total = counts.filter((v) => v === i).length;
                         return (
@@ -399,7 +493,21 @@ export default function Chat({ trip, me, update, go }: Props) {
         className={s.composer}
         onSubmit={(e) => {
           e.preventDefault();
-          if (!draft.trim()) return;
+          if (!draft.trim() && !attachment) return;
+          const photo =
+            attachment && "photo" in attachment ? attachment : undefined;
+          const expense =
+            attachment && "expense" in attachment
+              ? attachment.expense
+              : undefined;
+          if (
+            (expense && !expenses.has(expense)) ||
+            (photo && !photo.src && !photos.has(photo.photo))
+          ) {
+            setAttachment(undefined);
+            setStatus("This item was removed. Choose another attachment.");
+            return;
+          }
           const options = new FormData(e.currentTarget)
             .getAll("choice")
             .map((x) => String(x).trim());
@@ -414,18 +522,38 @@ export default function Chat({ trip, me, update, go }: Props) {
           }
           follow.current = true;
           update({
+            ...(photo?.src && {
+              photos: [
+                ...trip.photos,
+                {
+                  id: photo.photo,
+                  src: photo.src,
+                  author: me.id,
+                  day: tripDay(trip).day,
+                  title: "",
+                  place: "",
+                  price: "",
+                  consent: false,
+                  likes: [],
+                  comments: [],
+                },
+              ],
+            }),
             messages: [
               ...messages,
               {
                 id: uid(),
                 time: new Date().toISOString(),
                 author: me.id,
-                text: draft.trim(),
+                text: draft.trim() || (photo ? "Photo" : "Shared expense"),
+                ...(photo && { photo: photo.photo }),
+                ...(expense && { expense }),
                 ...(reply && { reply: reply.id }),
                 ...(poll && { options, votes: {} }),
               },
             ],
           });
+          setAttachment(undefined);
           setDraft("");
           setReply(undefined);
           setPoll(false);
@@ -437,6 +565,30 @@ export default function Chat({ trip, me, update, go }: Props) {
           }
         }}
       >
+        {attachment && (
+          <button
+            type="button"
+            className={s.pending}
+            aria-label="Remove attachment"
+            onClick={() => setAttachment(undefined)}
+          >
+            {"photo" in attachment ? (
+              <>
+                <img
+                  src={attachment.src || photos.get(attachment.photo)?.src}
+                  alt=""
+                />
+                {attachment.src ? "Save to Memories and send" : "Trip photo"}
+              </>
+            ) : (
+              <>
+                <Wallet size={18} />
+                {expenses.get(attachment.expense)?.title || "Shared expense"}
+              </>
+            )}
+            <X size={18} />
+          </button>
+        )}
         {reply && (
           <button
             type="button"
@@ -478,16 +630,15 @@ export default function Chat({ trip, me, update, go }: Props) {
         <div className={s.compose}>
           <button
             type="button"
-            title={poll ? "Cancel poll" : "Create a poll"}
-            aria-label={poll ? "Cancel poll" : "Poll"}
-            aria-pressed={poll}
-            onClick={togglePoll}
+            title={poll ? "Cancel poll" : "Add attachment"}
+            aria-label={poll ? "Cancel poll" : "Add attachment"}
+            onClick={poll ? togglePoll : () => setPanel({ type: "attach" })}
           >
-            {poll ? <X size={20} /> : <ChartColumn size={20} />}
+            {poll ? <X size={20} /> : <Plus size={22} />}
           </button>
           <textarea
             ref={input}
-            required
+            required={!attachment}
             rows={1}
             maxLength={6000}
             value={draft}
@@ -515,7 +666,7 @@ export default function Chat({ trip, me, update, go }: Props) {
             className={s.send}
             aria-label={poll ? "Send poll" : "Send message"}
             title={poll ? "Send poll" : "Send message"}
-            disabled={!draft.trim()}
+            disabled={!draft.trim() && !attachment}
           >
             <ArrowUp size={22} />
           </button>
@@ -533,6 +684,108 @@ export default function Chat({ trip, me, update, go }: Props) {
             <X size={18} />
           </button>
         </div>
+        {panel?.type === "attach" && (
+          <>
+            <button
+              className={s.row}
+              onClick={() => {
+                setFileError("");
+                setPanel({ type: "photos" });
+              }}
+            >
+              <ImagePlus size={21} />
+              Photo
+            </button>
+            <button
+              className={s.row}
+              onClick={() => setPanel({ type: "expenses" })}
+            >
+              <Wallet size={21} />
+              Expense card
+            </button>
+            <button
+              className={s.row}
+              onClick={() => {
+                dismiss();
+                setAttachment(undefined);
+                togglePoll();
+              }}
+            >
+              <ChartColumn size={21} />
+              Poll
+            </button>
+          </>
+        )}
+        {panel?.type === "photo" && (
+          <img
+            className={s.full}
+            src={photos.get(panel.id)?.src}
+            alt={photos.get(panel.id)?.title || "Trip photo"}
+          />
+        )}
+        {panel?.type === "photos" && (
+          <>
+            <small>
+              New photos are saved to your trip’s private Memories when you
+              send.
+            </small>
+            <input
+              aria-label="Upload photo"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              disabled={reading}
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                e.target.value = "";
+                setReading(true);
+                setFileError("");
+                try {
+                  const src = await resize(file);
+                  if (controls.current?.open && e.target.isConnected)
+                    attach({ photo: uid(), src });
+                } catch {
+                  setFileError("Choose a valid JPEG, PNG or WebP photo.");
+                } finally {
+                  setReading(false);
+                }
+              }}
+            />
+            <div role="status">{reading ? "Preparing photo…" : fileError}</div>
+            <div className={s.album}>
+              {trip.photos.map((p) => (
+                <button
+                  key={p.id}
+                  disabled={reading}
+                  className={s.photo}
+                  onClick={() => attach({ photo: p.id })}
+                >
+                  <img src={p.src} alt={p.title || "Select trip photo"} />
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        {panel?.type === "expenses" && (
+          <>
+            {!trip.expenses.length && (
+              <small>Add a shared expense in Money first.</small>
+            )}
+            {trip.expenses.map((e) => (
+              <button
+                key={e.id}
+                className={s.expense}
+                onClick={() => attach({ expense: e.id })}
+              >
+                <Wallet size={18} />
+                <span>
+                  {e.title}
+                  <strong>{price.format(e.amount / 100)}</strong>
+                </span>
+              </button>
+            ))}
+          </>
+        )}
         {panel?.type === "settings" && (
           <>
             <small>Chat colors on this device</small>
@@ -613,9 +866,7 @@ export default function Chat({ trip, me, update, go }: Props) {
             <button
               className={s.row}
               onClick={() => {
-                dismiss();
-                setReply(active);
-                input.current?.focus();
+                startReply(active);
               }}
             >
               <Reply size={18} />
