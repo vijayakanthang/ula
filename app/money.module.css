@@ -187,22 +187,70 @@
   font-size: 16px;
 }
 @media (max-width: 960px) {
-  .withAction {
-    padding-bottom: 72px;
+  .money {
+    gap: 12px;
   }
-  .add {
-    position: fixed;
-    bottom: calc(94px + env(safe-area-inset-bottom));
-    right: 16px;
-    min-height: 50px;
-    box-shadow: 0 6px 16px #63240835;
+  .toolbar {
+    position: sticky;
+    top: 0;
+    background: #fffbf5;
     z-index: 3;
+    gap: 6px;
+    padding-block: 6px;
   }
-  .withAction :is(button, input, summary, select) {
-    scroll-margin-bottom: 170px;
+  .money :is(button, summary, input, select, a) {
+    scroll-margin: 64px 0 calc(108px + env(safe-area-inset-bottom));
   }
-  .withAction:has(input[type="search"]:focus) .add {
-    display: none;
+  .money :is(input:not([type="checkbox"]), select) {
+    min-height: 46px;
+    font-size: 16px;
+  }
+  .money :is(button, summary),
+  .line label {
+    min-height: 44px;
+  }
+  .money:has(:is(input, select):focus) .toolbar {
+    position: static;
+  }
+  .money a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .money summary {
+    cursor: pointer;
+  }
+  .money button {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .money .add {
+    padding-inline: 12px;
+  }
+  .money .more {
+    padding: 0;
+  }
+  .money .item {
+    padding: 14px;
+  }
+  .money .transfer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .transfer :is(button, a) {
+    grid-column: 1/-1;
+    justify-content: center;
+  }
+  .balance button {
+    padding-inline: 12px;
+  }
+  .stats strong {
+    font-size: 16px;
+  }
+  .line input[type="checkbox"] {
+    margin: 0;
   }
   .sheet {
     margin: auto auto 0;
@@ -213,6 +261,17 @@
   }
 }
 @media (max-width: 360px) {
+  .toolbar h2 {
+    font-size: 23px;
+  }
+  .money .add {
+    padding-inline: 8px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .money .more {
+    width: 44px;
+  }
   .sections button {
     font-size: 13px;
   }

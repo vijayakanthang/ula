@@ -53,7 +53,7 @@ const price = new Intl.NumberFormat("en-IN", {
 type Attachment = { photo: string; src?: string } | { expense: string };
 type Panel =
   | { type: "photo"; id: string }
-  | { type: "attach" | "photos" | "expenses" }
+  | { type: "attach" | "photos" | "expenses" | "itinerary" }
   | { type: "settings" | "pins" | "search" }
   | { type: "message"; id: string };
 const dateLabel = (stamp: string) => {
@@ -82,6 +82,7 @@ export default function Chat({ trip, me, update, go }: Props) {
     .filter((stop) => stop.day === day)
     .sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
   function addStop(stop: Stop) {
+    if (panel?.type === "itinerary") dismiss();
     const line = ["Day " + day, stop.time, stop.title, stop.place]
       .filter(Boolean)
       .join(" · ");
@@ -218,22 +219,85 @@ export default function Chat({ trip, me, update, go }: Props) {
           )
           .reverse()
       : pinned;
+  const schedule = (
+    <section className={s.schedule}>
+      <div className={s.scenery}>
+        <h3>
+          <CalendarDays size={18} />
+          Itinerary
+        </h3>
+        <div className={s.pager}>
+          <button
+            aria-label="Previous day"
+            disabled={day <= 1}
+            onClick={() => selectDay(day - 1)}
+          >
+            <ChevronLeft size={17} />
+          </button>
+          <strong aria-live="polite">
+            Day {day} of {dayCount}
+          </strong>
+          <button
+            aria-label="Next day"
+            disabled={day >= dayCount}
+            onClick={() => selectDay(day + 1)}
+          >
+            <ChevronRight size={17} />
+          </button>
+        </div>
+      </div>
+      {stops.length ? (
+        <>
+          <p>Select a stop to add it to your message.</p>
+          {stops.map((stop) => (
+            <button
+              className={s.stop}
+              key={stop.id}
+              aria-label={"Add " + stop.title + " to message"}
+              onClick={() => addStop(stop)}
+            >
+              <span>
+                <small>
+                  {stop.time || "Time flexible"} · {stop.type}
+                </small>
+                {stop.title}
+              </span>
+              <MessageSquarePlus size={17} />
+            </button>
+          ))}
+        </>
+      ) : (
+        <p>No stops planned for this day.</p>
+      )}
+      <button
+        className={s.openPlan}
+        onClick={() => {
+          go("Plan");
+          history.replaceState({ ...history.state, plan: { day } }, "");
+        }}
+      >
+        View day in Plan <ChevronRight size={16} />
+      </button>
+    </section>
+  );
   const panelTitle =
-    panel?.type === "attach"
-      ? "Add to message"
-      : panel?.type === "photos"
-        ? "Share a photo"
-        : panel?.type === "expenses"
-          ? "Share an expense"
-          : panel?.type === "photo"
-            ? "Trip photo"
-            : panel?.type === "settings"
-              ? "Chat settings"
-              : panel?.type === "pins"
-                ? "Pinned messages"
-                : panel?.type === "search"
-                  ? "Search messages"
-                  : "Message actions";
+    panel?.type === "itinerary"
+      ? "Trip itinerary"
+      : panel?.type === "attach"
+        ? "Add to message"
+        : panel?.type === "photos"
+          ? "Share a photo"
+          : panel?.type === "expenses"
+            ? "Share an expense"
+            : panel?.type === "photo"
+              ? "Trip photo"
+              : panel?.type === "settings"
+                ? "Chat settings"
+                : panel?.type === "pins"
+                  ? "Pinned messages"
+                  : panel?.type === "search"
+                    ? "Search messages"
+                    : "Message actions";
   return (
     <section className={s.chat} data-theme={theme} aria-label="Trip chat">
       <div className={s.conversation}>
@@ -250,7 +314,6 @@ export default function Chat({ trip, me, update, go }: Props) {
             onClick={() => go("Members")}
             aria-label={"View members of " + trip.name}
           >
-            <span className={s.picture} />
             <span>
               <span className={s.desktopTitle}>Trip chat</span>
               <strong className={s.mobileTitle}>{trip.name}</strong>
@@ -276,6 +339,19 @@ export default function Chat({ trip, me, update, go }: Props) {
             <SlidersHorizontal size={20} />
           </button>
         </header>
+        <button
+          className={s.dayStrip}
+          aria-label="Open itinerary"
+          aria-haspopup="dialog"
+          onClick={() => setPanel({ type: "itinerary" })}
+        >
+          <CalendarDays size={18} />
+          <span>Day {day} · Itinerary</span>
+          <small>
+            {stops.length} {stops.length === 1 ? "stop" : "stops"}
+          </small>
+          <ChevronRight size={17} />
+        </button>
         {!!pinned.length && (
           <button
             className={s.pinned}
@@ -730,65 +806,7 @@ export default function Chat({ trip, me, update, go }: Props) {
         </form>
       </div>
       <aside className={s.board} aria-label="Trip itinerary">
-        <section className={s.schedule}>
-          <div className={s.scenery}>
-            <h3>
-              <CalendarDays size={18} />
-              Itinerary
-            </h3>
-            <div className={s.pager}>
-              <button
-                aria-label="Previous day"
-                disabled={day <= 1}
-                onClick={() => selectDay(day - 1)}
-              >
-                <ChevronLeft size={17} />
-              </button>
-              <strong aria-live="polite">
-                Day {day} of {dayCount}
-              </strong>
-              <button
-                aria-label="Next day"
-                disabled={day >= dayCount}
-                onClick={() => selectDay(day + 1)}
-              >
-                <ChevronRight size={17} />
-              </button>
-            </div>
-          </div>
-          {stops.length ? (
-            <>
-              <p>Select a stop to add it to your message.</p>
-              {stops.map((stop) => (
-                <button
-                  className={s.stop}
-                  key={stop.id}
-                  aria-label={"Add " + stop.title + " to message"}
-                  onClick={() => addStop(stop)}
-                >
-                  <span>
-                    <small>
-                      {stop.time || "Time flexible"} · {stop.type}
-                    </small>
-                    {stop.title}
-                  </span>
-                  <MessageSquarePlus size={17} />
-                </button>
-              ))}
-            </>
-          ) : (
-            <p>No stops planned for this day.</p>
-          )}
-          <button
-            className={s.openPlan}
-            onClick={() => {
-              go("Plan");
-              history.replaceState({ ...history.state, plan: { day } }, "");
-            }}
-          >
-            View day in Plan <ChevronRight size={16} />
-          </button>
-        </section>
+        {panel?.type !== "itinerary" && schedule}
         <button className={s.crew} onClick={() => go("Members")}>
           <span className={s.faces}>
             {people.slice(0, 4).map((person) => (
@@ -801,6 +819,7 @@ export default function Chat({ trip, me, update, go }: Props) {
       </aside>
       <dialog
         className={s.dialog}
+        data-panel={panel?.type}
         ref={controls}
         aria-label={panelTitle}
         onCancel={dismiss}
@@ -811,8 +830,10 @@ export default function Chat({ trip, me, update, go }: Props) {
             <X size={18} />
           </button>
         </div>
+        {panel?.type === "itinerary" && schedule}
         {panel?.type === "attach" && (
           <>
+            <button className={s.row} onClick={() => setPanel({ type: "itinerary" })}>Trip itinerary</button>
             <button
               className={s.row}
               onClick={() => {

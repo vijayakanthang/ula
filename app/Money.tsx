@@ -26,6 +26,7 @@ import {
   type Mode,
   type Payment,
 } from "./finance";
+import { resize } from "./resize";
 import s from "./money.module.css";
 
 const currency = new Intl.NumberFormat("en-IN", {
@@ -48,26 +49,6 @@ function toggle(fields: Fields, id: string, value: string) {
   return next;
 }
 
-async function resize(file: File) {
-  const image = await createImageBitmap(file);
-  try {
-    const scale = Math.min(1, 1280 / Math.max(image.width, image.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(image.width * scale));
-    canvas.height = Math.max(1, Math.round(image.height * scale));
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error();
-    ctx.fillStyle = "white";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const src = canvas.toDataURL("image/jpeg", 0.8);
-    if (!src.startsWith("data:image/jpeg;base64,")) throw new Error();
-    return src;
-  } finally {
-    image.close();
-  }
-}
-
 function download(rows: Expense[], members: Props["trip"]["members"]) {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(
@@ -86,7 +67,11 @@ function Editor({
   update,
   expense,
   close,
-}: Props & { personal: boolean; expense?: Expense; close: () => void }) {
+}: Props & {
+  personal: boolean;
+  expense?: Expense;
+  close: (saved?: boolean) => void;
+}) {
   const [receipt, setReceipt] = useState(expense?.receipt);
   const [busy, setBusy] = useState(false);
   const [warning, setWarning] = useState("");
@@ -106,9 +91,13 @@ function Editor({
     }
   });
   const [title, setTitle] = useState(expense?.title ?? draft.title ?? "");
-  const [date, setDate] = useState(
-    expense?.date || new Date().toISOString().slice(0, 10),
-  );
+  const [date, setDate] = useState(() => {
+    if (expense?.date) return expense.date;
+    const now = new Date();
+    return new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 10);
+  });
   const [category, setCategory] = useState(expense?.category ?? "Food");
   const [raw, setRaw] = useState(
     expense ? String(expense.amount / 100) : (draft.amount ?? ""),
@@ -197,7 +186,7 @@ function Editor({
               ? trip.expenses.map((x) => (x.id === item.id ? item : x))
               : [item, ...trip.expenses],
           });
-        close();
+        close(true);
       }}
     >
       <h3>
@@ -404,7 +393,13 @@ function Editor({
       {amount > 1e11 && (
         <small className="negative">Enter up to ₹1,00,00,00,000.</small>
       )}
-      {raw && !personal && error && <small className="negative">{error}</small>}
+      {raw && (personal ? !(amount > 0) : error) && (
+        <small className="negative" role="alert">
+          {personal
+            ? "Enter a positive amount with up to two decimals."
+            : error}
+        </small>
+      )}
       <div className="row">
         <button
           className="primary"
@@ -418,7 +413,7 @@ function Editor({
         >
           Save expense
         </button>
-        <button type="button" onClick={close}>
+        <button type="button" onClick={() => close()}>
           Cancel
         </button>
       </div>
@@ -492,6 +487,9 @@ export default function Money(props: Props & { initial?: string }) {
       members.some((m) => m.id === id && m.role === "Guest"));
   const pending: Payment[] = payments.filter((p) => !p.confirmed);
   const transfers = suggestions(trip);
+  const receiptDialog = useRef<HTMLDialogElement>(null);
+  const [paymentId, setPaymentId] = useState("");
+  const receiving = pending.find((p) => p.id === paymentId && canAct(p.to));
   const filters = useRef<HTMLDialogElement>(null);
   const options = useRef<HTMLDialogElement>(null);
   const count = [filter, dayFilter, person].filter(Boolean).length;
@@ -514,14 +512,15 @@ export default function Money(props: Props & { initial?: string }) {
       : tab;
   const showAdd = (allowed || personal) && editing === undefined;
   return (
-    <section className={"stack " + (showAdd ? s.withAction : "")}>
-      <div className={s.line}>
+    <section className={"stack " + s.money}>
+      <div className={s.line + (editing === undefined ? " " + s.toolbar : "")}>
         <h2>Money</h2>
         {showAdd && (
           <button
             className={"primary " + s.add}
             onClick={() => {
               if (!personal) switchTab("Expenses");
+              window.scrollTo(0, 0);
               setEditing(null);
             }}
           >
@@ -626,7 +625,8 @@ export default function Money(props: Props & { initial?: string }) {
             personal={personal}
             {...props}
             expense={editing ?? undefined}
-            close={() => {
+            close={(saved) => {
+              if (saved) clear();
               sessionStorage.removeItem("ula-expense:" + trip.id);
               setEditing(undefined);
             }}
@@ -953,7 +953,14 @@ export default function Money(props: Props & { initial?: string }) {
               </strong>
             </div>
           ))}
-          <button onClick={() => setTab("Settle up")}>View transfers</button>
+          <button
+            onClick={() => {
+              switchTab("Settle up");
+              window.scrollTo(0, 0);
+            }}
+          >
+            View transfers
+          </button>
         </div>
       )}
       {tab === "Settle up" && (
@@ -970,7 +977,10 @@ export default function Money(props: Props & { initial?: string }) {
             {transfers.map(({ from, to, amount }) => {
               const address = members.find((m) => m.id === to)?.upi;
               return (
-                <div className={s.line} key={from + "-" + to}>
+                <div
+                  className={s.line + " " + s.transfer}
+                  key={from + "-" + to}
+                >
                   <span>
                     {name(from)} <ArrowRight size={14} /> {name(to)}
                   </span>
@@ -1015,7 +1025,7 @@ export default function Money(props: Props & { initial?: string }) {
             <div className="card stack">
               <h3>Payment history</h3>
               {payments.map((p: Payment) => (
-                <div className={s.line} key={p.id}>
+                <div className={s.line + " " + s.transfer} key={p.id}>
                   <span>
                     {name(p.from)} → {name(p.to)}
                     <small>
@@ -1036,13 +1046,11 @@ export default function Money(props: Props & { initial?: string }) {
                   )}
                   {!p.confirmed && canAct(p.to) && (
                     <button
-                      onClick={() =>
-                        update({
-                          payments: payments.map((x) =>
-                            x.id === p.id ? { ...x, confirmed: true } : x,
-                          ),
-                        })
-                      }
+                      aria-haspopup="dialog"
+                      onClick={() => {
+                        setPaymentId(p.id);
+                        receiptDialog.current?.showModal();
+                      }}
                     >
                       Confirm received
                     </button>
@@ -1051,6 +1059,44 @@ export default function Money(props: Props & { initial?: string }) {
               ))}
             </div>
           )}
+          <dialog
+            className={s.sheet}
+            ref={receiptDialog}
+            aria-labelledby="receipt-title"
+            onClose={() => setPaymentId("")}
+          >
+            <div className="stack">
+              <h3 id="receipt-title">Confirm payment</h3>
+              {receiving ? (
+                <p>
+                  Has {name(receiving.to)} received{" "}
+                  <strong>{money(receiving.amount)}</strong> from{" "}
+                  {name(receiving.from)}? Only confirm after the money arrives.
+                  This changes the shared balances.
+                </p>
+              ) : (
+                <p>This payment is no longer pending.</p>
+              )}
+              <button autoFocus onClick={() => receiptDialog.current?.close()}>
+                Cancel
+              </button>
+              {receiving && (
+                <button
+                  className="primary"
+                  onClick={() => {
+                    receiptDialog.current?.close();
+                    update({
+                      payments: payments.map((p: Payment) =>
+                        p.id === receiving.id ? { ...p, confirmed: true } : p,
+                      ),
+                    });
+                  }}
+                >
+                  Confirm received
+                </button>
+              )}
+            </div>
+          </dialog>
           <form
             className="card stack"
             onSubmit={(e) => {

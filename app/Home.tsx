@@ -1,4 +1,4 @@
-import { tripDay } from "./planning";
+import { dayMs, tripDay } from "./planning";
 import {
   ArrowUpRight,
   MapPin,
@@ -44,32 +44,39 @@ export default function Home({ trip: t, me, go }: Props) {
     net = balances(t)[me.id],
     limit = t.budget?.amount;
   const now = new Date();
-  const { day, today } = tripDay(t, now);
-  const stops = t.stops.filter((s) => s.day === day);
+  const { day: currentDay, today } = tripDay(t, now);
   const time = now.toTimeString().slice(0, 5);
-  const dayStart = Date.parse(t.start) + (day - 1) * 86400000;
-  const upcoming = stops.find(
-    (stop) =>
-      dayStart > today ||
-      (dayStart === today && (!stop.time || stop.time >= time)),
+  const start = Date.parse(t.start);
+  const remaining = t.stops.filter((stop) => {
+    const date = start + (stop.day - 1) * dayMs;
+    return (
+      date > today || (date === today && (!stop.time || stop.time >= time))
+    );
+  });
+  // Keep the user's stop order within the earliest remaining day.
+  const upcoming = remaining.length > 0;
+  const day = upcoming
+    ? Math.min(...remaining.map((stop) => stop.day))
+    : currentDay;
+  const stops = (upcoming ? remaining : t.stops).filter(
+    (stop) => stop.day === day,
   );
-  const preview = upcoming ? stops.slice(stops.indexOf(upcoming)) : stops;
   function openPlan(stopId?: string, add = false) {
     go("Plan");
-    history.replaceState({ ...history.state, plan: { day, stopId, add } }, "");
+    history.replaceState(
+      { ...history.state, plan: { day: add ? currentDay : day, stopId, add } },
+      "",
+    );
   }
   const packed = t.items.filter((x) => x.done).length;
   const date = !t.start
     ? ""
-    : new Date(Date.parse(t.start) + (day - 1) * 86400000).toLocaleDateString(
-        "en-GB",
-        {
-          day: "numeric",
-          month: "short",
-          weekday: "short",
-          timeZone: "UTC",
-        },
-      );
+    : new Date(start + (day - 1) * dayMs).toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        weekday: "short",
+        timeZone: "UTC",
+      });
   return (
     <div className={"home " + styles.overview}>
       <section className={"hero " + styles.banner}>
@@ -136,7 +143,7 @@ export default function Home({ trip: t, me, go }: Props) {
             <span>Day {day}</span>
             {date}
           </div>
-          {preview.slice(0, 4).map((s) => {
+          {stops.slice(0, 4).map((s) => {
             const Icon =
               s.type === "Stay"
                 ? BedDouble
