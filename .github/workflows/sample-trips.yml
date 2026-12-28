@@ -1,0 +1,26 @@
+name: Verify and publish two sample trips
+on:
+  push:
+    branches: [data/sample-trips]
+    paths: [scripts/samples.json, scripts/samples.mjs, .github/workflows/sample-trips.yml]
+permissions:
+  contents: read
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts --no-audit
+      - name: Verify Supabase with readback
+        run: node scripts/samples.mjs postgres
+        env:
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Publish in Ula
+        if: success() || failure()
+        run: node scripts/samples.mjs publish
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
