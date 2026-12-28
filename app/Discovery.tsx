@@ -193,9 +193,37 @@ export default function Discovery({
   const dialog = useRef<HTMLDialogElement>(null);
   const signedIn = !!session.user;
   useEffect(() => {
-    if (directory && new URLSearchParams(location.search).get("search") === "1")
+    const saved = history.state?.discovery;
+    const params = new URLSearchParams(location.search);
+    if (saved?.directory === directory) {
+      setQuery(saved.query);
+      setVibe(saved.vibe);
+      setFilters(saved.filters);
+      setOpen(saved.open);
+    } else if (directory) {
+      setOpen(params.get("mode") === "open");
+    }
+    if (directory && params.get("search") === "1")
       document.getElementById("discovery-search")?.focus();
   }, [directory]);
+  // Keep search terms in this history entry, out of shared trip URLs.
+  function rememberSearch() {
+    history.replaceState(
+      {
+        ...history.state,
+        discovery: { directory, query, vibe, filters, open },
+      },
+      "",
+    );
+  }
+  const activeCount = [
+    vibe,
+    filters.type,
+    filters.duration,
+    filters.group,
+    filters.low || filters.high !== defaults.high,
+  ].filter(Boolean).length;
+  const hasSearch = query.trim() || activeCount;
   const inOpen = open || vibe === 6;
   const list = session.listings.flatMap((l) =>
     summary(l, inOpen || (!directory && !l.story)),
@@ -287,7 +315,9 @@ export default function Discovery({
                 key={title}
                 aria-pressed={open === !!i}
                 onClick={() => {
-                  reset();
+                  if (open === !!i) return;
+                  setFilters(defaults);
+                  if (vibe === 5) setVibe(0);
                   setOpen(!!i);
                 }}
               >
@@ -302,6 +332,7 @@ export default function Discovery({
               onClick={() => dialog.current?.showModal()}
             >
               <SlidersHorizontal size={18} /> Filters
+              {activeCount > 0 && " (" + activeCount + ")"}
             </button>
           </div>
         </section>
@@ -343,11 +374,25 @@ export default function Discovery({
               : "Trips from the community"}
         </h2>
         {!directory && (
-          <a href="/explore">
+          <a
+            href={inOpen ? "/explore?mode=open" : "/explore"}
+            onClick={rememberSearch}
+          >
             Explore all <ArrowRight size={16} />
           </a>
         )}
       </div>
+      {!loading && !error && directory && (
+        <div className={s.results}>
+          <span role="status">
+            {matching.length} {matching.length === 1 ? "trip" : "trips"}
+            {open ? " · Lowest budget first" : ""}
+          </span>
+          {hasSearch && matching.length > 0 ? (
+            <button onClick={reset}>Clear filters</button>
+          ) : null}
+        </div>
+      )}
       {loading ? (
         <div className={s.grid} role="status" aria-label="Loading trips">
           {[1, 2, 3].map((i) => (
@@ -360,7 +405,13 @@ export default function Discovery({
           <button onClick={() => location.reload()}>Try again</button>
         </div>
       ) : matching.length ? (
-        <div className={s.grid}>
+        <div
+          className={s.grid}
+          onClickCapture={(e) => {
+            if (e.target instanceof Element && e.target.closest("a"))
+              rememberSearch();
+          }}
+        >
           {matching.map((entry) => (
             <Card key={entry.path} entry={entry} signedIn={signedIn} />
           ))}
@@ -369,13 +420,13 @@ export default function Discovery({
         <div className={s.empty} role="status">
           <Compass size={38} />
           <h3>
-            {query || vibe || filters !== defaults
+            {hasSearch
               ? "No trips match those filters yet"
               : inOpen
                 ? "No open trips yet"
                 : "No public stories yet"}
           </h3>
-          {query || vibe || filters !== defaults ? (
+          {hasSearch ? (
             <button onClick={reset}>Clear filters</button>
           ) : (
             <p>
@@ -488,22 +539,21 @@ export default function Discovery({
               <legend>Vibes</legend>
               {chips(true)}
             </fieldset>
-            <label>
-              Sort by
-              <select
-                value={open ? "Lowest budget" : filters.sort}
-                onChange={(e) =>
-                  setFilters({ ...filters, sort: e.target.value })
-                }
-              >
-                {(open
-                  ? ["Lowest budget"]
-                  : ["Newest", "Popular", "Lowest budget"]
-                ).map((label) => (
-                  <option key={label}>{label}</option>
-                ))}
-              </select>
-            </label>
+            {!open && (
+              <label>
+                Sort by
+                <select
+                  value={filters.sort}
+                  onChange={(e) =>
+                    setFilters({ ...filters, sort: e.target.value })
+                  }
+                >
+                  {["Newest", "Popular", "Lowest budget"].map((label) => (
+                    <option key={label}>{label}</option>
+                  ))}
+                </select>
+              </label>
+            )}
             <div className={s.tools}>
               <button type="button" onClick={reset}>
                 Clear filters

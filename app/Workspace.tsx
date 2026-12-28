@@ -105,6 +105,8 @@ export default function App({
   const [session, setSession] = useState<Session>({ trips: [], listings: [] }),
     [sample, setSample] = useState(demo),
     [id, select] = useState("demo");
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, retry] = useState(0);
   const [ready, setReady] = useState(false);
   const [page, setPage] = useState(start),
     [menu, setMenu] = useState(false),
@@ -255,10 +257,12 @@ export default function App({
             s.trips.some((t) => t.id === last) ? last : "demo",
           );
         }
+        setReady(true);
       })
-      .catch(() => setNotice("Connection unavailable. Try again when online."))
-      .finally(() => {
-        if (active) setReady(true);
+      .catch(() => {
+        if (!active) return;
+        if (location.hash === "#Sample") setReady(true);
+        else setLoadFailed(true);
       });
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator)
       navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -266,7 +270,7 @@ export default function App({
       active = false;
       window.removeEventListener("popstate", restorePage);
     };
-  }, []);
+  }, [attempt]);
   useEffect(() => {
     if (!ready) return;
     if (!owner && protectedPages.includes(page)) {
@@ -542,6 +546,28 @@ export default function App({
       }
     } else act("update", { patch }).catch(() => {});
   }
+  if (loadFailed)
+    return (
+      <main className="loadError">
+        <section className="card stack">
+          <img src="/icon.svg" alt="Ula" width="40" height="40" />
+          <h1>We couldn’t load your trips</h1>
+          <p role="alert">
+            Check your connection and try again. You’ll stay on this page.
+          </p>
+          <button
+            className="primary"
+            onClick={() => {
+              setLoadFailed(false);
+              retry((n) => n + 1);
+            }}
+          >
+            Try again
+          </button>
+          <a href="/">Go to home</a>
+        </section>
+      </main>
+    );
   const props: Shared = { trip, me, update, act, go, session, invite };
   const link = (key: string) => {
     const Icon = nav[key as keyof typeof nav];
@@ -585,7 +611,7 @@ export default function App({
       )}
       <aside className={menu ? "side visible" : "side"} aria-label="Sidebar">
         <div className="brandRow">
-          <button className="brand" onClick={() => go("Explore")}>
+          <button className="brand" onClick={() => location.assign("/")}>
             <img width="36" height="36" src="/icon.svg" alt="" />
             Ula
           </button>

@@ -1,4 +1,7 @@
 import type { ReactNode } from "react";
+import { ArrowUp, UserRound } from "lucide-react";
+import s from "./policy.module.css";
+
 export default function Policy({
   title,
   children,
@@ -8,37 +11,51 @@ export default function Policy({
 }) {
   const contact = process.env.ULA_CONTACT_EMAIL;
   return (
-    <article
-      className="card stack"
-      style={{
-        maxWidth: 720,
-        margin: "4vh auto",
-        padding: "clamp(20px,5vw,48px)",
-        overflowWrap: "anywhere",
-        lineHeight: 1.7,
-      }}
-    >
-      <a href="/#Account" style={{ color: "var(--orange)" }}>
-        ← Ula · Account
-      </a>
-      <h1>{title}</h1>
-      {children}
-      <h2>Questions or requests</h2>
-      {contact ? (
-        <p>
-          Contact the Ula team at <a href={"mailto:" + contact}>{contact}</a>.
-        </p>
-      ) : (
-        <p>
-          Contact the team running this Ula site through the channel where you
-          received access. For a public story or trip, use the report control in
-          Explore.
-        </p>
-      )}
-      <div className="row">
-        <a href="/privacy">Privacy policy</a>
-        <a href="/terms">Terms of use</a>
-      </div>
-    </article>
+    <main id="top" className={s.page}>
+      <header>
+        <a href="/" aria-label="Ula home">
+          <img src="/icon.svg" width="32" height="32" alt="" />
+          Ula
+        </a>
+        <a href="/#Account">
+          <UserRound size={18} />
+          Account
+        </a>
+      </header>
+      <article className="card">
+        <nav aria-label="Legal">
+          <a
+            href="/privacy"
+            aria-current={title === "Privacy policy" ? "page" : undefined}
+          >
+            Privacy policy
+          </a>
+          <a
+            href="/terms"
+            aria-current={title === "Terms of use" ? "page" : undefined}
+          >
+            Terms of use
+          </a>
+        </nav>
+        <h1>{title}</h1>
+        {children}
+        <h2>Questions or requests</h2>
+        {contact ? (
+          <p>
+            Contact the Ula team at <a href={"mailto:" + contact}>{contact}</a>.
+          </p>
+        ) : (
+          <p>
+            Contact the team running this Ula site through the channel where you
+            received access. For a public story or trip, use the report control
+            in <a href="/explore">Explore</a>.
+          </p>
+        )}
+        <a href="#top">
+          <ArrowUp size={16} />
+          Back to top
+        </a>
+      </article>
+    </main>
   );
 }

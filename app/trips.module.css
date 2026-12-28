@@ -149,3 +149,49 @@ button.trip {
     gap: 5px;
   }
 }
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.actions button:last-child {
+  flex: 1;
+}
+.library button,
+.wizard button {
+  min-height: 44px;
+}
+.wizard input,
+.wizard textarea {
+  font-size: 16px;
+}
+.wizard input {
+  min-height: 48px;
+}
+.wizard label,
+.libraryHead > div {
+  min-width: 0;
+}
+.wizard h2:focus {
+  outline: none;
+}
+.trip small {
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: #ffede0;
+  color: #94380d;
+  font-weight: 700;
+}
+@media (max-width: 600px) {
+  .libraryHead .actions {
+    width: 100%;
+  }
+  .wizard {
+    gap: 14px;
+  }
+}
+@media (max-width: 359px) {
+  .libraryHead .actions button {
+    flex: 1 0 100%;
+  }
+}

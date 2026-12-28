@@ -752,6 +752,68 @@ export default function Explore({ session, go, act }: Shared) {
   );
 }
 
+function ReviewAction({
+  listing,
+  hide,
+  hidden,
+  act,
+}: {
+  listing: Listing;
+  hide: boolean;
+  hidden: boolean;
+  act: Shared["act"];
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const label = hide
+    ? "Hide trip"
+    : hidden
+      ? "Restore and resolve"
+      : "Dismiss reports";
+  return (
+    <>
+      <button
+        className={hide ? "primary" : undefined}
+        onClick={() => dialog.current?.showModal()}
+      >
+        {label}
+      </button>
+      <dialog ref={dialog} className={s.confirm} aria-label={label}>
+        <form
+          method="dialog"
+          className="stack"
+          onSubmit={(e) => {
+            if (
+              (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
+                "value",
+              ) === "confirm"
+            )
+              void act("moderate", { id: listing.id, hidden: hide }).catch(
+                () => {},
+              );
+          }}
+        >
+          <h3>
+            {label} · {listing.place}
+          </h3>
+          <p>
+            {hide
+              ? "This trip will disappear from public listings. Members will still have access."
+              : hidden
+                ? "This trip will become public again and all reports will be cleared."
+                : "All reports for this trip will be cleared. The listing will stay public."}
+          </p>
+          <div className="row">
+            <button autoFocus>Cancel</button>
+            <button className="primary" value="confirm">
+              {label}
+            </button>
+          </div>
+        </form>
+      </dialog>
+    </>
+  );
+}
+
 export function Moderation({ session, act }: Shared) {
   if (!session.user?.staff) return <p>Moderator access required.</p>;
   return (
@@ -803,22 +865,9 @@ export function Moderation({ session, act }: Shared) {
           ))}
           <div className="row">
             {!hidden && (
-              <button
-                className="primary"
-                onClick={() =>
-                  act("moderate", { id: l.id, hidden: true }).catch(() => {})
-                }
-              >
-                Hide trip
-              </button>
+              <ReviewAction listing={l} hide hidden={hidden} act={act} />
             )}
-            <button
-              onClick={() =>
-                act("moderate", { id: l.id, hidden: false }).catch(() => {})
-              }
-            >
-              {hidden ? "Restore and resolve" : "Dismiss reports"}
-            </button>
+            <ReviewAction listing={l} hide={false} hidden={hidden} act={act} />
           </div>
         </article>
       ))}

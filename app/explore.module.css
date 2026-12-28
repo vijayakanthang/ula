@@ -530,3 +530,13 @@
     width: 22px;
   }
 }
+.confirm {
+  width: min(420px, calc(100% - 28px));
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  color: var(--ink);
+  padding: 24px;
+  overflow-wrap: anywhere;
+}
+.confirm::backdrop { background: #14272166; }
+.confirm button { min-height: 44px; flex: 1 0 auto; }

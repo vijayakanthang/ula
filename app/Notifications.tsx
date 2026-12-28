@@ -131,8 +131,10 @@ function Inbox({ session, trip, go, act }: Shared) {
       setNotice("Browser alerts are unavailable on this device.");
     }
   }
-  const rows = [trip, ...session.trips.filter((t) => t.id !== trip.id)].flatMap(
-    entries,
+  // The workspace falls back to the sample when no real trip is selected.
+  // Keep pending local edits for the selected trip without adding a demo inbox.
+  const rows = session.trips.flatMap((t) =>
+    entries(t.id === trip.id ? trip : t),
   );
   const unread = rows.filter((r) => !read.has(r.key)).length;
   function mark(keys: string[]) {
@@ -169,20 +171,28 @@ function Inbox({ session, trip, go, act }: Shared) {
         </button>
       </div>
       {user && supported && (
-        <div className={s.bar}>
-          <small>Get alerts while Ula is open in a background tab.</small>
-          <button aria-pressed={enabled} onClick={toggle}>
-            <Bell size={16} />
-            Browser alerts {enabled ? "on" : "off"}
-          </button>
-        </div>
+        <details className={s.preferences}>
+          <summary>
+            <Bell size={17} aria-hidden /> Alert settings
+          </summary>
+          <div className={s.bar}>
+            <small>Get alerts while Ula is open in a background tab.</small>
+            <button aria-pressed={enabled} onClick={toggle}>
+              <Bell size={16} />
+              Browser alerts {enabled ? "on" : "off"}
+            </button>
+          </div>
+          <ChatPush user={user} />
+        </details>
       )}
-      {user && supported && <ChatPush user={user} />}
       {notice && <p role="status">{notice}</p>}
       {!rows.length && (
-        <p className="card">
-          You’re all caught up. Trip activity will appear here.
-        </p>
+        <div className={"card " + s.empty}>
+          <CheckCheck aria-hidden size={36} />
+          <h3>You’re all caught up.</h3>
+          <p>Trip activity will appear here.</p>
+          <button onClick={() => go("Trips")}>View my trips</button>
+        </div>
       )}
       {[actions, history].map(
         (group, i) =>

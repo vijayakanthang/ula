@@ -139,7 +139,14 @@ function VerifyEmail() {
         <small role="status">{message}</small>
         <button disabled={busy}>{sent ? "Verify code" : "Send code"}</button>
         {sent && (
-          <button type="button" onClick={() => setSent(false)}>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setSent(false);
+              setMessage("");
+            }}
+          >
             Start again
           </button>
         )}
@@ -157,6 +164,7 @@ function AccountForm({ session, act }: Shared) {
   const [notice, setNotice] = useState("");
   const [code, setCode] = useState("");
   const [recover, setRecover] = useState(false);
+  const [byEmail, setByEmail] = useState(false);
   const [register, setRegister] = useState(false);
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -411,6 +419,7 @@ function AccountForm({ session, act }: Shared) {
                   disabled={busy}
                   onClick={() => {
                     setRecover(false);
+                    setByEmail(false);
                     setRegister(!register && !recover);
                     setVisible(false);
                   }}
@@ -420,151 +429,164 @@ function AccountForm({ session, act }: Shared) {
               </div>
             }
           >
-            <form onSubmit={submit} className={s.credentials}>
-              <h2>
-                {recover
-                  ? "Reset your password"
-                  : register
-                    ? "Create your account"
-                    : "Sign in to Ula"}
-              </h2>
-              {register && (
-                <label>
-                  Name
-                  <input
-                    name="name"
-                    required
-                    maxLength={80}
-                    pattern=".*\S.*"
-                    title="Enter your name"
-                    autoComplete="name"
-                  />
-                </label>
-              )}
-              <label>
-                Username or email
-                <span className={s.field}>
-                  <UserRound size={18} aria-hidden />
-                  <input
-                    name="email"
-                    required
-                    type="text"
-                    autoCapitalize="none"
-                    maxLength={254}
-                    spellCheck={false}
-                    placeholder="Username or email address"
-                    autoComplete="username"
-                  />
-                </span>
-              </label>
-              {register && (
-                <small className={s.hint}>
-                  Use an email or a username of 3–32 characters. With a
-                  username, save a recovery key in Account.
-                </small>
-              )}
-              <div>
-                {recover && (
+            {recover && (
+              <EmailRecovery
+                active={byEmail}
+                switchMode={() => {
+                  setByEmail(!byEmail);
+                  setVisible(false);
+                }}
+              />
+            )}
+            {!byEmail && (
+              <form onSubmit={submit} className={s.credentials}>
+                <h2>
+                  {recover
+                    ? "Reset your password"
+                    : register
+                      ? "Create your account"
+                      : "Sign in to Ula"}
+                </h2>
+                {register && (
                   <label>
-                    Recovery key
+                    Name
                     <input
-                      name="code"
-                      type="password"
+                      name="name"
                       required
-                      maxLength={100}
-                      autoComplete="off"
+                      maxLength={80}
+                      pattern=".*\S.*"
+                      title="Enter your name"
+                      autoComplete="name"
                     />
-                    <small>
-                      Use your saved key once. Resetting signs out other
-                      sessions and removes linked sign-in methods and this key.
-                    </small>
                   </label>
                 )}
-                <div className={s.passwordHead}>
-                  <label htmlFor="account-password">
-                    {recover ? "New password" : "Password"}
-                  </label>
-                  {!register && !recover && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => {
-                        setRecover(true);
-                        setVisible(false);
-                      }}
-                    >
-                      Use a recovery key
-                    </button>
-                  )}
-                </div>
-                <div className={s.password}>
-                  <LockKeyhole aria-hidden size={17} />
-                  <input
-                    id="account-password"
-                    placeholder="Enter your password"
-                    key={recover ? "recover" : String(register)}
-                    name="password"
-                    type={visible ? "text" : "password"}
-                    required
-                    minLength={10}
-                    maxLength={128}
-                    autoComplete={
-                      register || recover ? "new-password" : "current-password"
-                    }
-                    aria-describedby={
-                      register || recover ? "password-length" : undefined
-                    }
-                  />
-                  <button
-                    type="button"
-                    aria-label={visible ? "Hide password" : "Show password"}
-                    onClick={() => setVisible(!visible)}
-                  >
-                    {visible ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
-                </div>
-                {(register || recover) && (
-                  <small className="muted" id="password-length">
-                    10–128 characters
+                <label>
+                  Username or email
+                  <span className={s.field}>
+                    <UserRound size={18} aria-hidden />
+                    <input
+                      name="email"
+                      required
+                      type="text"
+                      autoCapitalize="none"
+                      maxLength={254}
+                      spellCheck={false}
+                      placeholder="Username or email address"
+                      autoComplete="username"
+                    />
+                  </span>
+                </label>
+                {register && (
+                  <small className={s.hint}>
+                    Use an email or a username of 3–32 characters. With a
+                    username, save a recovery key in Account.
                   </small>
                 )}
-              </div>
-              {register && (
-                <label>
-                  Birth date
-                  <input
-                    type="date"
-                    name="birth_date"
-                    autoComplete="bday"
-                    required
-                  />
-                </label>
-              )}
-              {register && (
-                <small>
-                  By creating an account, you agree to the{" "}
-                  <a href="/terms" target="_blank" rel="noopener">
-                    Terms
-                  </a>{" "}
-                  and acknowledge the{" "}
-                  <a href="/privacy" target="_blank" rel="noopener">
-                    Privacy Policy
-                  </a>
-                  .
-                </small>
-              )}
-              <button type="submit" className="primary" disabled={busy}>
-                {busy
-                  ? "Please wait…"
-                  : recover
-                    ? "Reset password"
-                    : register
-                      ? "Create account"
-                      : "Sign in"}
-                <ArrowRight size={17} aria-hidden />
-              </button>
-            </form>
-            {recover && <EmailRecovery />}
+                <div>
+                  {recover && (
+                    <label>
+                      Recovery key
+                      <input
+                        name="code"
+                        type="password"
+                        required
+                        maxLength={100}
+                        autoComplete="off"
+                      />
+                      <small>
+                        Use your saved key once. Resetting signs out other
+                        sessions and removes linked sign-in methods and this
+                        key.
+                      </small>
+                    </label>
+                  )}
+                  <div className={s.passwordHead}>
+                    <label htmlFor="account-password">
+                      {recover ? "New password" : "Password"}
+                    </label>
+                    {!register && !recover && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          setRecover(true);
+                          setVisible(false);
+                        }}
+                      >
+                        Use a recovery key
+                      </button>
+                    )}
+                  </div>
+                  <div className={s.password}>
+                    <LockKeyhole aria-hidden size={17} />
+                    <input
+                      id="account-password"
+                      placeholder="Enter your password"
+                      key={recover ? "recover" : String(register)}
+                      name="password"
+                      type={visible ? "text" : "password"}
+                      required
+                      minLength={register || recover ? 10 : 1}
+                      maxLength={128}
+                      autoComplete={
+                        register || recover
+                          ? "new-password"
+                          : "current-password"
+                      }
+                      aria-describedby={
+                        register || recover ? "password-length" : undefined
+                      }
+                    />
+                    <button
+                      type="button"
+                      aria-label={visible ? "Hide password" : "Show password"}
+                      onClick={() => setVisible(!visible)}
+                    >
+                      {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+                    </button>
+                  </div>
+                  {(register || recover) && (
+                    <small className="muted" id="password-length">
+                      10–128 characters
+                    </small>
+                  )}
+                </div>
+                {register && (
+                  <label>
+                    Birth date
+                    <input
+                      type="date"
+                      name="birth_date"
+                      autoComplete="bday"
+                      required
+                    />
+                  </label>
+                )}
+                {register && (
+                  <small>
+                    By creating an account, you agree to the{" "}
+                    <a href="/terms" target="_blank" rel="noopener">
+                      Terms
+                    </a>{" "}
+                    and acknowledge the{" "}
+                    <a href="/privacy" target="_blank" rel="noopener">
+                      Privacy Policy
+                    </a>
+                    .
+                  </small>
+                )}
+                <button type="submit" className="primary" disabled={busy}>
+                  {busy
+                    ? "Please wait…"
+                    : recover
+                      ? "Reset password"
+                      : register
+                        ? "Create account"
+                        : "Sign in"}
+                  <ArrowRight size={17} aria-hidden />
+                </button>
+              </form>
+            )}
           </Identity>
         )}
       </div>

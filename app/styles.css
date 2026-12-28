@@ -1043,3 +1043,12 @@ main[inert] {
   .opening::after { animation: opening 1.5s linear infinite; }
 }
 @keyframes opening { to { background-position: -170% 0; } }
+.loadError {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  margin: 0;
+  padding: 16px;
+}
+.loadError section { max-width: 420px; }
+.loadError a { display: grid; place-items: center; min-height: 44px; color: #08685e; }
