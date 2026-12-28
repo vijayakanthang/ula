@@ -46,3 +46,48 @@ for (const width of [390, 1366]) {
     );
   });
 }
+
+test("Desktop Chat keeps trip tabs and adds a planned stop to an unsent reply", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/trips#Sample");
+  await page.locator(".hero").waitFor();
+  const tabs = page.locator(".tripTools");
+  await tabs.getByText("Chat").click();
+  await expect(tabs.getByText("Chat")).toHaveAttribute("aria-current", "page");
+  const log = page.getByRole("log");
+  await log
+    .getByRole("button", { name: /Reply to/ })
+    .first()
+    .click();
+  const draft = page.getByLabel("Message", { exact: true });
+  await draft.fill("Meet here");
+  await page.getByRole("button", { name: "Next day" }).click();
+  await page
+    .getByRole("button", { name: "Add Botanical Gardens to message" })
+    .click();
+  await expect(draft).toHaveValue(
+    /Meet here\nDay 2 · 09:00 · Botanical Gardens/,
+  );
+  await expect(log).not.toContainText("Botanical Gardens");
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(log).toContainText("Botanical Gardens");
+  await log.getByRole("button", { name: "Message actions" }).last().click();
+  await page.getByRole("button", { name: "Pin", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: /Pinned.*Botanical Gardens/ }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Search messages" }).click();
+  await page.getByRole("searchbox").fill("Botanical");
+  await page
+    .getByRole("dialog")
+    .getByText(/Botanical Gardens/)
+    .click();
+  await expect(log.getByRole("article").last()).toBeFocused();
+  await page.getByRole("button", { name: "View day in Plan" }).click();
+  await expect(
+    page.getByRole("button", { name: /Day 2/ }).first(),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(tabs.getByText("Plan")).toHaveAttribute("aria-current", "page");
+});

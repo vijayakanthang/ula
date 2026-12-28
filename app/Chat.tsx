@@ -1,7 +1,11 @@
 "use client";
 import { Fragment, useState, useRef, useEffect } from "react";
-import { tripDay } from "./planning";
+import { dayMs, tripDay, type Stop } from "./planning";
 import {
+  ChevronLeft,
+  ChevronRight,
+  MessageSquarePlus,
+  CalendarDays,
   ArrowDown,
   ArrowLeft,
   ArrowUp,
@@ -67,6 +71,35 @@ const dateLabel = (stamp: string) => {
 
 export default function Chat({ trip, me, update, go }: Props) {
   const messages: Message[] = trip.messages;
+  const [selectedDay, selectDay] = useState(() => tripDay(trip).day);
+  const dayCount = Math.max(
+    1,
+    1 + (Date.parse(trip.end) - Date.parse(trip.start)) / dayMs || 1,
+    ...trip.stops.map((stop) => stop.day),
+  );
+  const day = Math.min(selectedDay, dayCount);
+  const stops: Stop[] = trip.stops
+    .filter((stop) => stop.day === day)
+    .sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
+  function addStop(stop: Stop) {
+    const line = ["Day " + day, stop.time, stop.title, stop.place]
+      .filter(Boolean)
+      .join(" · ");
+    const value = draft ? draft + "\n" + line : line;
+    if (value.length > 6000) {
+      setStatus("Shorten your message before adding a stop.");
+      return;
+    }
+    setDraft(value);
+    requestAnimationFrame(() => {
+      const el = input.current;
+      if (!el) return;
+      el.style.height = "auto";
+      el.style.height = el.scrollHeight + "px";
+      el.focus();
+      el.setSelectionRange(value.length, value.length);
+    });
+  }
   const pinned = messages.filter((m) => m.pinned).reverse();
   const [reply, setReply] = useState<Message>();
   const [panel, setPanel] = useState<Panel>();
@@ -203,475 +236,569 @@ export default function Chat({ trip, me, update, go }: Props) {
                   : "Message actions";
   return (
     <section className={s.chat} data-theme={theme} aria-label="Trip chat">
-      <header className={s.header}>
-        <button
-          aria-label="Back to trip"
-          title="Back to trip"
-          onClick={() => go("BackFromChat")}
-        >
-          <ArrowLeft size={22} />
-        </button>
-        <button
-          className={s.group}
-          onClick={() => go("Members")}
-          aria-label={"View members of " + trip.name}
-        >
-          <span className={s.picture} />
-          <span>
-            <strong>{trip.name}</strong>
-            <small>
-              {people.length === 1 ? "1 member" : people.length + " members"} ·
-              Group chat
-            </small>
-          </span>
-        </button>
-        <button
-          aria-label="Search messages"
-          title="Search messages"
-          onClick={() => setPanel({ type: "search" })}
-        >
-          <Search size={20} />
-        </button>
-        <button
-          aria-label="Chat settings"
-          title="Chat settings"
-          onClick={() => setPanel({ type: "settings" })}
-        >
-          <SlidersHorizontal size={20} />
-        </button>
-      </header>
-      {!!pinned.length && (
-        <button
-          className={s.pinned}
-          onClick={() =>
-            pinned.length === 1
-              ? jump(pinned[0].id)
-              : setPanel({ type: "pins" })
-          }
-        >
-          <Pin size={16} />
-          <strong>
-            {pinned.length > 1 ? pinned.length + " pins" : "Pinned"}
-          </strong>
-          <span>{pinned[0].text}</span>
-        </button>
-      )}
-      <div className={s.thread}>
-        <div
-          className={s.feed}
-          ref={feed}
-          role="log"
-          aria-label="Messages"
-          onScroll={(e) => {
-            const el = e.currentTarget;
-            follow.current =
-              el.scrollHeight - el.clientHeight - el.scrollTop < 75;
-            setAbove(!follow.current);
-          }}
-        >
-          {!messages.length && (
-            <div className={s.empty}>
-              <span>
-                <MessagesSquare size={32} />
-              </span>
-              <h2>Start the conversation</h2>
-              <p>Share a plan with the group or vote on what to do next.</p>
-              <div>
-                <button
-                  onClick={() => {
-                    input.current?.focus();
-                    if (!draft) setDraft("Hey everyone! 👋");
-                  }}
-                >
-                  👋 Say hello
-                </button>
-                <button
-                  onClick={() => {
-                    if (!poll && !attachment) togglePoll();
-                    else input.current?.focus();
-                  }}
-                >
-                  <ChartColumn size={16} />
-                  Start a poll
-                </button>
+      <div className={s.conversation}>
+        <header className={s.header}>
+          <button
+            aria-label="Back to trip"
+            title="Back to trip"
+            onClick={() => go("BackFromChat")}
+          >
+            <ArrowLeft size={22} />
+          </button>
+          <button
+            className={s.group}
+            onClick={() => go("Members")}
+            aria-label={"View members of " + trip.name}
+          >
+            <span className={s.picture} />
+            <span>
+              <span className={s.desktopTitle}>Trip chat</span>
+              <strong className={s.mobileTitle}>{trip.name}</strong>
+              <small>
+                {people.length === 1 ? "1 member" : people.length + " members"}{" "}
+                · <span className={s.mobileTitle}>Group chat</span>
+                <span className={s.desktopTitle}>{trip.place}</span>
+              </small>
+            </span>
+          </button>
+          <button
+            aria-label="Search messages"
+            title="Search messages"
+            onClick={() => setPanel({ type: "search" })}
+          >
+            <Search size={20} />
+          </button>
+          <button
+            aria-label="Chat settings"
+            title="Chat settings"
+            onClick={() => setPanel({ type: "settings" })}
+          >
+            <SlidersHorizontal size={20} />
+          </button>
+        </header>
+        {!!pinned.length && (
+          <button
+            className={s.pinned}
+            onClick={() =>
+              pinned.length === 1
+                ? jump(pinned[0].id)
+                : setPanel({ type: "pins" })
+            }
+          >
+            <Pin size={16} />
+            <strong>
+              {pinned.length > 1 ? pinned.length + " pins" : "Pinned"}
+            </strong>
+            <span>{pinned[0].text}</span>
+          </button>
+        )}
+        <div className={s.thread}>
+          <div
+            className={s.feed}
+            ref={feed}
+            role="log"
+            aria-label="Messages"
+            onScroll={(e) => {
+              const el = e.currentTarget;
+              follow.current =
+                el.scrollHeight - el.clientHeight - el.scrollTop < 75;
+              setAbove(!follow.current);
+            }}
+          >
+            {!messages.length && (
+              <div className={s.empty}>
+                <span>
+                  <MessagesSquare size={32} />
+                </span>
+                <h2>Start the conversation</h2>
+                <p>Share a plan with the group or vote on what to do next.</p>
+                <div>
+                  <button
+                    onClick={() => {
+                      input.current?.focus();
+                      if (!draft) setDraft("Hey everyone! 👋");
+                    }}
+                  >
+                    👋 Say hello
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (!poll && !attachment) togglePoll();
+                      else input.current?.focus();
+                    }}
+                  >
+                    <ChartColumn size={16} />
+                    Start a poll
+                  </button>
+                </div>
               </div>
-            </div>
-          )}
-          {messages.map((m, index) => {
-            const photo = photos.get(m.photo);
-            const expense = expenses.get(m.expense);
-            const parent = m.reply ? byId.get(m.reply) : undefined;
-            const votes = m.votes || {};
-            const counts = Object.values(votes);
-            const authorIndex = trip.members.findIndex(
-              (x) => x.id === m.author,
-            );
-            const author = trip.members[authorIndex];
-            const mine = m.author === me.id;
-            const date = dateLabel(m.time);
-            const newDay =
-              !index || date !== dateLabel(messages[index - 1].time);
-            return (
-              <Fragment key={m.id}>
-                {newDay && (
-                  <div className={s.day}>
-                    <span>{date}</span>
-                  </div>
-                )}
-                <article
-                  id={"chat-" + m.id}
-                  tabIndex={-1}
-                  onTouchStart={(e) => {
-                    const touch = e.touches[0];
-                    swipe.current =
-                      e.touches.length === 1
-                        ? { x: touch.clientX, y: touch.clientY }
-                        : null;
-                  }}
-                  onTouchEnd={(e) => {
-                    const start = swipe.current;
-                    swipe.current = null;
-                    const touch = e.changedTouches[0];
-                    if (
-                      start &&
-                      touch.clientX - start.x > 55 &&
-                      Math.abs(touch.clientY - start.y) < 30
-                    )
-                      startReply(m);
-                  }}
-                  className={mine ? s.mine : s.other}
-                >
-                  {!mine && author && <Face member={author} />}
-                  <div className={s.body}>
-                    <div className={s.bubble}>
-                      <div className={s.meta}>
-                        <strong
-                          style={
-                            mine
-                              ? undefined
-                              : { color: colors[authorIndex % colors.length] }
-                          }
-                        >
-                          {name(m.author)}
-                        </strong>
-                        <button
-                          aria-label="Message actions"
-                          title="Message actions"
-                          onClick={() =>
-                            setPanel({ type: "message", id: m.id })
-                          }
-                        >
-                          <Ellipsis size={17} />
-                        </button>
-                      </div>
-                      {parent && (
-                        <button
-                          className={s.quote}
-                          onClick={() => jump(parent.id)}
-                        >
-                          {name(parent.author)} · {parent.text}
-                        </button>
-                      )}
-                      {m.photo &&
-                        (photo ? (
-                          <button
-                            className={s.photo}
-                            onClick={() =>
-                              setPanel({ type: "photo", id: photo.id })
-                            }
-                          >
-                            <img
-                              alt={photo.title || "View trip photo"}
-                              src={photo.src}
-                            />
-                          </button>
-                        ) : (
-                          <small>Photo removed</small>
-                        ))}
-                      {m.expense &&
-                        (expense ? (
-                          <button
-                            className={s.expense}
-                            onClick={() => go("Money")}
-                          >
-                            <Wallet size={18} />
-                            <span>
-                              {expense.title}
-                              <strong>
-                                {price.format(expense.amount / 100)}
-                              </strong>
-                            </span>
-                          </button>
-                        ) : (
-                          <small>Expense removed</small>
-                        ))}
-                      {((!m.photo && !m.expense) ||
-                        m.text !== (m.photo ? "Photo" : "Shared expense")) && (
-                        <div className={s.text}>{m.text}</div>
-                      )}
-                      {m.options?.map((option, i) => {
-                        const total = counts.filter((v) => v === i).length;
-                        return (
-                          <button
-                            className={s.option}
-                            key={i}
-                            aria-pressed={votes[me.id] === i}
-                            onClick={() =>
-                              patch(m, { votes: { ...votes, [me.id]: i } })
-                            }
-                          >
-                            <i
-                              style={{
-                                width:
-                                  (100 * total) / (counts.length || 1) + "%",
-                              }}
-                            />
-                            {votes[me.id] === i && <Check size={15} />}
-                            <span>{option}</span>
-                            <b>{total}</b>
-                          </button>
-                        );
-                      })}
-                      {m.options && (
-                        <small>{counts.length} voted · Choose one</small>
-                      )}
-                      <div className={s.time}>
-                        {m.pinned && <Pin size={12} aria-label="Pinned" />}
-                        <time
-                          dateTime={m.time}
-                          title={new Date(m.time).toLocaleString()}
-                        >
-                          {new Date(m.time).toLocaleTimeString("en-IN", {
-                            hour: "numeric",
-                            minute: "2-digit",
-                          })}
-                        </time>
-                      </div>
+            )}
+            {messages.map((m, index) => {
+              const photo = photos.get(m.photo);
+              const expense = expenses.get(m.expense);
+              const parent = m.reply ? byId.get(m.reply) : undefined;
+              const votes = m.votes || {};
+              const counts = Object.values(votes);
+              const authorIndex = trip.members.findIndex(
+                (x) => x.id === m.author,
+              );
+              const author = trip.members[authorIndex];
+              const mine = m.author === me.id;
+              const date = dateLabel(m.time);
+              const stamp = (
+                <div className={s.time}>
+                  {m.pinned && <Pin size={12} aria-label="Pinned" />}
+                  <time
+                    dateTime={m.time}
+                    title={new Date(m.time).toLocaleString()}
+                  >
+                    {new Date(m.time).toLocaleTimeString("en-IN", {
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}
+                  </time>
+                </div>
+              );
+              const newDay =
+                !index || date !== dateLabel(messages[index - 1].time);
+              return (
+                <Fragment key={m.id}>
+                  {newDay && (
+                    <div className={s.day}>
+                      <span>{date}</span>
                     </div>
-                    {m.reactions && (
-                      <div className={s.reactions}>
-                        {Array.from(new Set(Object.values(m.reactions))).map(
-                          (emoji) => (
-                            <button
-                              key={emoji}
-                              aria-pressed={m.reactions?.[me.id] === emoji}
-                              onClick={() => react(m, emoji)}
-                            >
-                              {emoji}{" "}
-                              {
-                                Object.values(m.reactions || {}).filter(
-                                  (x) => x === emoji,
-                                ).length
-                              }
-                            </button>
-                          ),
+                  )}
+                  <article
+                    id={"chat-" + m.id}
+                    tabIndex={-1}
+                    onTouchStart={(e) => {
+                      const touch = e.touches[0];
+                      swipe.current =
+                        e.touches.length === 1
+                          ? { x: touch.clientX, y: touch.clientY }
+                          : null;
+                    }}
+                    onTouchEnd={(e) => {
+                      const start = swipe.current;
+                      swipe.current = null;
+                      const touch = e.changedTouches[0];
+                      if (
+                        start &&
+                        touch.clientX - start.x > 55 &&
+                        Math.abs(touch.clientY - start.y) < 30
+                      )
+                        startReply(m);
+                    }}
+                    className={mine ? s.mine : s.other}
+                  >
+                    {author &&
+                      (mine ? (
+                        <span className={s.selfFace}>
+                          <Face member={author} />
+                        </span>
+                      ) : (
+                        <Face member={author} />
+                      ))}
+                    <div className={s.body}>
+                      <div className={s.bubble}>
+                        <div className={s.meta}>
+                          <strong
+                            style={
+                              mine
+                                ? undefined
+                                : { color: colors[authorIndex % colors.length] }
+                            }
+                          >
+                            {name(m.author)}
+                          </strong>
+                          <div className={s.desktopTime}>{stamp}</div>
+                          <button
+                            className={s.quickReply}
+                            aria-label={"Reply to " + name(m.author)}
+                            title="Reply"
+                            onClick={() => startReply(m)}
+                          >
+                            <Reply size={16} />
+                          </button>
+                          <button
+                            aria-label="Message actions"
+                            title="Message actions"
+                            onClick={() =>
+                              setPanel({ type: "message", id: m.id })
+                            }
+                          >
+                            <Ellipsis size={17} />
+                          </button>
+                        </div>
+                        {parent && (
+                          <button
+                            className={s.quote}
+                            onClick={() => jump(parent.id)}
+                          >
+                            {name(parent.author)} · {parent.text}
+                          </button>
                         )}
+                        {m.photo &&
+                          (photo ? (
+                            <button
+                              className={s.photo}
+                              onClick={() =>
+                                setPanel({ type: "photo", id: photo.id })
+                              }
+                            >
+                              <img
+                                alt={photo.title || "View trip photo"}
+                                src={photo.src}
+                              />
+                            </button>
+                          ) : (
+                            <small>Photo removed</small>
+                          ))}
+                        {m.expense &&
+                          (expense ? (
+                            <button
+                              className={s.expense}
+                              onClick={() => go("Money")}
+                            >
+                              <Wallet size={18} />
+                              <span>
+                                {expense.title}
+                                <strong>
+                                  {price.format(expense.amount / 100)}
+                                </strong>
+                              </span>
+                            </button>
+                          ) : (
+                            <small>Expense removed</small>
+                          ))}
+                        {((!m.photo && !m.expense) ||
+                          m.text !==
+                            (m.photo ? "Photo" : "Shared expense")) && (
+                          <div className={s.text}>{m.text}</div>
+                        )}
+                        {m.options?.map((option, i) => {
+                          const total = counts.filter((v) => v === i).length;
+                          return (
+                            <button
+                              className={s.option}
+                              key={i}
+                              aria-pressed={votes[me.id] === i}
+                              onClick={() =>
+                                patch(m, { votes: { ...votes, [me.id]: i } })
+                              }
+                            >
+                              <i
+                                style={{
+                                  width:
+                                    (100 * total) / (counts.length || 1) + "%",
+                                }}
+                              />
+                              {votes[me.id] === i && <Check size={15} />}
+                              <span>{option}</span>
+                              <b>{total}</b>
+                            </button>
+                          );
+                        })}
+                        {m.options && (
+                          <small>{counts.length} voted · Choose one</small>
+                        )}
+                        <div className={s.mobileTime}>{stamp}</div>
                       </div>
-                    )}
-                  </div>
-                </article>
-              </Fragment>
-            );
-          })}
+                      {m.reactions && (
+                        <div className={s.reactions}>
+                          {Array.from(new Set(Object.values(m.reactions))).map(
+                            (emoji) => (
+                              <button
+                                key={emoji}
+                                aria-pressed={m.reactions?.[me.id] === emoji}
+                                onClick={() => react(m, emoji)}
+                              >
+                                {emoji}{" "}
+                                {
+                                  Object.values(m.reactions || {}).filter(
+                                    (x) => x === emoji,
+                                  ).length
+                                }
+                              </button>
+                            ),
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </article>
+                </Fragment>
+              );
+            })}
+          </div>
+          {above && (
+            <button
+              onClick={bottom}
+              className={s.latest}
+              aria-label="Jump to latest message"
+            >
+              <ArrowDown size={19} />
+            </button>
+          )}
         </div>
-        {above && (
-          <button
-            onClick={bottom}
-            className={s.latest}
-            aria-label="Jump to latest message"
-          >
-            <ArrowDown size={19} />
-          </button>
-        )}
-      </div>
-      {status && (
-        <div role="status" className={s.status}>
-          {status}
-        </div>
-      )}
-      <form
-        className={s.composer}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!draft.trim() && !attachment) return;
-          const photo =
-            attachment && "photo" in attachment ? attachment : undefined;
-          const expense =
-            attachment && "expense" in attachment
-              ? attachment.expense
-              : undefined;
-          if (
-            (expense && !expenses.has(expense)) ||
-            (photo && !photo.src && !photos.has(photo.photo))
-          ) {
-            setAttachment(undefined);
-            setStatus("This item was removed. Choose another attachment.");
-            return;
-          }
-          const options = new FormData(e.currentTarget)
-            .getAll("choice")
-            .map((x) => String(x).trim());
-          if (
-            poll &&
-            (!options.every(Boolean) ||
-              new Set(options.map((x) => x.toLowerCase())).size !==
-                options.length)
-          ) {
-            setStatus("Give each option a different name.");
-            return;
-          }
-          follow.current = true;
-          update({
-            ...(photo?.src && {
-              photos: [
-                ...trip.photos,
-                {
-                  id: photo.photo,
-                  src: photo.src,
-                  author: me.id,
-                  day: tripDay(trip).day,
-                  title: "",
-                  place: "",
-                  price: "",
-                  consent: false,
-                  likes: [],
-                  comments: [],
-                },
-              ],
-            }),
-            messages: [
-              ...messages,
-              {
-                id: uid(),
-                time: new Date().toISOString(),
-                author: me.id,
-                text: draft.trim() || (photo ? "Photo" : "Shared expense"),
-                ...(photo && { photo: photo.photo }),
-                ...(expense && { expense }),
-                ...(reply && { reply: reply.id }),
-                ...(poll && { options, votes: {} }),
-              },
-            ],
-          });
-          setAttachment(undefined);
-          setDraft("");
-          setReply(undefined);
-          setPoll(false);
-          setCount(2);
-          setStatus("");
-          if (input.current) {
-            input.current.style.height = "";
-            input.current.focus();
-          }
-        }}
-      >
-        {attachment && (
-          <button
-            type="button"
-            className={s.pending}
-            aria-label="Remove attachment"
-            onClick={() => setAttachment(undefined)}
-          >
-            {"photo" in attachment ? (
-              <>
-                <img
-                  src={attachment.src || photos.get(attachment.photo)?.src}
-                  alt=""
-                />
-                {attachment.src ? "Save to Memories and send" : "Trip photo"}
-              </>
-            ) : (
-              <>
-                <Wallet size={18} />
-                {expenses.get(attachment.expense)?.title || "Shared expense"}
-              </>
-            )}
-            <X size={18} />
-          </button>
-        )}
-        {reply && (
-          <button
-            type="button"
-            className={s.quote}
-            onClick={() => setReply(undefined)}
-          >
-            <X size={14} /> Replying to {name(reply.author)} · {reply.text}
-          </button>
-        )}
-        {poll && (
-          <div className={s.options}>
-            {Array.from({ length: count }, (_, i) => (
-              <input
-                key={i}
-                required
-                name="choice"
-                maxLength={120}
-                placeholder={"Option " + (i + 1)}
-                aria-label={"Option " + (i + 1)}
-              />
-            ))}
-            {count < 8 && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  setCount(count + 1);
-                  const container = e.currentTarget.parentElement;
-                  requestAnimationFrame(() =>
-                    container?.querySelectorAll("input")[count]?.focus(),
-                  );
-                }}
-              >
-                <Plus size={15} />
-                Add option
-              </button>
-            )}
+        {status && (
+          <div role="status" className={s.status}>
+            {status}
           </div>
         )}
-        <div className={s.compose}>
+        <form
+          className={s.composer}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!draft.trim() && !attachment) return;
+            const photo =
+              attachment && "photo" in attachment ? attachment : undefined;
+            const expense =
+              attachment && "expense" in attachment
+                ? attachment.expense
+                : undefined;
+            if (
+              (expense && !expenses.has(expense)) ||
+              (photo && !photo.src && !photos.has(photo.photo))
+            ) {
+              setAttachment(undefined);
+              setStatus("This item was removed. Choose another attachment.");
+              return;
+            }
+            const options = new FormData(e.currentTarget)
+              .getAll("choice")
+              .map((x) => String(x).trim());
+            if (
+              poll &&
+              (!options.every(Boolean) ||
+                new Set(options.map((x) => x.toLowerCase())).size !==
+                  options.length)
+            ) {
+              setStatus("Give each option a different name.");
+              return;
+            }
+            follow.current = true;
+            update({
+              ...(photo?.src && {
+                photos: [
+                  ...trip.photos,
+                  {
+                    id: photo.photo,
+                    src: photo.src,
+                    author: me.id,
+                    day: tripDay(trip).day,
+                    title: "",
+                    place: "",
+                    price: "",
+                    consent: false,
+                    likes: [],
+                    comments: [],
+                  },
+                ],
+              }),
+              messages: [
+                ...messages,
+                {
+                  id: uid(),
+                  time: new Date().toISOString(),
+                  author: me.id,
+                  text: draft.trim() || (photo ? "Photo" : "Shared expense"),
+                  ...(photo && { photo: photo.photo }),
+                  ...(expense && { expense }),
+                  ...(reply && { reply: reply.id }),
+                  ...(poll && { options, votes: {} }),
+                },
+              ],
+            });
+            setAttachment(undefined);
+            setDraft("");
+            setReply(undefined);
+            setPoll(false);
+            setCount(2);
+            setStatus("");
+            if (input.current) {
+              input.current.style.height = "";
+              input.current.focus();
+            }
+          }}
+        >
+          {attachment && (
+            <button
+              type="button"
+              className={s.pending}
+              aria-label="Remove attachment"
+              onClick={() => setAttachment(undefined)}
+            >
+              {"photo" in attachment ? (
+                <>
+                  <img
+                    src={attachment.src || photos.get(attachment.photo)?.src}
+                    alt=""
+                  />
+                  {attachment.src ? "Save to Memories and send" : "Trip photo"}
+                </>
+              ) : (
+                <>
+                  <Wallet size={18} />
+                  {expenses.get(attachment.expense)?.title || "Shared expense"}
+                </>
+              )}
+              <X size={18} />
+            </button>
+          )}
+          {reply && (
+            <button
+              type="button"
+              className={s.quote}
+              onClick={() => setReply(undefined)}
+            >
+              <X size={14} /> Replying to {name(reply.author)} · {reply.text}
+            </button>
+          )}
+          {poll && (
+            <div className={s.options}>
+              {Array.from({ length: count }, (_, i) => (
+                <input
+                  key={i}
+                  required
+                  name="choice"
+                  maxLength={120}
+                  placeholder={"Option " + (i + 1)}
+                  aria-label={"Option " + (i + 1)}
+                />
+              ))}
+              {count < 8 && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    setCount(count + 1);
+                    const container = e.currentTarget.parentElement;
+                    requestAnimationFrame(() =>
+                      container?.querySelectorAll("input")[count]?.focus(),
+                    );
+                  }}
+                >
+                  <Plus size={15} />
+                  Add option
+                </button>
+              )}
+            </div>
+          )}
+          <div className={s.compose}>
+            <button
+              type="button"
+              title={poll ? "Cancel poll" : "Add attachment"}
+              aria-label={poll ? "Cancel poll" : "Add attachment"}
+              onClick={poll ? togglePoll : () => setPanel({ type: "attach" })}
+            >
+              {poll ? <X size={20} /> : <Plus size={22} />}
+            </button>
+            <textarea
+              ref={input}
+              required={!attachment}
+              rows={1}
+              maxLength={6000}
+              value={draft}
+              onChange={(e) => {
+                const el = e.currentTarget;
+                setDraft(el.value);
+                el.style.height = "auto";
+                el.style.height = el.scrollHeight + "px";
+              }}
+              onKeyDown={(e) => {
+                if (
+                  e.key === "Enter" &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing &&
+                  window.matchMedia("(pointer:fine)").matches
+                ) {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }}
+              aria-label={poll ? "Question" : "Message"}
+              placeholder={poll ? "Ask a question…" : "Message the group…"}
+            />
+            <button
+              className={s.send}
+              aria-label={poll ? "Send poll" : "Send message"}
+              title={poll ? "Send poll" : "Send message"}
+              disabled={!draft.trim() && !attachment}
+            >
+              <ArrowUp size={22} />
+            </button>
+          </div>
+        </form>
+      </div>
+      <aside className={s.board} aria-label="Trip itinerary">
+        <section className={s.schedule}>
+          <div className={s.scenery}>
+            <h3>
+              <CalendarDays size={18} />
+              Itinerary
+            </h3>
+            <div className={s.pager}>
+              <button
+                aria-label="Previous day"
+                disabled={day <= 1}
+                onClick={() => selectDay(day - 1)}
+              >
+                <ChevronLeft size={17} />
+              </button>
+              <strong aria-live="polite">
+                Day {day} of {dayCount}
+              </strong>
+              <button
+                aria-label="Next day"
+                disabled={day >= dayCount}
+                onClick={() => selectDay(day + 1)}
+              >
+                <ChevronRight size={17} />
+              </button>
+            </div>
+          </div>
+          {stops.length ? (
+            <>
+              <p>Select a stop to add it to your message.</p>
+              {stops.map((stop) => (
+                <button
+                  className={s.stop}
+                  key={stop.id}
+                  aria-label={"Add " + stop.title + " to message"}
+                  onClick={() => addStop(stop)}
+                >
+                  <span>
+                    <small>
+                      {stop.time || "Time flexible"} · {stop.type}
+                    </small>
+                    {stop.title}
+                  </span>
+                  <MessageSquarePlus size={17} />
+                </button>
+              ))}
+            </>
+          ) : (
+            <p>No stops planned for this day.</p>
+          )}
           <button
-            type="button"
-            title={poll ? "Cancel poll" : "Add attachment"}
-            aria-label={poll ? "Cancel poll" : "Add attachment"}
-            onClick={poll ? togglePoll : () => setPanel({ type: "attach" })}
-          >
-            {poll ? <X size={20} /> : <Plus size={22} />}
-          </button>
-          <textarea
-            ref={input}
-            required={!attachment}
-            rows={1}
-            maxLength={6000}
-            value={draft}
-            onChange={(e) => {
-              const el = e.currentTarget;
-              setDraft(el.value);
-              el.style.height = "auto";
-              el.style.height = el.scrollHeight + "px";
+            className={s.openPlan}
+            onClick={() => {
+              go("Plan");
+              history.replaceState({ ...history.state, plan: { day } }, "");
             }}
-            onKeyDown={(e) => {
-              if (
-                e.key === "Enter" &&
-                !e.shiftKey &&
-                !e.nativeEvent.isComposing &&
-                window.matchMedia("(pointer:fine)").matches
-              ) {
-                e.preventDefault();
-                e.currentTarget.form?.requestSubmit();
-              }
-            }}
-            aria-label={poll ? "Question" : "Message"}
-            placeholder={poll ? "Ask a question…" : "Message the group…"}
-          />
-          <button
-            className={s.send}
-            aria-label={poll ? "Send poll" : "Send message"}
-            title={poll ? "Send poll" : "Send message"}
-            disabled={!draft.trim() && !attachment}
           >
-            <ArrowUp size={22} />
+            View day in Plan <ChevronRight size={16} />
           </button>
-        </div>
-      </form>
+        </section>
+        <button className={s.crew} onClick={() => go("Members")}>
+          <span className={s.faces}>
+            {people.slice(0, 4).map((person) => (
+              <Face key={person.id} member={person} />
+            ))}
+          </span>
+          {people.length} {people.length === 1 ? "traveller" : "travellers"}{" "}
+          <ChevronRight size={16} />
+        </button>
+      </aside>
       <dialog
         className={s.dialog}
         ref={controls}

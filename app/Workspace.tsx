@@ -645,78 +645,76 @@ export default function App({
         </nav>
       </aside>
       <main inert={menu}>
-        {!chat && (
-          <header className="top">
-            <button
-              className="mobile"
-              onClick={() => setMenu(true)}
-              aria-label="Menu"
-              aria-expanded={menu}
-            >
-              <Menu />
+        <header className="top">
+          <button
+            className="mobile"
+            onClick={() => setMenu(true)}
+            aria-label="Menu"
+            aria-expanded={menu}
+          >
+            <Menu />
+          </button>
+          {inTrip ? (
+            <>
+              <button className="crumb" onClick={() => go("Trips")}>
+                My trips
+              </button>
+              <ChevronRight className="crumb" size={15} />
+              <button className="tripTitle" onClick={() => go("Home")}>
+                {trip.name}
+              </button>
+            </>
+          ) : (
+            <b className="sectionTitle">
+              {current === "Explore"
+                ? "Explore"
+                : current === "Account" && !owner
+                  ? "Ula"
+                  : label(current)}
+            </b>
+          )}
+          <div className="spacer" />
+          {inTrip && trip.id === "demo" && (
+            <button className="sample" onClick={() => go("Explore")}>
+              Exit demo
             </button>
-            {inTrip ? (
-              <>
-                <button className="crumb" onClick={() => go("Trips")}>
-                  My trips
-                </button>
-                <ChevronRight className="crumb" size={15} />
-                <button className="tripTitle" onClick={() => go("Home")}>
-                  {trip.name}
-                </button>
-              </>
-            ) : (
-              <b className="sectionTitle">
-                {current === "Explore"
-                  ? "Explore"
-                  : current === "Account" && !owner
-                    ? "Ula"
-                    : label(current)}
-              </b>
-            )}
-            <div className="spacer" />
-            {inTrip && trip.id === "demo" && (
-              <button className="sample" onClick={() => go("Explore")}>
-                Exit demo
-              </button>
-            )}
-            {inTrip && (
-              <button aria-label="Trip members" onClick={() => go("Members")}>
-                <Users size={21} />
-              </button>
-            )}
-            {owner && (
-              <button
-                aria-label="Notifications"
-                className="bell"
-                onClick={() => go("Notifications")}
-              >
-                <Bell />
-              </button>
-            )}
-            {current === "Account" && !owner ? (
-              <button className="loginLink" onClick={() => go("Explore")}>
-                Back to Explore
-              </button>
-            ) : (
-              <button
-                className={owner ? "profile" : "loginLink"}
-                aria-label="Account"
-                onClick={() => go("Account")}
-              >
-                {session.user ? (
-                  <span className="face">{session.user.name[0]}</span>
-                ) : (
-                  <>
-                    <UserRound size={17} />
-                    Sign in
-                  </>
-                )}
-              </button>
-            )}
-          </header>
-        )}
-        {inTrip && !chat && (
+          )}
+          {inTrip && (
+            <button aria-label="Trip members" onClick={() => go("Members")}>
+              <Users size={21} />
+            </button>
+          )}
+          {owner && (
+            <button
+              aria-label="Notifications"
+              className="bell"
+              onClick={() => go("Notifications")}
+            >
+              <Bell />
+            </button>
+          )}
+          {current === "Account" && !owner ? (
+            <button className="loginLink" onClick={() => go("Explore")}>
+              Back to Explore
+            </button>
+          ) : (
+            <button
+              className={owner ? "profile" : "loginLink"}
+              aria-label="Account"
+              onClick={() => go("Account")}
+            >
+              {session.user ? (
+                <span className="face">{session.user.name[0]}</span>
+              ) : (
+                <>
+                  <UserRound size={17} />
+                  Sign in
+                </>
+              )}
+            </button>
+          )}
+        </header>
+        {inTrip && (
           <nav className="tripTools" aria-label="Trip tools">
             {inside.map((k) => link(k))}
           </nav>
