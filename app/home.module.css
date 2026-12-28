@@ -1,0 +1,133 @@
+.overview .banner {
+  padding: 22px 30px;
+  background-image:
+    linear-gradient(90deg, #ffefcb 27%, #ffefcbcc 52%, transparent 67%),
+    url(/hills.webp);
+  background-size: cover;
+  background-position: right center;
+}
+.banner h1 {
+  font-size: clamp(34px, 3vw, 48px);
+  margin: 8px 0;
+}
+.banner :global(.crew) {
+  margin-top: 10px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.overview .banner :global(.invite),
+.overview :global(.link),
+.overview :global(.round) {
+  min-height: 44px;
+}
+.overview :global(.round) {
+  width: 44px;
+  color: #065e46;
+  background: #d7f6e8;
+}
+.overview :global(.day span) {
+  color: #095f58;
+  background: #d9f6ee;
+}
+.overview :global(.finances) {
+  background: linear-gradient(135deg, #effbf4, #fff 78%);
+  border-color: #d4e9dc;
+}
+.overview :global(.meter div) {
+  background: #05805c;
+}
+.overview :global(.balance) {
+  margin-bottom: 0;
+}
+.overview :global(.day),
+.overview :global(.sum) {
+  margin-top: 10px;
+}
+.overview :global(.dash) {
+  margin-top: 16px;
+  gap: 16px;
+}
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.overview .shortcuts button {
+  background: #d9f6ee;
+  color: #095f58;
+  padding: 14px 4px;
+  border-radius: 16px;
+}
+.overview .shortcuts .expense {
+  background: #e3f4e3;
+  color: #165e39;
+}
+.overview .shortcuts .chat {
+  background: #e0f2fe;
+  color: #075985;
+}
+.overview .shortcuts .album {
+  background: #efe7ff;
+  color: #6132a5;
+}
+.overview .shortcuts button:enabled:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+@media (max-width: 1100px) {
+  .overview .banner {
+    background-image:
+      linear-gradient(90deg, #ffefc9 35%, transparent 70%), url(/hills.webp);
+  }
+}
+@media (max-width: 760px) {
+  .overview .banner {
+    padding: 16px;
+    background:
+      linear-gradient(90deg, #ffefcb 6%, #ffefcbf2 54%, transparent 76%),
+      linear-gradient(0deg, #ffefcb 38%, transparent 60%),
+      url(/hills-mobile.webp) right top/auto 139px no-repeat,
+      #ffefcb;
+  }
+  .banner h1 {
+    font-size: clamp(26px, 7.5vw, 36px);
+    max-width: 64%;
+  }
+  .banner :global(.details) {
+    gap: 2px;
+    font-size: 12px;
+  }
+  .banner :global(.details span) {
+    background: #ffefcbe8;
+    border-radius: 6px;
+    padding-right: 4px;
+  }
+  .banner :global(.crew) {
+    margin-top: 6px;
+  }
+  .banner :global(.faces .face) {
+    width: 29px;
+    height: 29px;
+  }
+  .shortcuts {
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .overview .shortcuts button {
+    flex-direction: column;
+    font-size: clamp(10px, 2.8vw, 13px);
+    gap: 6px;
+    padding: 12px 0;
+    border-radius: 14px;
+  }
+  .overview :global(.dash) {
+    margin-top: 12px;
+    gap: 12px;
+  }
+  .overview :global(.day) {
+    margin-top: 3px;
+  }
+  .overview :global(.stop time) {
+    flex: none;
+  }
+}

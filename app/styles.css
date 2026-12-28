@@ -8,7 +8,7 @@
     15px/1.5 "Plus Jakarta Sans Variable",
     sans-serif;
   color: var(--ink);
-  background: #faf8f2;
+  background: #fffbf5;
 }
 * {
   box-sizing: border-box;
@@ -191,7 +191,7 @@ main {
   padding: 0;
 }
 .top {
-  height: 88px;
+  height: 72px;
   display: flex;
   align-items: center;
   gap: 16px;
@@ -263,13 +263,13 @@ main {
   gap: 13px;
   padding: 0 16px;
   min-height: 46px;
-  color: #d1d8d1;
+  color: inherit;
   font-weight: 550;
 }
 .side .brand {
   font: 800 36px var(--title);
   letter-spacing: -2px;
-  color: white;
+  color: var(--ink);
   margin-bottom: 32px;
   gap: 10px;
 }
@@ -281,8 +281,8 @@ main {
   width: 20px;
 }
 .side button:hover {
-  background: #ffffff0c;
-  color: white;
+  background: #fff5ec;
+  color: var(--ink);
 }
 .side button.active {
   background: #34483a;
@@ -293,7 +293,7 @@ main {
 }
 .side hr {
   border: 0;
-  border-bottom: 1px solid #ffffff24;
+  border-bottom: 1px solid #eae0d0;
   width: 90%;
   margin: 24px auto;
 }
@@ -781,10 +781,12 @@ main[inert] {
 :root {
   --orange: #c2410c;
   --muted: #615f55;
-  background: #faf7f0;
+  background: #fffbf5;
 }
 .side {
-  background: #132e28;
+  background: white;
+  border-right: 1px solid #eae0d0;
+  color: var(--ink);
   padding: 24px 16px 18px;
 }
 .side .brandRow {
@@ -815,7 +817,7 @@ main[inert] {
   color: var(--orange);
 }
 .side .sideFoot {
-  border-top: 1px solid #ffffff24;
+  border-top: 1px solid #eae0d0;
   padding-top: 12px;
   margin-top: 20px;
 }
@@ -886,14 +888,14 @@ main[inert] {
     width: min(92vw, 370px);
     padding: 6px;
     gap: 1px;
-    background: #122f29;
-    color: white;
+    background: white;
+    color: var(--ink);
     border-radius: 36px;
     box-shadow: 0 8px 22px #122f2936;
     border: 1px solid #ffffff26;
   }
   .bottom button {
-    color: #e2eee9;
+    color: #384942;
     border-radius: 29px;
     min-width: 0;
     min-height: 54px;
@@ -903,8 +905,8 @@ main[inert] {
   }
   .bottom button.active,
   .bottom button:hover {
-    color: #fff;
-    background: #34544b;
+    color: #075e54;
+    background: #def7f0;
   }
   .bottom button.active svg {
     color: #ffb779;
@@ -917,7 +919,8 @@ main[inert] {
   }
   .top .mobile,
   .top button:not(.tripTitle) {
-    min-width: 36px;
+    min-width: 44px;
+    min-height: 44px;
     justify-content: center;
   }
   .top {
@@ -965,7 +968,7 @@ main[inert] {
   border-radius: 0;
   margin: 8px 0 0 24px;
   width: calc(100% - 24px);
-  color: #ffddb2;
+  color: #52645c;
   font-size: 14px;
 }
 .currentTrip strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -977,18 +980,26 @@ main[inert] {
   gap: 8px;
 }
 .tripTools button {
-  transition-property: color, background-color;
+  --accent: #bc400d;
   background: transparent;
   border: 0;
-  color: #495650;
+  box-shadow: inset 0 -1px var(--line);
+  color: #4d5854;
   min-height: 48px;
-  gap: 7px;
-  padding: 0 14px;
-  border-radius: 14px;
+  padding: 0 18px;
+  border-radius: 0;
 }
-.tripTools button:hover { background: #eeeae1; }
-.tripTools button.active { background: #ffead7; color: #9e360b; font-weight: 750; }
-.tripTools button.active svg, .bottom button.active svg { stroke-width: 2.5; }
+.tripTools [data-page="Plan"] { --accent: #08766d; }
+.tripTools [data-page="Money"] { --accent: #05724d; }
+.tripTools [data-page="Memories"] { --accent: #7142c5; }
+.tripTools [data-page="Members"] { --accent: #026d9e; }
+.tripTools button:hover { background: #fff3e6; }
+.tripTools button.active {
+  color: var(--accent);
+  box-shadow: inset 0 -3px var(--accent);
+  font-weight: 750;
+}
+.bottom button.active svg { stroke-width: 2.5; }
 .tripTools button:focus-visible, .bottom button:focus-visible, .side button:focus-visible {
   outline: 3px solid #159d9a;
   outline-offset: 1px;
@@ -1000,18 +1011,35 @@ main[inert] {
 @media (max-width: 960px) {
   .top [aria-label="Account"] { display: none; }
   .bottom button { font-size: 12px; }
-  .bottom button.active { background: #fff1da; color: #60301b; }
-  .bottom button.active svg { color: #bf410c; }
+  .bottom button.active { background: #def7f0; color: #075e54; }
+  .bottom button.active svg { color: #08776b; }
   .tripTools { justify-content: center; }
 }
 @media (max-width: 730px) {
   .tripTools { padding-inline: 8px; margin-bottom: 16px; }
   .tripTools button {
-    flex: 1; flex-direction: column; padding: 6px 0; gap: 4px;
-    font-size: clamp(11px,3vw,14px); min-height: 56px;
+    flex: 1 0 auto; padding: 0 2px;
+    font-size: clamp(12px,3.3vw,14px); min-height: 44px;
   }
   .tripTools [data-page="Members"] { display: none; }
 }
 @media (min-width: 731px) {
   .top [aria-label="Trip members"] { display: none; }
 }
+
+.opening {
+  color: var(--muted);
+  font-weight: 600;
+}
+.opening::after {
+  content: "";
+  display: block;
+  margin-block: 16px;
+  border-radius: 20px;
+  height: 132px;
+  background: linear-gradient(105deg, #f3ebde 30%, #fff7ea, #f3ebde 70%) 0 0 / 250% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .opening::after { animation: opening 1.5s linear infinite; }
+}
+@keyframes opening { to { background-position: -170% 0; } }

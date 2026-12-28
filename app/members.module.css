@@ -70,3 +70,88 @@
 .controls[open] {
   width: 100%;
 }
+.member > .heading {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.member .person {
+  flex: 1;
+  gap: 10px;
+}
+.member:nth-of-type(3n) .person > span {
+  background: #d9f6ee;
+  color: #095f58;
+}
+.member:nth-of-type(3n + 1) .person > span {
+  background: #e8e5ff;
+  color: #55319b;
+}
+.member button.more,
+.sheet .heading button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: #faf8f2;
+}
+.member .more {
+  order: 3;
+}
+.member .heading button[aria-expanded] {
+  padding-inline: 10px;
+  min-height: 44px;
+  color: #145248;
+}
+.claim {
+  margin-top: 14px;
+  padding: 16px;
+  background: #eefaf5;
+  border-radius: 16px;
+}
+.sheet {
+  margin: auto;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  border-radius: 24px;
+  padding: 22px;
+  width: min(460px, 94vw);
+  max-height: 90dvh;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.sheet::backdrop {
+  background: rgb(16 35 33 / 55%);
+}
+.sheet .heading {
+  flex-wrap: nowrap;
+}
+.sheet p {
+  margin: 10px 0 18px;
+  color: #525951;
+}
+.sheet button {
+  min-height: 46px;
+}
+.sheet > :global(.row) {
+  display: grid;
+  gap: 10px;
+}
+.sheet .invite {
+  justify-content: center;
+}
+@media (max-width: 560px) {
+  .sheet {
+    margin: auto auto 0;
+    width: 100%;
+    max-width: 100%;
+    border-radius: 24px 24px 0 0;
+    padding: 18px 18px calc(24px + env(safe-area-inset-bottom));
+  }
+  .member .person > span {
+    width: 34px;
+    height: 34px;
+  }
+  .member .person {
+    gap: 6px;
+  }
+}

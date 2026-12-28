@@ -98,7 +98,37 @@ try {
       .waitFor({ timeout: 6000 });
   }
   await send(desktop, mobile, "Meet at the bridge");
+  const click = (page, name) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click(mobile, "Message actions");
+  await click(mobile, "Reply");
   await send(mobile, desktop, "On my way");
+  await desktop
+    .getByRole("button", { name: /You · Meet at the bridge/ })
+    .waitFor();
+  await click(desktop, "Add attachment");
+  await click(desktop, "Poll");
+  await desktop.getByLabel("Question").fill("What time?");
+  await desktop.getByLabel("Option 1").fill("Morning");
+  await desktop.getByLabel("Option 2").fill("Evening");
+  await click(desktop, "Send poll");
+  await mobile.getByText("What time?").waitFor();
+  await click(mobile, "Add attachment");
+  await click(mobile, "Photo");
+  await mobile
+    .getByLabel("Upload photo")
+    .setInputFiles("public/hills-mobile.webp");
+  await mobile.getByLabel("Remove attachment").waitFor();
+  await click(mobile, "Send message");
+  await desktop.getByAltText("View trip photo").waitFor();
+  const [photo] = (await trip(a)).photos;
+  assert.equal(photo.consent, false);
+  assert.equal(photo.author, me);
+  assert.equal((await trip(a)).messages.at(-1).photo, photo.id);
+  await click(desktop, "Add attachment");
+  await click(desktop, "Expense card");
+  assert.equal(await desktop.getByText("Private tea").count(), 0);
+  await click(desktop, "Close");
   await a.api("remove", { id, revision: (await trip(a)).revision, member: me });
   await mobile
     .getByRole("log")

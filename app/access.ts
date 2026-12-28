@@ -17,6 +17,8 @@ const message = row
     text: str.trim().min(1),
     time: z.iso.datetime(),
     reply: id.optional(),
+    photo: id.optional(),
+    expense: id.optional(),
     pinned: z.boolean().optional(),
     reactions: z.record(id, z.enum(["👍", "❤️", "😂", "🎉", "👀"])).optional(),
     options: z
@@ -152,6 +154,9 @@ export function apply(t: Trip, m: Member, raw: unknown): Trip {
           v.author === self &&
             (!v.reply || t.messages.some((x) => x.id === v.reply)),
         );
+        check([v.options, v.photo, v.expense].filter(Boolean).length <= 1);
+        if (v.photo) check(next.photos.some((x) => x.id === v.photo));
+        if (v.expense) check(next.expenses.some((x) => x.id === v.expense));
         if (v.options)
           check(
             new Set(v.options.map((x) => x.toLowerCase())).size ===

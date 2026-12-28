@@ -24,6 +24,21 @@ export function noteChanged(original: Note, current?: Note) {
 }
 
 export const dayMs = 86400000;
+// Compare calendar dates without daylight-saving shifts.
+export function tripDay(
+  { start, end }: { start: string; end: string },
+  now = new Date(),
+) {
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const first = Date.parse(start);
+  const last = Date.parse(end);
+  const day =
+    Number.isFinite(first) && Number.isFinite(last)
+      ? Math.max(1, 1 + Math.floor((Math.min(today, last) - first) / dayMs))
+      : 1;
+  return { day, today };
+}
+
 export function stayWarnings(stops: Stop[], start: number) {
   const warnings = new Map<string, string>();
   const stays = stops

@@ -9,6 +9,7 @@ import {
   CalendarDays,
   Car,
   CheckCheck,
+  ChevronDown,
   ClipboardList,
   MapPin,
   NotebookPen,
@@ -34,6 +35,16 @@ import {
 } from "./planning";
 type Draft = Stop | Note | Item;
 const tabs = ["Days", "Stays", "Notes", "Packing"] as const;
+function newStop(day: number, stay = false): Stop {
+  return {
+    id: "",
+    title: "",
+    day,
+    time: "",
+    type: stay ? "Stay" : "Activity",
+    place: "",
+  };
+}
 const categories = ["Activity", "Food", "Transport", "Stay", "Other"];
 const dateFormat = new Intl.DateTimeFormat("en", {
   weekday: "short",
@@ -52,19 +63,12 @@ export default function Plan({
   const [tab, setTab] = useState<(typeof tabs)[number]>(
     initial === "Packing" ? "Packing" : "Days",
   );
-  const [day, setDay] = useState(1);
-  const [draft, setDraft] = useState<Draft>();
+
   const [personal, setPersonal] = useState<Item[]>();
   const [error, setError] = useState("");
   const [map, setMap] = useState("");
   const storageKey = "ula-packing:" + trip.id + ":" + me.id;
   const modal = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    setError("");
-    if (draft) modal.current?.showModal();
-    else modal.current?.close();
-  }, [draft]);
-
   const start = Date.parse(trip.start);
   const duration = Math.max(
     1,
@@ -77,6 +81,41 @@ export default function Plan({
     },
     (_, index) => index + 1,
   );
+  const [target] = useState<{ day?: number; stopId?: string; add?: boolean }>(
+    () =>
+      typeof window !== "undefined" && history.state?.tripId === trip.id
+        ? (history.state.plan ?? {})
+        : {},
+  );
+  const [day, setDay] = useState(() =>
+    target.day && days.includes(target.day) ? target.day : 1,
+  );
+  const [expanded, setExpanded] = useState(target.stopId);
+  const [draft, setDraft] = useState<Draft | undefined>(() =>
+    target.add ? newStop(day) : undefined,
+  );
+  const selectedDay = useRef<HTMLButtonElement>(null);
+  const activeStop = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (tab !== "Days") return;
+    selectedDay.current?.scrollIntoView({
+      inline: "nearest",
+      block: "nearest",
+    });
+    history.replaceState(
+      { ...history.state, plan: { day, stopId: expanded } },
+      "",
+    );
+  }, [day, expanded, tab]);
+  useEffect(() => {
+    if (target.stopId) activeStop.current?.scrollIntoView({ block: "center" });
+  }, [target]);
+  useEffect(() => {
+    setError("");
+    if (draft) modal.current?.showModal();
+    else modal.current?.close();
+  }, [draft]);
+
   const dayDate = (number: number) => new Date(start + (number - 1) * dayMs);
   const dayLabel = (number: number) =>
     Number.isFinite(start) ? dateFormat.format(dayDate(number)) : "";
@@ -128,15 +167,7 @@ export default function Plan({
     if (tab === "Packing")
       setDraft({ id: "", title: "", done: false, owner: "" });
     else if (tab === "Notes") setDraft({ id: "", title: "", text: "" });
-    else
-      setDraft({
-        id: "",
-        title: "",
-        day,
-        time: "",
-        type: stays ? "Stay" : "Activity",
-        place: "",
-      });
+    else setDraft(newStop(day, stays));
   }
 
   function move(stop: Stop, offset: number) {
@@ -224,6 +255,7 @@ export default function Plan({
           await persist({ stops: rest });
         }
         setDay(entry.day);
+        setExpanded(entry.id);
         if (stays && entry.type !== "Stay") setTab("Days");
       } else if ("done" in draft) {
         if (
@@ -309,9 +341,6 @@ export default function Plan({
             </button>
           ))}
         </div>
-        <button className="primary" onClick={add}>
-          <Plus size={17} /> Add {noun}
-        </button>
       </div>
 
       {tab === "Days" && (
@@ -319,8 +348,12 @@ export default function Plan({
           {days.map((number) => (
             <button
               key={number}
+              ref={day === number ? selectedDay : undefined}
               aria-pressed={day === number}
-              onClick={() => setDay(number)}
+              onClick={() => {
+                setDay(number);
+                setExpanded(undefined);
+              }}
             >
               Day {number}
               <span>{dayLabel(number)}</span>
@@ -329,6 +362,21 @@ export default function Plan({
         </div>
       )}
 
+      <div className={s.header}>
+        <h2>
+          {tab === "Days" ? "Day " + day : tab}
+          <span className={s.count}>
+            {tab === "Notes"
+              ? notes.length
+              : tab === "Packing"
+                ? items.length
+                : visible.length}
+          </span>
+        </h2>
+        <button className={s.add} onClick={add}>
+          <Plus size={17} /> Add {noun}
+        </button>
+      </div>
       {tab === "Packing" && (
         <div className={s.line}>
           <button
@@ -420,81 +468,100 @@ export default function Plan({
                     ? Car
                     : MapPin;
             return (
-              <article className={s.stop} key={stop.id}>
+              <article
+                className={s.stop}
+                key={stop.id}
+                data-type={stop.type}
+                ref={expanded === stop.id ? activeStop : undefined}
+              >
                 <div className={s.marker}>
                   <Icon size={18} />
                 </div>
                 <div className={"card " + s.body}>
-                  <div className={s.header}>
-                    <div className={s.line}>
+                  <button
+                    className={s.summary}
+                    aria-expanded={expanded === stop.id}
+                    onClick={() =>
+                      setExpanded(expanded === stop.id ? undefined : stop.id)
+                    }
+                  >
+                    <span className={s.line}>
                       <strong>
                         {stays && dayLabel(stop.day)} {stop.time || "Flexible"}
                       </strong>
                       <span className="muted">{stop.type}</span>
-                    </div>
-                    {actions(stop)}
-                  </div>
-                  <h3>{stop.title}</h3>
-                  {stop.place && (
-                    <a
-                      href={
-                        "https://www.google.com/maps/search/?api=1&query=" +
-                        encodeURIComponent(stop.place)
-                      }
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {stop.place} <ArrowUpRight size={15} />
-                    </a>
-                  )}
-                  {src && (
-                    <div className={s.map}>
-                      <button
-                        aria-expanded={map === stop.id}
-                        onClick={() => setMap(map === stop.id ? "" : stop.id)}
-                      >
-                        {map === stop.id ? "Hide map" : "View map"}
-                      </button>
-                      {map === stop.id && (
-                        <iframe
-                          title={"Map of " + stop.title}
-                          src={src}
-                          referrerPolicy="no-referrer"
-                        />
-                      )}
-                    </div>
-                  )}
-                  {!!stop.travelMinutes && (
-                    <p className={s.line}>
-                      <Car size={16} /> {stop.travelMinutes} min to get here
-                    </p>
-                  )}
+                    </span>
+                    <span className={s.title}>{stop.title}</span>
+                    <ChevronDown size={18} />
+                  </button>
                   {warnings.has(stop.id) && (
                     <p className={s.warning}>{warnings.get(stop.id)}</p>
                   )}
-                  {stop.checkout &&
-                    Number.isFinite(Date.parse(stop.checkout)) && (
-                      <p>
-                        Check out {dateFormat.format(new Date(stop.checkout))}
-                      </p>
-                    )}
-                  {stop.details && <p>{stop.details}</p>}
-                  {!stays && visible.length > 1 && (
-                    <div className={s.reorder}>
-                      <button
-                        disabled={!index}
-                        aria-label={`Move ${stop.title} up`}
-                        onClick={() => move(stop, -1)}
-                      >
-                        <ArrowUp size={15} />
-                      </button>
-                      <button
-                        disabled={index === visible.length - 1}
-                        aria-label={`Move ${stop.title} down`}
-                        onClick={() => move(stop, 1)}
-                      >
-                        <ArrowDown size={15} />
-                      </button>
+                  {expanded === stop.id && (
+                    <div className={s.more}>
+                      {actions(stop)}
+                      {stop.place && (
+                        <a
+                          href={
+                            "https://www.google.com/maps/search/?api=1&query=" +
+                            encodeURIComponent(stop.place)
+                          }
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {stop.place} <ArrowUpRight size={15} />
+                        </a>
+                      )}
+                      {src && (
+                        <div className={s.map}>
+                          <button
+                            aria-expanded={map === stop.id}
+                            onClick={() =>
+                              setMap(map === stop.id ? "" : stop.id)
+                            }
+                          >
+                            {map === stop.id ? "Hide map" : "View map"}
+                          </button>
+                          {map === stop.id && (
+                            <iframe
+                              title={"Map of " + stop.title}
+                              src={src}
+                              referrerPolicy="no-referrer"
+                            />
+                          )}
+                        </div>
+                      )}
+                      {!!stop.travelMinutes && (
+                        <p className={s.line}>
+                          <Car size={16} /> {stop.travelMinutes} min to get here
+                        </p>
+                      )}
+                      {stop.checkout &&
+                        Number.isFinite(Date.parse(stop.checkout)) && (
+                          <p>
+                            Check out{" "}
+                            {dateFormat.format(new Date(stop.checkout))}
+                          </p>
+                        )}
+                      {stop.details && <p>{stop.details}</p>}
+                      {!stays && visible.length > 1 && (
+                        <div className={s.reorder}>
+                          <button
+                            disabled={!index}
+                            aria-label={`Move ${stop.title} up`}
+                            onClick={() => move(stop, -1)}
+                          >
+                            <ArrowUp size={15} />
+                          </button>
+                          <button
+                            disabled={index === visible.length - 1}
+                            aria-label={`Move ${stop.title} down`}
+                            onClick={() => move(stop, 1)}
+                          >
+                            <ArrowDown size={15} />
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -516,7 +583,7 @@ export default function Plan({
                   ? "Your packing list is empty"
                   : "No shared notes yet"}
           </h3>
-          <button onClick={add}>Add {noun}</button>
+          <p className="muted">Use Add {noun} above to get started.</p>
         </div>
       )}
 

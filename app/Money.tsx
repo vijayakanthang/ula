@@ -1,6 +1,16 @@
 "use client";
-import { useState } from "react";
-import { ArrowRight, Plus, Pencil, Trash2 } from "lucide-react";
+import { useRef, useState } from "react";
+import {
+  ArrowRight,
+  Plus,
+  Pencil,
+  Trash2,
+  Ellipsis,
+  SlidersHorizontal,
+  X,
+  History,
+  Download,
+} from "lucide-react";
 import { uid, type Props } from "./model";
 import {
   categories,
@@ -198,6 +208,7 @@ function Editor({
         <input
           required
           maxLength={100}
+          autoFocus
           placeholder="e.g. Dinner by the lake"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
@@ -481,61 +492,134 @@ export default function Money(props: Props & { initial?: string }) {
       members.some((m) => m.id === id && m.role === "Guest"));
   const pending: Payment[] = payments.filter((p) => !p.confirmed);
   const transfers = suggestions(trip);
+  const filters = useRef<HTMLDialogElement>(null);
+  const options = useRef<HTMLDialogElement>(null);
+  const count = [filter, dayFilter, person].filter(Boolean).length;
+  const clear = () => {
+    setDayFilter("");
+    setFilter("");
+    setPerson("");
+    setSearch("");
+  };
+  const switchTab = (next: string) => {
+    if (next !== tab) clear();
+    setTab(next);
+    setEditing(undefined);
+  };
+  const inExpenses = tab === "Expenses" || personal;
+  const activeTab = personal
+    ? "Expenses"
+    : tab === "Settle up"
+      ? "Balances"
+      : tab;
+  const showAdd = (allowed || personal) && editing === undefined;
   return (
-    <section className="stack">
+    <section className={"stack " + (showAdd ? s.withAction : "")}>
       <div className={s.line}>
         <h2>Money</h2>
-        {(allowed || personal) && editing === undefined && (
+        {showAdd && (
           <button
-            className="primary"
+            className={"primary " + s.add}
             onClick={() => {
-              if (!personal) setTab("Expenses");
+              if (!personal) switchTab("Expenses");
               setEditing(null);
             }}
           >
-            <Plus size={16} /> Add expense
+            <Plus size={19} /> Add expense
           </button>
         )}
+        {editing === undefined && (
+          <>
+            <button
+              className={s.more}
+              aria-label="More money options"
+              aria-haspopup="dialog"
+              onClick={() => options.current?.showModal()}
+            >
+              <Ellipsis />
+            </button>
+            <dialog
+              className={s.sheet}
+              ref={options}
+              aria-labelledby="money-options"
+            >
+              <div className="stack">
+                <div className={s.line}>
+                  <h3 id="money-options">Money options</h3>
+                  <button
+                    aria-label="Close options"
+                    onClick={() => options.current?.close()}
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+                <button
+                  onClick={() => {
+                    options.current?.close();
+                    switchTab("History");
+                  }}
+                >
+                  <History size={18} />
+                  History
+                </button>
+                {inExpenses && (
+                  <button
+                    disabled={!visible.length}
+                    onClick={() => {
+                      download(visible, members);
+                      options.current?.close();
+                    }}
+                  >
+                    <Download size={18} />
+                    Export CSV
+                  </button>
+                )}
+              </div>
+            </dialog>
+          </>
+        )}
       </div>
-      <div className={"card " + s.stats}>
-        <div>
-          Trip spend<strong>{money(total)}</strong>
-        </div>
-        <div>
-          Outstanding<strong>{money(outstanding(trip))}</strong>
-        </div>
-        <div>
-          {net[me.id] < 0 ? "You owe" : "You get back"}
-          <strong className={net[me.id] < 0 ? "negative" : "positive"}>
-            {money(Math.abs(net[me.id]))}
-          </strong>
-        </div>
-      </div>
-      <div className="tabs">
-        {[
-          "Expenses",
-          "Balances",
-          "Settle up",
-          "Budget",
-          "Personal",
-          "History",
-        ].map((t) => (
-          <button
-            key={t}
-            className={tab === t ? "active" : ""}
-            onClick={() => {
-              setTab(t);
-              setDayFilter("");
-              setFilter("");
-              setSearch("");
-              setPerson("");
-              setEditing(undefined);
-            }}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
+      {editing === undefined && (
+        <>
+          <div className={"card " + s.stats}>
+            <div>
+              Trip spend<strong>{money(total)}</strong>
+            </div>
+            <div>
+              Outstanding<strong>{money(outstanding(trip))}</strong>
+            </div>
+            <div className={s.balance}>
+              <span>
+                {net[me.id] < 0
+                  ? "You owe"
+                  : net[me.id] > 0
+                    ? "You get back"
+                    : "Your balance"}
+                <strong className={net[me.id] < 0 ? "negative" : "positive"}>
+                  {money(Math.abs(net[me.id]))}
+                </strong>
+              </span>
+              <button
+                aria-pressed={tab === "Settle up"}
+                onClick={() => switchTab("Settle up")}
+              >
+                Settle up <ArrowRight size={16} />
+              </button>
+            </div>
+          </div>
+          <div className={s.sections} role="group" aria-label="Money sections">
+            {["Expenses", "Balances", "Budget"].map((t) => (
+              <button
+                key={t}
+                aria-pressed={activeTab === t}
+                onClick={() => switchTab(t)}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       {(tab === "Expenses" || personal) &&
         (editing !== undefined ? (
           <Editor
@@ -549,6 +633,21 @@ export default function Money(props: Props & { initial?: string }) {
           />
         ) : (
           <>
+            <div
+              className={s.scope}
+              role="group"
+              aria-label="Expense visibility"
+            >
+              {["Shared", "Personal"].map((label, i) => (
+                <button
+                  key={label}
+                  aria-pressed={personal === Boolean(i)}
+                  onClick={() => switchTab(i ? "Personal" : "Expenses")}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             {personal && (
               <p>
                 {trip.id === "demo"
@@ -557,8 +656,8 @@ export default function Money(props: Props & { initial?: string }) {
                 Personal spending stays outside the shared budget and balances.
               </p>
             )}
-            <div className="card stack">
-              <div className={s.filters}>
+            <div className={"card stack " + s.controls}>
+              <div className={s.search}>
                 <input
                   aria-label="Search expenses"
                   type="search"
@@ -566,52 +665,92 @@ export default function Money(props: Props & { initial?: string }) {
                   placeholder="Search expenses"
                   onChange={(e) => setSearch(e.target.value)}
                 />
-                <select
-                  aria-label="Filter category"
-                  value={filter}
-                  onChange={(e) => setFilter(e.target.value)}
+                <button
+                  aria-haspopup="dialog"
+                  onClick={() => filters.current?.showModal()}
                 >
-                  <option value="">All categories</option>
-                  {categories.map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
-                <select
-                  aria-label="Filter date"
-                  value={dayFilter}
-                  onChange={(e) => setDayFilter(e.target.value)}
-                >
-                  <option value="">All dates</option>
-                  {groupSpending(rows, "date").map(({ label }) => (
-                    <option key={label}>{label}</option>
-                  ))}
-                </select>
-                {!personal && (
-                  <select
-                    aria-label="Filter member"
-                    value={person}
-                    onChange={(e) => setPerson(e.target.value)}
-                  >
-                    <option value="">All members</option>
-                    {members.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name}
-                      </option>
-                    ))}
-                  </select>
-                )}
+                  <SlidersHorizontal size={17} /> Filters
+                  {count > 0 && " (" + count + ")"}
+                </button>
               </div>
+              <dialog
+                ref={filters}
+                aria-labelledby="filter-heading"
+                className={s.sheet}
+              >
+                <div className="stack">
+                  <div className={s.line}>
+                    <h3 id="filter-heading">Filter expenses</h3>
+                    <button
+                      aria-label="Close filters"
+                      onClick={() => filters.current?.close()}
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
+                  <label>
+                    Category
+                    <select
+                      aria-label="Filter category"
+                      value={filter}
+                      onChange={(e) => setFilter(e.target.value)}
+                    >
+                      <option value="">All categories</option>
+                      {categories.map((c) => (
+                        <option key={c}>{c}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Date
+                    <select
+                      aria-label="Filter date"
+                      value={dayFilter}
+                      onChange={(e) => setDayFilter(e.target.value)}
+                    >
+                      <option value="">All dates</option>
+                      {groupSpending(rows, "date").map(({ label }) => (
+                        <option key={label}>{label}</option>
+                      ))}
+                    </select>
+                  </label>
+                  {!personal && (
+                    <label>
+                      Member
+                      <select
+                        aria-label="Filter member"
+                        value={person}
+                        onChange={(e) => setPerson(e.target.value)}
+                      >
+                        <option value="">All members</option>
+                        {members.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <div className={s.line}>
+                    <button onClick={clear}>Clear all</button>
+                    <button
+                      className="primary"
+                      onClick={() => filters.current?.close()}
+                    >
+                      Show {visible.length}{" "}
+                      {visible.length === 1 ? "expense" : "expenses"}
+                    </button>
+                  </div>
+                </div>
+              </dialog>
               <div className={s.line}>
-                <strong>
+                <strong aria-live="polite">
                   {visible.length} shown ·{" "}
                   {money(spending.reduce((a, g) => a + g.total, 0))}
                 </strong>
-                <button
-                  disabled={!visible.length}
-                  onClick={() => download(visible, members)}
-                >
-                  Export CSV
-                </button>
+                {!!(count || search) && (
+                  <button onClick={clear}>Clear all</button>
+                )}
               </div>
               {!!visible.length && (
                 <details>
