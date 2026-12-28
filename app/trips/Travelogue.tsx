@@ -1,4 +1,6 @@
 "use client";
+import { coverFor } from "../cover";
+import Board from "../ideas/Board";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Share2, LockKeyhole, Flag, X, MapPin } from "lucide-react";
 import type { Session } from "../contracts";
@@ -19,7 +21,7 @@ export default function Travelogue({
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [intent, setIntent] = useState<Intent>();
-  const [verified, setVerified] = useState(false);
+  const [canRequest, setCanRequest] = useState(false);
   const [phone, setPhone] = useState("");
   const [pending, setPending] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -38,9 +40,9 @@ export default function Travelogue({
     })
       .then(async (r) => {
         if (!r.ok) throw Error();
-        const data: Session = await r.json();
+        const data: Session & { phoneRequired: boolean } = await r.json();
         setSession(data);
-        setVerified(!!data.user?.phoneVerified);
+        setCanRequest(!data.phoneRequired || !!data.user?.phoneVerified);
         setPending(!!data.listings[0]?.pending);
         const q = new URLSearchParams(location.search).get("intent");
         if (
@@ -81,7 +83,7 @@ export default function Travelogue({
     setError("");
     const values = Object.fromEntries(new FormData(form));
     try {
-      const verify = intent === "join" && !verified;
+      const verify = intent === "join" && !canRequest;
       const body = verify
         ? {
             provider: "phone",
@@ -114,7 +116,7 @@ export default function Travelogue({
       if (!res.ok)
         throw Error(data.message || "Please check your details and try again.");
       if (verify) {
-        if (phone) setVerified(true);
+        if (phone) setCanRequest(true);
         else setPhone(String(values.phone));
         return;
       }
@@ -147,7 +149,7 @@ export default function Travelogue({
       ? "Clone trip"
       : intent === "report"
         ? "Report trip"
-        : verified
+        : canRequest
           ? "Ask to join"
           : "Verify your phone";
   return (
@@ -175,7 +177,7 @@ export default function Travelogue({
         ) : (
           <>
             <div className={s.hero}>
-              <img alt="" src={story?.photos[0] || "/hills.webp"} />
+              <img alt="" src={story?.photos[0] || coverFor(listing.place)} />
               <div>
                 <strong>
                   {listing.place} · {open ? "Open trip" : days + " days"}
@@ -230,9 +232,11 @@ export default function Travelogue({
             {status && <p role="status">{status}</p>}
             {open && (
               <section className={s.panel}>
-                <b>{open.seats} seats left</b>
+                <b>
+                  {open.seats} {open.seats === 1 ? "seat" : "seats"} left
+                </b>
                 <h2>What to expect</h2>
-                <p>{open.details}</p>
+                <p style={{ whiteSpace: "pre-line" }}>{open.details}</p>
                 <div className={s.privacy}>
                   <LockKeyhole size={18} />
                   Exact stays &amp; meeting points unlock after host approval
@@ -322,6 +326,7 @@ export default function Travelogue({
                 ))}
               </>
             )}
+            {open && <Board trip={slug} />}
             <dialog
               ref={dialog}
               className={s.dialog}
@@ -360,11 +365,27 @@ export default function Travelogue({
                     What happened?
                     <textarea name="reason" required maxLength={300} />
                   </label>
-                ) : verified ? (
-                  <label>
-                    Message to the host
-                    <textarea required name="text" maxLength={80} />
-                  </label>
+                ) : canRequest ? (
+                  <>
+                    <p>
+                      The host will see your display name and message. You’ll
+                      join {item.title} only if they approve.
+                    </p>
+                    <label>
+                      Message to the host
+                      <textarea
+                        required
+                        name="text"
+                        maxLength={80}
+                        rows={3}
+                        aria-describedby="intro-help"
+                        placeholder="I love hiking and would like to join the group."
+                      />
+                    </label>
+                    <small id="intro-help">
+                      Up to 80 characters. Leave out contact details.
+                    </small>
+                  </>
                 ) : phone ? (
                   <label>
                     Code sent to {phone}
@@ -409,7 +430,7 @@ export default function Travelogue({
                     ? "Create trip"
                     : intent === "report"
                       ? "Report and block"
-                      : verified
+                      : canRequest
                         ? "Send request"
                         : phone
                           ? "Verify code"

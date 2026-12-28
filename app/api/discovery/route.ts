@@ -1,3 +1,4 @@
+import { identityProviders } from "../providers";
 import type { NextRequest } from "next/server";
 import { identify } from "../accounts";
 import { keys, read } from "../store";
@@ -32,6 +33,7 @@ export async function GET(req: NextRequest) {
   return Response.json(
     {
       listings,
+      phoneRequired: identityProviders().phone,
       trips: [],
       user: user
         ? {

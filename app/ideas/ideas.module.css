@@ -1,0 +1,98 @@
+.board {
+  max-width: 720px;
+  margin: 0 auto;
+  display: grid;
+  gap: 16px;
+  color: #18352e;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.board :is(h1, h2, p) {
+  margin: 0;
+}
+.board h1,
+.board h2 {
+  font-family: Georgia, serif;
+}
+.board h1 {
+  font-size: clamp(32px, 5vw, 48px);
+}
+.board p {
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+.board small {
+  font-size: 14px;
+  color: #53605b;
+}
+.board :is(article, form) {
+  padding: clamp(14px, 3vw, 24px);
+  border: 1px solid #eae0d0;
+  background: white;
+  border-radius: 22px;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.board > form {
+  background: linear-gradient(130deg, #fff0d2, #fffbf5);
+}
+.board article form,
+.board article section {
+  border: 0;
+  border-top: 1px solid #eae0d0;
+  padding: 14px 0 0;
+  border-radius: 0;
+}
+.board article div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.board :is(input, textarea) {
+  box-sizing: border-box;
+  background: white;
+  font: inherit;
+  font-size: 16px;
+  color: #18352e;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #b8c4bf;
+  border-radius: 12px;
+  margin-top: 5px;
+  min-height: 48px;
+}
+.board :is(button, a) {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  color: #165b50;
+  min-height: 44px;
+  font-weight: 650;
+}
+.board button,
+.board a.primary {
+  border-radius: 30px;
+  padding: 10px 16px;
+  background: #ebf5ef;
+  border: none;
+  cursor: pointer;
+}
+.board a.primary,
+.board button.primary,
+.board button[aria-pressed="true"] {
+  background: #aa390b;
+  color: white;
+  text-decoration: none;
+}
+.board button:disabled {
+  opacity: 0.65;
+}
+.board [role="alert"] {
+  position: sticky;
+  top: 60px;
+  background: #ffead7;
+  color: #842606;
+  padding: 12px;
+}
