@@ -40,12 +40,48 @@ if (process.argv[2] === "postgres") {
         },
         input: passed ? "select 1;" : sql,
       });
+      if (result.status !== 0) {
+        const message = result.stderr || "";
+        console.log(
+          key,
+          /password authentication/i.test(message)
+            ? "authentication rejected"
+            : /certificate/i.test(message)
+              ? "certificate check failed"
+              : /tenant/i.test(message)
+                ? "pooler tenant error"
+                : /timeout/i.test(message)
+                  ? "timeout"
+                  : /ERROR:/.test(message)
+                    ? "SQL rejected"
+                    : "connection error",
+        );
+      }
       assert.equal(result.status, 0);
       assert.equal(result.stdout.trim(), passed ? "1" : "2");
       passed = true;
       console.log(key, "connected and read back successfully");
     } catch {
       console.log(key, "failed");
+    }
+  }
+  if (!passed && process.env.SUPABASE_ACCESS_TOKEN) {
+    const response = await fetch(
+      "https://api.supabase.com/v1/projects/qhhburqsuqcbphksvkav/database/query",
+      {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + process.env.SUPABASE_ACCESS_TOKEN,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ query: sql }),
+      },
+    );
+    console.log("Supabase SQL API status", response.status);
+    if (response.ok) {
+      const data = await response.json();
+      passed = Number(data?.[0]?.count) === 2;
+      if (passed) console.log("Verified two rows via Supabase SQL API");
     }
   }
   if (!passed) process.exitCode = 1;
