@@ -10,7 +10,9 @@ async function post(endpoint: string, body: object) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  const json = await res.json();
+  const json = await res.json().catch(() => {
+    throw Error("Sign-in is temporarily unavailable. Please try again.");
+  });
   if (!res.ok)
     throw Error(json.message || "Please check your details and try again.");
   return json;
@@ -25,6 +27,7 @@ export default function Login({
   initialError: string;
 }) {
   const path = safeReturnTo(next);
+  const [openingGoogle, setOpeningGoogle] = useState(false);
   const [signup, toggle] = useState(false),
     [setup, setSetup] = useState(googleSetup),
     [error, setError] = useState(initialError),
@@ -35,7 +38,23 @@ export default function Login({
   useEffect(() => {
     if (setup) dialog.current?.showModal();
   }, [setup]);
+  const nameInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!googleSetup) return;
+    let active = true;
+    post("/api/identity", { action: "config" })
+      .then(({ setupName }) => {
+        const input = nameInput.current;
+        if (active && input && !input.value && typeof setupName === "string")
+          input.value = setupName;
+      })
+      .catch(() => {}); // An optional suggestion must never block manual entry.
+    return () => {
+      active = false;
+    };
+  }, [googleSetup]);
   const cancel = () => {
+    reveal(false);
     details.current = { username: "", password: "" };
     setError("");
     if (googleSetup)
@@ -49,13 +68,19 @@ export default function Login({
       await fn();
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Sign-in failed. Please try again.",
+        e instanceof TypeError
+          ? "Check your connection and try again."
+          : e instanceof Error
+            ? e.message
+            : "Sign-in failed. Please try again.",
       );
     } finally {
+      setOpeningGoogle(false);
       wait(false);
     }
   }
   async function google() {
+    setOpeningGoogle(true);
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
       key =
         process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
@@ -143,6 +168,7 @@ export default function Login({
                 Password
                 <input
                   required
+                  key={signup ? "new" : "current"}
                   name="password"
                   type={show ? "text" : "password"}
                   autoComplete={signup ? "new-password" : "current-password"}
@@ -161,7 +187,7 @@ export default function Login({
             </div>
             {status}
             <button disabled={busy} className={s.cta}>
-              {heading}
+              {busy && !openingGoogle ? "Signing in…" : heading}
             </button>
           </form>
           <div className={s.or}>or</div>
@@ -170,7 +196,8 @@ export default function Login({
             disabled={busy}
             onClick={() => void run(google)}
           >
-            <GoogleMark /> Continue with Google
+            <GoogleMark />{" "}
+            {openingGoogle ? "Opening Google…" : "Continue with Google"}
           </button>
           <button
             className={s.mode}
@@ -187,7 +214,7 @@ export default function Login({
       ) : (
         <dialog
           ref={dialog}
-          onCancel={cancel}
+          onCancel={(event) => (busy ? event.preventDefault() : cancel())}
           aria-labelledby="welcome"
           className={s.panel}
         >
@@ -222,6 +249,7 @@ export default function Login({
             <label>
               Display name
               <input
+                ref={nameInput}
                 name="name"
                 autoComplete="nickname"
                 required
@@ -250,7 +278,7 @@ export default function Login({
             </p>
             {status}
             <button className={s.cta} disabled={busy}>
-              Continue
+              {busy ? "Creating account…" : "Continue"}
             </button>
             <button type="button" disabled={busy} onClick={cancel}>
               Cancel

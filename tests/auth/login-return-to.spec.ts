@@ -83,3 +83,38 @@ test("Google starts PKCE with a sanitized callback", async ({ page }) => {
   expect(params.get("provider")).toBe("google");
   expect(params.get("code_challenge")).toBeTruthy();
 });
+
+test("small screens keep all sign-in choices visible and recover from network failures", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/login");
+  const create = page.getByRole("button", { name: "Create account" });
+  await expect(create).toBeInViewport({ ratio: 1 });
+  await page.route("**/api", (route) => route.abort());
+  await page.getByLabel("Username").fill("traveller");
+  await page.getByLabel("Password", { exact: true }).fill("example-password");
+  const submit = page.getByRole("button", { name: "Sign in", exact: true });
+  await submit.click();
+  await expect(page.getByRole("status")).toContainText("connection");
+  await expect(submit).toBeEnabled();
+  await create.click();
+  await expect(page.getByLabel("Password", { exact: true })).toHaveValue("");
+});
+
+test("Google onboarding suggests an editable name without password fields", async ({
+  page,
+}) => {
+  await page.route("**/api/identity", (r) =>
+    r.fulfill({ json: { setupName: "Nila" } }),
+  );
+  await page.goto("/login?setup=google");
+  const name = page.getByLabel("Display name");
+  await expect(name).toHaveValue("Nila");
+  await name.fill("Nila G");
+  await expect(page.locator("input[name=password]")).toHaveCount(0);
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(
+    page.getByRole("button", { name: "Continue with Google" }),
+  ).toBeVisible();
+});

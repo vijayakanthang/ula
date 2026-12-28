@@ -129,3 +129,45 @@ dialog.panel {
     margin: -22px -22px 20px;
   }
 }
+.panel .google {
+  background: white;
+  border: 1px solid #bdb3a6;
+  gap: 10px;
+}
+.panel .google:hover {
+  background: #fffbf5;
+}
+.panel [role="status"]:not(:empty) {
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: #fff1e9;
+  font-size: 14px;
+}
+.panel button:disabled {
+  cursor: progress;
+}
+@media (max-height: 720px) {
+  .center {
+    padding-block: 54px 14px;
+  }
+  .back {
+    top: 3px;
+  }
+  .banner {
+    height: 72px;
+    margin-bottom: 14px;
+  }
+  .panel h1 {
+    font-size: 27px;
+    margin-bottom: 14px;
+  }
+  .panel form {
+    gap: 12px;
+  }
+  .or {
+    margin-block: 10px;
+  }
+  .panel .mode {
+    margin-top: 4px;
+  }
+}
