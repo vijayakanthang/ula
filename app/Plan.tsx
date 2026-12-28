@@ -60,8 +60,22 @@ export default function Plan({
   update,
   initial,
 }: Shared & { initial?: string }) {
+  const [target] = useState<{
+    day?: number;
+    stopId?: string;
+    add?: boolean;
+    tab?: (typeof tabs)[number];
+  }>(() =>
+    typeof window !== "undefined" && history.state?.tripId === trip.id
+      ? (history.state.plan ?? {})
+      : {},
+  );
   const [tab, setTab] = useState<(typeof tabs)[number]>(
-    initial === "Packing" ? "Packing" : "Days",
+    initial === "Packing"
+      ? "Packing"
+      : target.tab && tabs.includes(target.tab)
+        ? target.tab
+        : "Days",
   );
 
   const [personal, setPersonal] = useState<Item[]>();
@@ -81,12 +95,6 @@ export default function Plan({
     },
     (_, index) => index + 1,
   );
-  const [target] = useState<{ day?: number; stopId?: string; add?: boolean }>(
-    () =>
-      typeof window !== "undefined" && history.state?.tripId === trip.id
-        ? (history.state.plan ?? {})
-        : {},
-  );
   const [day, setDay] = useState(() =>
     target.day && days.includes(target.day) ? target.day : 1,
   );
@@ -102,8 +110,10 @@ export default function Plan({
       inline: "nearest",
       block: "nearest",
     });
+  }, [day, tab]);
+  useEffect(() => {
     history.replaceState(
-      { ...history.state, plan: { day, stopId: expanded } },
+      { ...history.state, plan: { day, tab, stopId: expanded } },
       "",
     );
   }, [day, expanded, tab]);
@@ -589,13 +599,14 @@ export default function Plan({
 
       <dialog
         className={s.modal}
+        aria-labelledby="plan-editor-title"
         ref={modal}
         onCancel={() => setDraft(undefined)}
       >
         {draft && (
           <form onSubmit={save}>
             <div className={s.header}>
-              <h2>
+              <h2 id="plan-editor-title">
                 {draft.id ? "Edit" : "Add"} {noun}
               </h2>
               <button
@@ -606,157 +617,166 @@ export default function Plan({
                 <X size={18} />
               </button>
             </div>
-            <label>
-              {tab === "Packing" ? "Item" : "Title"}
-              <input
-                name="title"
-                required
-                pattern=".*\S.*"
-                defaultValue={draft.title}
-              />
-            </label>
-            {"day" in draft && (
-              <>
-                <label>
-                  Type
-                  <select
-                    name="type"
-                    value={draft.type}
-                    onChange={(event) =>
-                      setDraft({ ...draft, type: event.target.value })
-                    }
-                  >
-                    {Array.from(new Set([...categories, draft.type])).map(
-                      (type) => (
-                        <option key={type}>{type}</option>
-                      ),
-                    )}
-                  </select>
-                </label>
-                <div className={s.fields}>
+            <div className={s.editorBody}>
+              <label>
+                {tab === "Packing" ? "Item" : "Title"}
+                <input
+                  name="title"
+                  required
+                  pattern=".*\S.*"
+                  defaultValue={draft.title}
+                />
+              </label>
+              {"day" in draft && (
+                <>
                   <label>
-                    {draft.type === "Stay" ? "Check in" : "Day"}
+                    Type
                     <select
-                      name="day"
-                      value={draft.day}
+                      name="type"
+                      value={draft.type}
                       onChange={(event) =>
-                        setDraft({ ...draft, day: Number(event.target.value) })
+                        setDraft({ ...draft, type: event.target.value })
                       }
                     >
-                      {days.map((n) => (
-                        <option value={n} key={n}>
-                          Day {n} · {dayLabel(n)}
-                        </option>
-                      ))}
+                      {Array.from(new Set([...categories, draft.type])).map(
+                        (type) => (
+                          <option key={type}>{type}</option>
+                        ),
+                      )}
                     </select>
                   </label>
-                  <label>
-                    Time
-                    <input type="time" name="time" defaultValue={draft.time} />
-                  </label>
-                </div>
-                {draft.type === "Stay" && Number.isFinite(start) && (
-                  <label>
-                    Check out
-                    <input
-                      type="date"
-                      name="checkout"
-                      min={
-                        Number.isFinite(start)
-                          ? dayDate(draft.day + 1)
-                              .toISOString()
-                              .slice(0, 10)
-                          : undefined
-                      }
-                      defaultValue={draft.checkout}
-                    />
-                  </label>
-                )}
-                <label>
-                  Place or address
-                  <input name="place" defaultValue={draft.place} />
-                </label>
-                <label>
-                  Travel time to this stop (minutes)
-                  <input
-                    type="number"
-                    name="travelMinutes"
-                    min="0"
-                    max="1440"
-                    defaultValue={draft.travelMinutes}
-                  />
-                </label>
-                <details open={draft.lat != null}>
-                  <summary>Map coordinates (optional)</summary>
                   <div className={s.fields}>
                     <label>
-                      Latitude
-                      <input
-                        name="lat"
-                        type="number"
-                        step="any"
-                        min="-85"
-                        max="85"
-                        defaultValue={draft.lat}
-                      />
+                      {draft.type === "Stay" ? "Check in" : "Day"}
+                      <select
+                        name="day"
+                        value={draft.day}
+                        onChange={(event) =>
+                          setDraft({
+                            ...draft,
+                            day: Number(event.target.value),
+                          })
+                        }
+                      >
+                        {days.map((n) => (
+                          <option value={n} key={n}>
+                            Day {n} · {dayLabel(n)}
+                          </option>
+                        ))}
+                      </select>
                     </label>
                     <label>
-                      Longitude
+                      Time
                       <input
-                        name="lng"
-                        type="number"
-                        step="any"
-                        min="-180"
-                        max="180"
-                        defaultValue={draft.lng}
+                        type="time"
+                        name="time"
+                        defaultValue={draft.time}
                       />
                     </label>
                   </div>
-                  <small>
-                    Opening a map shares these coordinates with OpenStreetMap.
-                  </small>
-                </details>
+                  {draft.type === "Stay" && Number.isFinite(start) && (
+                    <label>
+                      Check out
+                      <input
+                        type="date"
+                        name="checkout"
+                        min={
+                          Number.isFinite(start)
+                            ? dayDate(draft.day + 1)
+                                .toISOString()
+                                .slice(0, 10)
+                            : undefined
+                        }
+                        defaultValue={draft.checkout}
+                      />
+                    </label>
+                  )}
+                  <label>
+                    Place or address
+                    <input name="place" defaultValue={draft.place} />
+                  </label>
+                  <label>
+                    Travel time to this stop (minutes)
+                    <input
+                      type="number"
+                      name="travelMinutes"
+                      min="0"
+                      max="1440"
+                      defaultValue={draft.travelMinutes}
+                    />
+                  </label>
+                  <details open={draft.lat != null}>
+                    <summary>Map coordinates (optional)</summary>
+                    <div className={s.fields}>
+                      <label>
+                        Latitude
+                        <input
+                          name="lat"
+                          type="number"
+                          step="any"
+                          min="-85"
+                          max="85"
+                          defaultValue={draft.lat}
+                        />
+                      </label>
+                      <label>
+                        Longitude
+                        <input
+                          name="lng"
+                          type="number"
+                          step="any"
+                          min="-180"
+                          max="180"
+                          defaultValue={draft.lng}
+                        />
+                      </label>
+                    </div>
+                    <small>
+                      Opening a map shares these coordinates with OpenStreetMap.
+                    </small>
+                  </details>
+                  <label>
+                    Details
+                    <textarea name="details" defaultValue={draft.details} />
+                  </label>
+                </>
+              )}
+              {"done" in draft && !personal && (
                 <label>
-                  Details
-                  <textarea name="details" defaultValue={draft.details} />
+                  Assigned to
+                  <select name="owner" defaultValue={draft.owner}>
+                    {owners()}
+                  </select>
                 </label>
-              </>
-            )}
-            {"done" in draft && !personal && (
-              <label>
-                Assigned to
-                <select name="owner" defaultValue={draft.owner}>
-                  {owners()}
-                </select>
-              </label>
-            )}
-            {"text" in draft && (
-              <label>
-                Note
-                <textarea name="text" rows={6} defaultValue={draft.text} />
-              </label>
-            )}
-            {conflict && (
-              <div className={s.warning} role="alert">
-                {latest ? (
-                  <>
-                    <strong>This note changed. Latest version</strong>
-                    <p>{latest.title}</p>
-                    <p>{latest.text}</p>
-                    <button type="button" onClick={() => setDraft(latest)}>
-                      Use my edits to replace this version
-                    </button>
-                  </>
-                ) : (
-                  "This note was deleted. Save your edits as a new note."
-                )}
-              </div>
-            )}
-            {error && (
-              <div className={s.warning} role="alert">
-                {error}
-              </div>
-            )}
+              )}
+              {"text" in draft && (
+                <label>
+                  Note
+                  <textarea name="text" rows={6} defaultValue={draft.text} />
+                </label>
+              )}
+              {conflict && (
+                <div className={s.warning} role="alert">
+                  {latest ? (
+                    <>
+                      <strong>This note changed. Latest version</strong>
+                      <p>{latest.title}</p>
+                      <p>{latest.text}</p>
+                      <button type="button" onClick={() => setDraft(latest)}>
+                        Use my edits to replace this version
+                      </button>
+                    </>
+                  ) : (
+                    "This note was deleted. Save your edits as a new note."
+                  )}
+                </div>
+              )}
+              {error && (
+                <div className={s.warning} role="alert">
+                  {error}
+                </div>
+              )}
+            </div>
             <button className="primary">
               {conflict
                 ? "Save as a copy"

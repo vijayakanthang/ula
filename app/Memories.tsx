@@ -75,9 +75,10 @@ function Upload({
   }
   return (
     <form
-      className="card stack"
+      className={`card stack ${s.upload}`}
       onSubmit={(event) => {
         event.preventDefault();
+        if (loading || !images.length) return;
         const data = new FormData(event.currentTarget);
         const field = (key: string) => String(data.get(key) ?? "").trim();
         save(
@@ -364,6 +365,18 @@ function Album({ trip, me, update, go }: Props) {
   const [discussion, setDiscussion] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   const [full, setFull] = useState("");
+  const gesture = useRef<{ x: number; y: number } | null>(null);
+  const selectedDay = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (panel !== "album") return;
+    const chip = selectedDay.current;
+    if (!chip || !chip.parentElement) return;
+    const bar = chip.parentElement;
+    const offset =
+      chip.getBoundingClientRect().left - bar.getBoundingClientRect().left;
+    if (offset < 0 || offset + chip.offsetWidth > bar.clientWidth)
+      bar.scrollLeft += offset - (bar.clientWidth - chip.offsetWidth) / 2;
+  }, [day, panel]);
   const days = Array.from(
     {
       length:
@@ -435,11 +448,12 @@ function Album({ trip, me, update, go }: Props) {
   const offer = photos.find((p) => p.id === offerId);
 
   return (
-    <div className="stack">
+    <div className={`stack ${s.album}`}>
       <div className={s.between}>
         <div>
           <h2>Trip album</h2>
-          <small className="muted">
+          <small className="muted" aria-live="polite">
+            {day ? filtered.length + " of " : ""}
             {photos.length} {photos.length === 1 ? "photo" : "photos"}
           </small>
         </div>
@@ -560,6 +574,7 @@ function Album({ trip, me, update, go }: Props) {
           {[0, ...days].map((d) => (
             <button
               key={d}
+              ref={day === d ? selectedDay : undefined}
               aria-pressed={day === d}
               className={day === d ? "active" : ""}
               onClick={() => setDay(d)}
@@ -590,6 +605,12 @@ function Album({ trip, me, update, go }: Props) {
           >
             <img loading="lazy" src={p.src} alt={p.title || "Trip photo"} />
             <span>Day {p.day}</span>
+            {story?.photoIds.includes(p.id) && p.consent && (
+              <span className={s.published}>
+                <Earth size={13} />
+                Public
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -636,7 +657,39 @@ function Album({ trip, me, update, go }: Props) {
             const liked = p.likes.includes(me.id);
             return (
               <div className={s.view} key={p.id}>
-                <img src={p.src} alt={p.title || "Trip photo"} />
+                <img
+                  src={p.src}
+                  alt={p.title || "Trip photo"}
+                  onTouchStart={(e) => {
+                    const touch = e.touches[0];
+                    gesture.current =
+                      e.touches.length === 1
+                        ? { x: touch.clientX, y: touch.clientY }
+                        : null;
+                  }}
+                  onTouchCancel={() => {
+                    gesture.current = null;
+                  }}
+                  onTouchEnd={(e) => {
+                    const start = gesture.current;
+                    gesture.current = null;
+                    if (
+                      !start ||
+                      filtered.length < 2 ||
+                      e.touches.length ||
+                      !window.matchMedia("(max-width: 740px)").matches
+                    )
+                      return;
+                    const touch = e.changedTouches[0];
+                    const dx = touch.clientX - start.x;
+                    if (
+                      Math.abs(dx) > 55 &&
+                      Math.abs(dx) > 2 * Math.abs(touch.clientY - start.y)
+                    )
+                      move(dx < 0 ? 1 : -1);
+                  }}
+                />
+
                 <div className={s.details}>
                   <div className={s.between}>
                     <strong>{name(p.author)}</strong>
@@ -646,6 +699,7 @@ function Album({ trip, me, update, go }: Props) {
                         onClick={() => {
                           if (confirm("Delete this photo and its comments?")) {
                             dialog.current?.close();
+                            if (photos.length === 1) setDay(0);
                             change(p, null);
                           }
                         }}
@@ -743,9 +797,21 @@ function Album({ trip, me, update, go }: Props) {
                       </form>
                     </>
                   )}
-                  {story?.photoIds.includes(p.id) && (
-                    <small>Visible on Explore</small>
-                  )}
+                  <small className={s.visibility}>
+                    {p.consent && story?.photoIds.includes(p.id) ? (
+                      <>
+                        <Earth size={15} />
+                        Visible on Explore
+                      </>
+                    ) : (
+                      <>
+                        <LockKeyhole size={15} />
+                        {p.consent
+                          ? "Approved for a story · Not published"
+                          : "Only trip members can see this photo"}
+                      </>
+                    )}
+                  </small>
                   {owner && (
                     <label className={s.check}>
                       <input

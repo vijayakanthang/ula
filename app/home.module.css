@@ -92,6 +92,7 @@
   .banner h1 {
     font-size: clamp(26px, 7.5vw, 36px);
     max-width: 64%;
+    overflow-wrap: anywhere;
   }
   .banner :global(.details) {
     gap: 2px;
@@ -115,7 +116,7 @@
   }
   .overview .shortcuts button {
     flex-direction: column;
-    font-size: clamp(10px, 2.8vw, 13px);
+    font-size: clamp(11px, 3vw, 13px);
     gap: 6px;
     padding: 12px 0;
     border-radius: 14px;
@@ -129,5 +130,10 @@
   }
   .overview :global(.stop time) {
     flex: none;
+  }
+}
+@media (max-width: 359px) {
+  .shortcuts {
+    grid-template-columns: 1fr 1.25fr 1.1fr 1fr;
   }
 }

@@ -870,7 +870,15 @@ main[inert] {
   overflow: auto;
 }
 @media (max-width: 960px) {
-  .chatMode .top, .chatMode .tripTools { display: none; }
+  .chatMode .top { display: none; }
+  .app.chatMode .tripTools {
+    flex: none;
+    width:100%;
+    padding-top:env(safe-area-inset-top);
+    margin-bottom:0;
+  }
+  .chatMode .tripTools [data-page="Chat"] { --accent:#036a96; }
+  @media (max-height:500px) { .app.chatMode .tripTools {display:none;} }
 }
 @media (min-width: 961px) {
   .chatMode .top, .chatMode .tripTools, .app.chatMode .content {

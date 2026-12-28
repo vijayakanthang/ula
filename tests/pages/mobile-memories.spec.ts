@@ -1,0 +1,90 @@
+import { expect, test } from "@playwright/test";
+
+for (const width of [320, 390]) {
+  test(
+    "Mobile album navigation and consent at " + width + "px",
+    async ({ browser, baseURL }) => {
+      const page = await browser.newPage({
+        baseURL,
+        viewport: { width, height: width === 320 ? 640 : 844 },
+        isMobile: true,
+        hasTouch: true,
+      });
+      const button = (name: string) =>
+        page.getByRole("button", { name, exact: true });
+      const fits = async () =>
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBe(width);
+      await page.goto("/trips#Sample");
+      await page.locator(".hero").waitFor();
+      await page.locator(".tripTools").getByText("Memories").click();
+      await button("Add photos").click();
+      await page
+        .locator("input[type=file]")
+        .setInputFiles(["public/hills.webp", "public/hills-mobile.webp"]);
+      await page
+        .getByRole("combobox", { name: "Day", exact: true })
+        .selectOption("4");
+      await page.getByLabel("Caption").fill("Hill station");
+      await expect(page.getByLabel(/Allow the leader/)).not.toBeChecked();
+      await fits();
+      await button("Save to album").click();
+      await button("Day 4").click();
+      await expect(button("View full photo")).toHaveCount(2);
+      await button("View full photo").first().click();
+      const viewer = page.getByRole("dialog");
+      await expect(viewer).toContainText("1 of 2");
+      const photo = viewer.getByRole("img");
+      const touch = async (type: string, x: number) =>
+        photo.evaluate(
+          (img, [type, x]: [string, number]) => {
+            const point = new Touch({
+              identifier: 1,
+              target: img,
+              clientX: x,
+              clientY: 160,
+            });
+            img.dispatchEvent(
+              new TouchEvent(type, {
+                bubbles: true,
+                touches: type === "touchend" ? [] : [point],
+                changedTouches: [point],
+              }),
+            );
+          },
+          [type, x] as [string, number],
+        );
+      await touch("touchstart", 225);
+      await touch("touchend", 45);
+      await expect(viewer).toContainText("2 of 2");
+      await viewer.getByLabel("Allow in public story").check();
+      await button("Next photo").click();
+      await expect(
+        viewer.getByLabel("Allow in public story"),
+      ).not.toBeChecked();
+      await button("Previous photo").click();
+      await expect(viewer.getByLabel("Allow in public story")).toBeChecked();
+      await button("Like").click();
+      await button("Comments (0)").click();
+      await page.getByLabel("Comment", { exact: true }).fill("Nice view");
+      await button("Post comment").click();
+      await expect(viewer).toContainText("Nice view");
+      expect(
+        await viewer.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
+      await button("Close photo").click();
+      await button("Day 2").click();
+      await expect(page.getByText("No photos for day 2 yet")).toBeVisible();
+      await button("Add photos").click();
+      await expect(
+        page.getByRole("combobox", { name: "Day", exact: true }),
+      ).toHaveValue("2");
+      await button("Cancel upload").click();
+      await button("All days").click();
+      await expect(button("View full photo")).toHaveCount(2);
+      await fits();
+      await page.close();
+    },
+  );
+}
