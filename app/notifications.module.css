@@ -50,3 +50,44 @@
 .entry:hover {
   border-color: var(--orange);
 }
+.preferences {
+  border-radius: 16px;
+  background: white;
+  border: 1px solid var(--line);
+  padding: 0 16px;
+}
+.preferences summary {
+  padding-block: 14px;
+  cursor: pointer;
+  font-weight: 650;
+}
+.preferences summary svg {
+  vertical-align: middle;
+  color: #08766d;
+  margin-inline: 4px;
+}
+.preferences .bar {
+  border-top: 1px solid var(--line);
+  padding-block: 14px;
+}
+.preferences small {
+  flex: 1 1 240px;
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+}
+.empty svg {
+  color: #08766d;
+}
+.empty p {
+  color: var(--muted);
+}
+.empty button {
+  margin-top: 8px;
+}
+.center button {
+  min-height: 44px;
+}

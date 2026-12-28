@@ -46,10 +46,20 @@ async function exercise(viewport) {
     await fill("Password", password);
     await page.getByLabel("Birth date").fill("1990-01-01");
     await page.locator('button[type="submit"]').click();
-    await page.getByRole("button", { name: "Create trip",exact:true }).waitFor();
+    await page
+      .getByRole("button", { name: "Create trip", exact: true })
+      .waitFor();
     await click("Account");
     await check(signedIn, "Registration");
 
+    await click("Notifications");
+    await check(page.getByText(/You’re all caught up/), "Empty notifications");
+    assert.equal(await page.getByText(/Ooty getaway/).count(), 0);
+    assert.equal(
+      await page.getByRole("button", { name: "Mark all as read" }).isDisabled(),
+      true,
+    );
+    await click("Account");
     await click("Generate recovery key");
     await fill("Current password", password);
     await click("Generate recovery key");
@@ -62,12 +72,25 @@ async function exercise(viewport) {
     await click("Sign out");
     await signedIn.waitFor({ state: "detached" });
     await click("Account");
+    await page.route("**/api/reset", (route) =>
+      route.fulfill({ json: { enabled: true } }),
+    );
+    await click("Use a recovery key");
+    await click("Reset by email");
+    await check(page.getByLabel("Verified email address"), "Email recovery");
+    assert.equal(await page.locator('input[name="code"]').count(), 0);
+    await fill("Verified email address", email);
+    await click("Send reset code");
+    await check(page.getByLabel("Email reset code"), "Email reset code");
+    await click("Start over");
     await click("Use a recovery key");
     await fill("Username or email", email);
     await page.getByLabel(/^Recovery key/).fill(key);
     await fill("New password", replacement);
     await click("Reset password");
-    await page.getByRole("button", { name: "Create trip",exact:true }).waitFor();
+    await page
+      .getByRole("button", { name: "Create trip", exact: true })
+      .waitFor();
     await click("Account");
     await check(signedIn, "Password reset");
 

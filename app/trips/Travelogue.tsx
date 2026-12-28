@@ -153,7 +153,10 @@ export default function Travelogue({
   return (
     <PublicShell user={user} directory>
       <div className={s.page}>
-        <a className={s.back} href="/explore">
+        <a
+          className={s.back}
+          href={kind === "open" ? "/explore?mode=open" : "/explore"}
+        >
           <ArrowLeft size={18} />
           Explore trips
         </a>

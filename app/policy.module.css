@@ -1,0 +1,65 @@
+.page {
+  max-width: 780px;
+  margin: auto;
+  padding: 12px clamp(10px, 3vw, 24px) 40px;
+  overflow-wrap: anywhere;
+}
+.page header,
+.page nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.page header {
+  margin: 0 6px 12px;
+}
+.page a {
+  color: #08685e;
+}
+.page header a,
+.page nav a,
+.page article > a {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.page header a:first-child {
+  font: 800 28px var(--title);
+  color: var(--ink);
+}
+.page article {
+  padding: clamp(16px, 5vw, 46px);
+}
+.page nav {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+.page nav a {
+  font-size: 14px;
+  padding: 0 10px;
+  border-radius: 24px;
+}
+.page nav [aria-current] {
+  background: #ffeadb;
+  color: #95360d;
+}
+.page h1 {
+  margin: 24px 0 10px;
+  font-size: clamp(30px, 5vw, 40px);
+}
+.page h2 {
+  margin-top: 26px;
+  font-size: 22px;
+}
+.page p {
+  margin: 10px 0;
+  line-height: 1.75;
+  font-size: 16px;
+}
+.page a:hover {
+  text-decoration: underline;
+}

@@ -477,3 +477,24 @@
     margin-top: 8px;
   }
 }
+.results {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: -6px 0 10px;
+  font-size: 14px;
+  color: #52635c;
+}
+.results button {
+  color: #06655b;
+  border: none;
+  background: transparent;
+  padding: 0 6px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  flex: none;
+}
+.dialog select {
+  font-size: 16px;
+}

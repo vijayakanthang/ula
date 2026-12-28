@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, CalendarDays, Users, Plus, Ticket } from "lucide-react";
 import type { Shared } from "./contracts";
 import s from "./trips.module.css";
@@ -33,16 +33,23 @@ function Library({
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(true);
   const [code, setCode] = useState(invite);
-  const [preview, setPreview] = useState<{
-    name: string;
-    leader: string;
-    start: string;
-    end: string;
-    guest?: string;
-  } | null>();
+  const title = useRef<HTMLHeadingElement>(null);
+  const [retry, setRetry] = useState(0);
+  const complete = /^[a-z0-9]{12}$/i.test(code);
+  const [preview, setPreview] = useState<
+    | {
+        name: string;
+        leader: string;
+        start: string;
+        end: string;
+        guest?: string;
+      }
+    | null
+    | "offline"
+  >();
   useEffect(() => {
     setPreview(undefined);
-    if (!/^[a-z0-9]{12}$/i.test(code)) return;
+    if (!joining || !complete) return;
     const ctrl = new AbortController();
     fetch("/api", {
       method: "POST",
@@ -50,13 +57,19 @@ function Library({
       body: JSON.stringify({ action: "preview", data: { code } }),
       signal: ctrl.signal,
     })
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => {
+        if (r.status === 400) return null;
+        if (!r.ok) throw Error();
+        return r.json();
+      })
       .then((x) => {
         if (!ctrl.signal.aborted) setPreview(x);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!ctrl.signal.aborted) setPreview("offline");
+      });
     return () => ctrl.abort();
-  }, [code]);
+  }, [code, joining, complete, retry]);
   useEffect(() => {
     try {
       const previous = localStorage.getItem(storage);
@@ -81,11 +94,20 @@ function Library({
     .split(/[,\n]/)
     .map((v) => v.trim())
     .filter(Boolean);
-  const badDates = end && start && end < start;
-  const valid =
-    name.trim() &&
-    place.trim() &&
-    ((!start && !end) || (start && end && !badDates));
+  useEffect(() => {
+    if (editing) title.current?.focus();
+  }, [step, editing]);
+  const dateError =
+    !end && !start
+      ? ""
+      : !end || !start
+        ? "Choose both dates, or leave both blank."
+        : end < start
+          ? "Choose an end date on or after the start date."
+          : Date.parse(end) - Date.parse(start) > 365 * 86400000
+            ? "Trips can last up to 366 days."
+            : "";
+  const valid = name.trim() && place.trim() && !dateError;
   const tooMany = guests.length > 80 || guests.some((g) => g.length > 80);
   const duplicate =
     new Set(guests.map((g) => g.toLowerCase())).size !== guests.length;
@@ -109,6 +131,7 @@ function Library({
         onSubmit={(e) => {
           e.preventDefault();
           if (!valid) return change({ step: 0 });
+          if (step > 0 && (duplicate || tooMany)) return change({ step: 1 });
           if (step < 2) return change({ step: step + 1 });
           void run("create", {
             name: name.trim(),
@@ -130,7 +153,9 @@ function Library({
             <span key={i} data-filled={i <= step} />
           ))}
         </div>
-        <h2>{["Trip details", "Who’s coming?", "Review your trip"][step]}</h2>
+        <h2 ref={title} tabIndex={-1}>
+          {["Trip details", "Who’s coming?", "Review your trip"][step]}
+        </h2>
         {step === 0 ? (
           <>
             <label>
@@ -173,9 +198,9 @@ function Library({
                 />
               </label>
             </div>
-            {badDates && (
+            {dateError && (
               <div role="alert" className="negative">
-                Choose an end date on or after the start date.
+                {dateError}
               </div>
             )}
           </>
@@ -219,7 +244,7 @@ function Library({
             <span>Guests · {guests.join(", ") || "None yet"}</span>
           </div>
         )}
-        <div className={s.split}>
+        <div className={s.actions}>
           {step > 0 && (
             <button
               type="button"
@@ -234,11 +259,13 @@ function Library({
             className="primary"
             disabled={busy || !valid || (step > 0 && (duplicate || tooMany))}
           >
-            {step === 2
-              ? "Create trip"
-              : step === 1 && !guests.length
-                ? "Skip"
-                : "Continue"}{" "}
+            {busy
+              ? "Creating…"
+              : step === 2
+                ? "Create trip"
+                : step === 1 && !guests.length
+                  ? "Skip"
+                  : "Continue"}{" "}
             <ArrowRight size={17} />
           </button>
         </div>
@@ -259,6 +286,7 @@ function Library({
           className={"card stack " + s.joinOnly}
           onSubmit={(e) => {
             e.preventDefault();
+            if (!complete || !preview || preview === "offline") return;
             const value = code.trim();
             if (!user) {
               try {
@@ -275,7 +303,10 @@ function Library({
           <label>
             Invite code
             <input
-              autoFocus
+              autoCapitalize="characters"
+              spellCheck={false}
+              autoComplete="off"
+              aria-describedby="invite-feedback"
               value={code}
               required
               pattern="[a-zA-Z0-9]{12}"
@@ -290,43 +321,61 @@ function Library({
                     new URLSearchParams(value.slice(value.indexOf("?"))).get(
                       "invite",
                     ) || "";
+                if (code !== value) setPreview(undefined);
                 setCode(value);
               }}
             />
           </label>
-          {preview === null ? (
-            <small role="alert">
-              Invite unavailable. Ask for a fresh link.
-            </small>
-          ) : (
-            preview && (
-              <div className="stack">
-                <strong>
-                  {preview.name} · Led by {preview.leader}
-                </strong>
-                {preview.start
-                  ? date(preview.start) + " – " + date(preview.end)
-                  : "Dates flexible"}
-                {preview.guest && (
-                  <span>
-                    Joining will claim {preview.guest}’s existing share.
-                  </span>
-                )}
+          <div id="invite-feedback" aria-live="polite">
+            {!complete ? (
+              <small className="muted">
+                Paste your invite link or enter the 12-character code.
+              </small>
+            ) : preview === "offline" ? (
+              <div className={s.split}>
+                <small>
+                  Couldn’t check this invite. Check your connection.
+                </small>
+                <button type="button" onClick={() => setRetry((n) => n + 1)}>
+                  Retry
+                </button>
               </div>
-            )
-          )}
+            ) : preview === undefined ? (
+              <small>Checking invite…</small>
+            ) : preview === null ? (
+              <small role="alert">
+                Invite unavailable. Ask for a fresh link.
+              </small>
+            ) : (
+              preview && (
+                <div className={"stack " + s.review}>
+                  <strong>
+                    {preview.name} · Led by {preview.leader}
+                  </strong>
+                  {preview.start
+                    ? date(preview.start) + " – " + date(preview.end)
+                    : "Dates flexible"}
+                  {preview.guest && (
+                    <span>
+                      Joining will claim {preview.guest}’s existing share.
+                    </span>
+                  )}
+                </div>
+              )
+            )}
+          </div>
           <button
-            disabled={busy || !code.trim() || preview === null}
+            disabled={busy || !complete || !preview || preview === "offline"}
             className="primary"
           >
-            {user ? "Join trip" : "Sign in to join"}
+            {busy ? "Joining…" : user ? "Join trip" : "Sign in to join"}
           </button>
         </form>
       </section>
     );
   const hasDraft = Object.values(draft).some(Boolean);
   return (
-    <section className="stack">
+    <section className={"stack " + s.library}>
       <div className={s.libraryHead}>
         <div>
           <h2>My trips</h2>
@@ -336,7 +385,7 @@ function Library({
               : "Plan your first trip or join your friends."}
           </p>
         </div>
-        <div className="row">
+        <div className={s.actions}>
           <button disabled={busy} onClick={() => go("Join")}>
             <Ticket size={18} />
             Join trip

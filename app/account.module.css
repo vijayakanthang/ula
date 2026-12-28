@@ -253,3 +253,21 @@
   min-height: 28px;
   margin-block: -8px;
 }
+.account .password button {
+  width: 44px;
+  min-height: 44px;
+  right: 1px;
+}
+.account .passwordHead button,
+.account .switchMode button,
+.account .quiet,
+.account .back {
+  min-height: 44px;
+}
+.account .credentials input:not([type="checkbox"]) {
+  min-height: 48px;
+}
+.account summary {
+  cursor: pointer;
+  padding-block: 12px;
+}
