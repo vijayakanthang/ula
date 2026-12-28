@@ -155,3 +155,33 @@
     gap: 6px;
   }
 }
+.host {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  background: #effbf4;
+  border: 1px solid #d4e9dc;
+  padding: clamp(12px, 2vw, 20px);
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+}
+.host p {
+  margin: 0;
+  line-height: 1.5;
+}
+.host input,
+.host textarea {
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+}
+.expectations {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.expectations legend {
+  font-weight: 700;
+  margin-bottom: 10px;
+}

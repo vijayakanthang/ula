@@ -1,3 +1,4 @@
+import { identityProviders } from "./providers";
 import { publish, projection } from "./publication";
 import { notifyChat } from "./pushService";
 import { after } from "next/server";
@@ -269,7 +270,10 @@ export async function POST(req: NextRequest) {
         return false;
       });
     } else if (action === "request") {
-      if (!identity.account?.data.identities?.phone)
+      if (
+        identityProviders().phone &&
+        !identity.account?.data.identities?.phone
+      )
         return error("Verify your phone before requesting a seat.", 403);
       check(
         !m &&

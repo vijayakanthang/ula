@@ -29,10 +29,7 @@ test("anonymous feed", async ({ page }) => {
   await expect(page).toHaveURL("/");
 });
 test("read a public card", async ({ page }) => {
-  await page
-    .getByText("Five days by the lake")
-    .first()
-    .click();
+  await page.getByText("Five days by the lake").first().click();
   await expect(page).toHaveURL("/trips/public/kodaikanal-5d");
 });
 test("resume planning", async ({ page }) => {
@@ -65,4 +62,17 @@ test("accessible contrast and targets", async ({ page }) => {
       ),
     ).toEqual([]);
   }
+});
+test("device bookmarks survive reload and support filtering", async ({
+  page,
+}) => {
+  const mark = page.getByRole("button", { name: /Save trip ·/ });
+  await mark.click();
+  await page.reload();
+  await page.getByText("Saved on this device", { exact: true }).click();
+  await expect(mark).toHaveAttribute("aria-pressed", "true");
+  await mark.click();
+  await expect(
+    page.getByText("No trips saved on this device yet"),
+  ).toBeVisible();
 });

@@ -175,14 +175,26 @@ console.log(
 await patch(leader, {
   open: { title: "Open seats", seats: 1, details: "Day trip", cost: 200 },
 });
-await visitor("request", { id, text: "Interested",phoneVerified:true },403);
-// Provision a verified identity only in the disposable local account fixture.
-const {readFileSync,writeFileSync}=await import("node:fs")
-const {createHash}=await import("node:crypto")
-const readerKey=".data/account-"+createHash("sha256").update(reader.email).digest("hex")
-const verified=JSON.parse(readFileSync(readerKey,"utf8"))
-verified.data.identities={phone:createHash("sha256").update(crypto.randomUUID()).digest("hex")}
-writeFileSync(readerKey,JSON.stringify(verified))
+const discovery = await fetch(
+  "http://127.0.0.1:3000/api/discovery?kind=open&id=" + id,
+);
+if ((await discovery.json()).phoneRequired) {
+  await visitor(
+    "request",
+    { id, text: "Interested", phoneVerified: true },
+    403,
+  );
+  // Provision a verified identity only in the disposable local account fixture.
+  const { readFileSync, writeFileSync } = await import("node:fs");
+  const { createHash } = await import("node:crypto");
+  const readerKey =
+    ".data/account-" + createHash("sha256").update(reader.email).digest("hex");
+  const verified = JSON.parse(readFileSync(readerKey, "utf8"));
+  verified.data.identities = {
+    phone: createHash("sha256").update(crypto.randomUUID()).digest("hex"),
+  };
+  writeFileSync(readerKey, JSON.stringify(verified));
+}
 await visitor("request", { id, text: "Interested" });
 await visitor("deleteAccount", { current: reader.password }, 400);
 await visitor("blockTrip", { id, blocked: true });

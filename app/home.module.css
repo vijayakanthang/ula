@@ -1,3 +1,25 @@
+.overview .host {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  text-align: left;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #d4e9dc;
+  border-radius: 16px;
+  padding: 14px;
+  margin-top: 14px;
+  background: #effbf4;
+  color: #095f58;
+  white-space: normal;
+}
+.host small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.4;
+  margin-top: 3px;
+}
+
 .overview .banner {
   padding: 22px 30px;
   background-image:

@@ -129,10 +129,10 @@
   color: #fff;
   background: #09665c;
 }
-.switch button:last-child[aria-pressed="true"] {
+.switch button:last-of-type[aria-pressed="true"] {
   background: #683bb0;
 }
-.strip {
+.filterRow {
   overflow-x: auto;
   scrollbar-width: thin;
   scrollbar-color: #d2c7b5 transparent;
@@ -473,7 +473,7 @@
   .tools button {
     padding-inline: 11px;
   }
-  .strip {
+  .filterRow {
     margin-top: 8px;
   }
 }
@@ -497,4 +497,103 @@
 }
 .dialog select {
   font-size: 16px;
+}
+.hero {
+  padding-block: 14px;
+  gap: 7px;
+}
+.hero p {
+  margin: 0;
+  max-width: 54%;
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+.cta {
+  flex-wrap: wrap;
+}
+.cta a:nth-child(3) {
+  background: #e1f6f1;
+  color: #07554c;
+  border-color: #7cb7a5;
+}
+.cta a:nth-child(4) {
+  background: #f4edff;
+  color: #57348b;
+  border-color: #b69dd9;
+}
+.switch a {
+  border-radius: 14px;
+  padding: 7px 16px;
+  text-align: center;
+}
+.switch a:hover {
+  background: #fffaf3;
+}
+.filterRow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.saved,
+.bookmark {
+  color: #105c50;
+  border-radius: 30px;
+  background: #fff;
+  border: 1px solid #b1cdc5;
+  flex: none;
+}
+.saved {
+  font-size: 13px;
+  padding: 8px 12px;
+}
+.saved[aria-pressed="true"],
+.bookmark[aria-pressed="true"] {
+  background: #105c50;
+  color: white;
+}
+.card .bookmark {
+  position: absolute;
+  bottom: 8px;
+  right: 64px;
+  width: 44px;
+  padding: 0;
+}
+.more {
+  padding-right: 100px;
+}
+@container (max-width:770px) {
+  .cta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 420px;
+  }
+  .cta a {
+    padding: 6px;
+    white-space: normal;
+    text-align: center;
+  }
+  .hero p {
+    max-width: 75%;
+  }
+}
+@container (max-width:600px) {
+  .hero p {
+    max-width: 100%;
+    font-size: 13px;
+  }
+  .switch a {
+    padding-inline: 6px;
+    font-size: 13px;
+    flex: auto;
+  }
+}
+@container (max-width:360px) {
+  .cta a:nth-child(3) svg {
+    display: none;
+  }
+  .switch button,
+  .switch a {
+    padding-inline: 4px;
+  }
 }

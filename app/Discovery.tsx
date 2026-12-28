@@ -1,8 +1,11 @@
 "use client";
+import { coverFor } from "./cover";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   BadgeCheck,
+  Bookmark,
+  Lightbulb,
   CalendarDays,
   Compass,
   Copy,
@@ -89,7 +92,29 @@ function summary(listing: Listing, open: boolean) {
 }
 type Entry = ReturnType<typeof summary>[number];
 
-function Card({ entry, signedIn }: { entry: Entry; signedIn: boolean }) {
+const storageKey = "ula-saved-trips";
+function readBookmarks(): Set<string> {
+  try {
+    const value = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
+    if (Array.isArray(value))
+      return new Set(value.filter((path) => typeof path === "string"));
+  } catch {
+    // Browsers may restrict storage.
+  }
+  return new Set();
+}
+
+function Card({
+  entry,
+  signedIn,
+  saved,
+  toggle,
+}: {
+  entry: Entry;
+  signedIn: boolean;
+  saved: boolean;
+  toggle: (path: string) => void;
+}) {
   const { story, preview, item, days, daily, place, path } = entry;
   const cover = story?.photos?.[0];
   const action = preview ? "Request to join" : "Clone this plan";
@@ -97,7 +122,7 @@ function Card({ entry, signedIn }: { entry: Entry; signedIn: boolean }) {
     <article className={s.card}>
       <a className={s.view} href={path}>
         <div className={s.cover}>
-          <img loading="lazy" alt="" src={cover || "/hills-mobile.webp"} />
+          <img loading="lazy" alt="" src={cover || coverFor(place)} />
           {preview ? (
             <span className={s.open}>
               Open Trip · {preview.seats}{" "}
@@ -163,6 +188,16 @@ function Card({ entry, signedIn }: { entry: Entry; signedIn: boolean }) {
           View trip <ArrowRight size={18} />
         </span>
       </a>
+      <button
+        className={s.bookmark}
+        type="button"
+        aria-label={"Save trip · " + item.title}
+        title={saved ? "Remove from this device" : "Save on this device"}
+        aria-pressed={saved}
+        onClick={() => toggle(path)}
+      >
+        <Bookmark size={19} fill={saved ? "currentColor" : "none"} />
+      </button>
       <a
         className={s.action}
         aria-label={action + " · " + item.title}
@@ -190,6 +225,27 @@ export default function Discovery({
   const [query, setQuery] = useState("");
   const [vibe, setVibe] = useState(0);
   const [filters, setFilters] = useState(defaults);
+  const [bookmarks, setBookmarks] = useState<Set<string>>(new Set());
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [storageError, setStorageError] = useState(false);
+  useEffect(() => {
+    const sync = () => setBookmarks(readBookmarks());
+    sync();
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
+  function toggleBookmark(path: string) {
+    const next = readBookmarks();
+    if (next.has(path)) next.delete(path);
+    else next.add(path);
+    try {
+      localStorage.setItem(storageKey, JSON.stringify([...next]));
+      setBookmarks(next);
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
+    }
+  }
   const dialog = useRef<HTMLDialogElement>(null);
   const signedIn = !!session.user;
   useEffect(() => {
@@ -200,6 +256,7 @@ export default function Discovery({
       setVibe(saved.vibe);
       setFilters(saved.filters);
       setOpen(saved.open);
+      setSavedOnly(!!saved.savedOnly);
     } else if (directory) {
       setOpen(params.get("mode") === "open");
     }
@@ -211,7 +268,7 @@ export default function Discovery({
     history.replaceState(
       {
         ...history.state,
-        discovery: { directory, query, vibe, filters, open },
+        discovery: { directory, query, vibe, filters, open, savedOnly },
       },
       "",
     );
@@ -223,13 +280,14 @@ export default function Discovery({
     filters.group,
     filters.low || filters.high !== defaults.high,
   ].filter(Boolean).length;
-  const hasSearch = query.trim() || activeCount;
+  const hasSearch = query.trim() || activeCount || savedOnly;
   const inOpen = open || vibe === 6;
   const list = session.listings.flatMap((l) =>
     summary(l, inOpen || (!directory && !l.story)),
   );
   const matching = list
-    .filter(({ words, daily, days, story }) => {
+    .filter(({ words, daily, days, story, path }) => {
+      if (savedOnly && !bookmarks.has(path)) return false;
       if (!words.toLowerCase().includes(query.trim().toLowerCase()))
         return false;
       if (vibes[vibe].pattern && !vibes[vibe].pattern.test(words)) return false;
@@ -265,6 +323,7 @@ export default function Discovery({
       return (b.story?.publishedAt ?? 0) - (a.story?.publishedAt ?? 0);
     });
   const reset = () => {
+    setSavedOnly(false);
     setVibe(0);
     setQuery("");
     setFilters(defaults);
@@ -324,6 +383,9 @@ export default function Discovery({
                 {title}
               </button>
             ))}
+            <a href="/ideas" onClick={rememberSearch}>
+              Trip ideas
+            </a>
           </div>
           <div className={s.tools}>
             {search}
@@ -341,6 +403,10 @@ export default function Discovery({
           <h1>
             Where’s your next <em>ula?</em>
           </h1>
+          <p>
+            Discover real itineraries, compare costs and find people to travel
+            with.
+          </p>
           {search}
           <div className={s.cta}>
             <a href={gate("/trips/new", signedIn)}>
@@ -350,6 +416,12 @@ export default function Discovery({
             <a href={gate("/trips/join", signedIn)}>
               <Ticket size={18} />
               Join with code
+            </a>
+            <a href="/explore?mode=open" onClick={rememberSearch}>
+              <Users size={18} /> Find travel buddies
+            </a>
+            <a href="/ideas" onClick={rememberSearch}>
+              <Lightbulb size={18} /> Share an idea
             </a>
           </div>
           <svg aria-hidden="true" viewBox="0 0 300 85" fill="none">
@@ -364,7 +436,23 @@ export default function Discovery({
           </svg>
         </section>
       )}
-      {chips()}
+      <div className={s.filterRow}>
+        <button
+          type="button"
+          className={s.saved}
+          aria-pressed={savedOnly}
+          onClick={() => setSavedOnly(!savedOnly)}
+        >
+          <Bookmark size={16} fill={savedOnly ? "currentColor" : "none"} />{" "}
+          Saved on this device
+        </button>
+        {chips()}
+      </div>
+      {storageError && (
+        <p role="alert">
+          Couldn’t update saved trips. Check your browser’s storage permissions.
+        </p>
+      )}
       <div className={s.heading}>
         <h2>
           {inOpen
@@ -413,18 +501,26 @@ export default function Discovery({
           }}
         >
           {matching.map((entry) => (
-            <Card key={entry.path} entry={entry} signedIn={signedIn} />
+            <Card
+              key={entry.path}
+              entry={entry}
+              signedIn={signedIn}
+              saved={bookmarks.has(entry.path)}
+              toggle={toggleBookmark}
+            />
           ))}
         </div>
       ) : (
         <div className={s.empty} role="status">
           <Compass size={38} />
           <h3>
-            {hasSearch
-              ? "No trips match those filters yet"
-              : inOpen
-                ? "No open trips yet"
-                : "No public stories yet"}
+            {savedOnly && !bookmarks.size
+              ? "No trips saved on this device yet"
+              : hasSearch
+                ? "No trips match those filters yet"
+                : inOpen
+                  ? "No open trips yet"
+                  : "No public stories yet"}
           </h3>
           {hasSearch ? (
             <button onClick={reset}>Clear filters</button>

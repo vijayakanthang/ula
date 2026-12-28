@@ -6,6 +6,7 @@ import { QRCodeSVG } from "qrcode.react";
 import type { Shared } from "./contracts";
 import { outstanding, paise } from "./finance";
 import { canTransition } from "./membership";
+import { expectations, listingDetails, readDetails } from "./open-listing";
 import s from "./members.module.css";
 
 function Invite({ code, guest }: { code: string; guest?: string }) {
@@ -116,6 +117,7 @@ export default function Members({ trip, me, update, act, go }: Shared) {
     admin = leader || me.role === "Co-leader",
     demo = trip.id === "demo";
   const [edit, setEdit] = useState(false);
+  const [listingError, setListingError] = useState("");
   const [listing, setListing] = useState(false);
   const manage = useRef<HTMLDialogElement>(null);
   const [person, setPerson] = useState("");
@@ -125,6 +127,17 @@ export default function Members({ trip, me, update, act, go }: Shared) {
   const pending =
     outstanding(trip) > 0 || trip.payments.some((p) => !p.confirmed);
   const open = trip.open;
+  const canHost =
+    leader && !demo && !["Cancelled", "Completed"].includes(trip.stage);
+  const publicFields = readDetails(open?.details);
+  useEffect(() => {
+    if (history.state?.tripId !== trip.id) return;
+    const { membersAction, ...rest } = history.state;
+    if (!membersAction) return;
+    history.replaceState(rest, "");
+    if (membersAction === "invite") invite.current?.showModal();
+    if (membersAction === "listing" && canHost) setListing(true);
+  }, [trip.id, canHost]);
   const current = trip.members.filter((m) => !trip.departed?.includes(m.id));
   const m = current.find((member) => member.id === person);
   useEffect(() => {
@@ -161,6 +174,158 @@ export default function Members({ trip, me, update, act, go }: Shared) {
               My trips
             </button>
           </div>
+        )}
+        {canHost && (
+          <section className={s.host}>
+            <div className={s.heading}>
+              <h2>Open trip</h2>
+              {!listing && (
+                <button
+                  onClick={() => {
+                    setListingError("");
+                    setListing(true);
+                  }}
+                >
+                  {open ? "Edit listing" : "Create listing"}
+                </button>
+              )}
+            </div>
+            {!listing && (
+              <p>
+                {open
+                  ? open.title + " · " + open.seats + " seats available"
+                  : "Publish a public listing so other travellers can request to join. You decide who gets in."}
+              </p>
+            )}
+            {open && !listing && (
+              <a href={"/trips/open/" + trip.id + "#questions"}>
+                View public listing and answer questions
+              </a>
+            )}
+            {listing && (
+              <form
+                className="stack"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const data = new FormData(e.currentTarget);
+                  const details = listingDetails(data);
+                  if (
+                    details.length > 6000 ||
+                    !String(data.get("details")).trim()
+                  ) {
+                    setListingError(
+                      details.length > 6000
+                        ? "Shorten your description and expectations to 6,000 characters in total."
+                        : "Enter a public description.",
+                    );
+                    return;
+                  }
+                  setListingError("");
+                  try {
+                    await act("update", {
+                      patch: {
+                        open: {
+                          title: String(data.get("title")).trim(),
+                          details,
+                          seats: Number(data.get("seats")),
+                          cost: paise(String(data.get("cost"))),
+                        },
+                      },
+                    });
+                    setListing(false);
+                  } catch {
+                    setListingError(
+                      "Couldn’t save your listing. Check your connection and try again.",
+                    );
+                  }
+                }}
+              >
+                <p>
+                  Anyone can see the destination <strong>{trip.place}</strong>{" "}
+                  and what you enter below. Leave out exact dates, meeting
+                  points, stays, names and contact details.
+                </p>
+                <label>
+                  Listing title
+                  <input
+                    required
+                    pattern=".*\S.*"
+                    name="title"
+                    placeholder="A weekend in the hills"
+                    maxLength={6000}
+                    defaultValue={open?.title ?? ""}
+                  />
+                </label>
+                <div className={s.fields}>
+                  <label>
+                    Available seats
+                    <input
+                      type="number"
+                      min="1"
+                      max="100000"
+                      name="seats"
+                      required
+                      defaultValue={open?.seats ?? 1}
+                    />
+                  </label>
+                  <label>
+                    Cost per person (₹)
+                    <input
+                      inputMode="decimal"
+                      pattern="[0-9]{1,9}([.][0-9]{1,2})?"
+                      title="Enter an amount with up to two decimal places"
+                      required
+                      name="cost"
+                      defaultValue={open ? open.cost / 100 : ""}
+                    />
+                  </label>
+                </div>
+                <fieldset className={s.expectations}>
+                  <legend>What to expect (optional)</legend>
+                  <div className={s.fields}>
+                    {expectations.map(([name, example]) => (
+                      <label key={name}>
+                        {name}
+                        <input
+                          name={name}
+                          placeholder={example}
+                          defaultValue={publicFields[name]}
+                          maxLength={240}
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <label>
+                  Public description
+                  <textarea
+                    required
+                    name="details"
+                    maxLength={6000}
+                    rows={4}
+                    placeholder="Tell travellers about the group, activities and what to bring."
+                    defaultValue={publicFields.details}
+                  />
+                </label>
+                {listingError && <p role="alert">{listingError}</p>}
+                <div className="row">
+                  <button className="primary">
+                    {open ? "Save listing" : "Publish listing"}
+                  </button>
+                  <button type="button" onClick={() => setListing(false)}>
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
+            {open && !listing && (
+              <div className="row">
+                <button onClick={() => update({ open: null })}>
+                  Unpublish listing
+                </button>
+              </div>
+            )}
+          </section>
         )}
         {nominee && (leader || nominee.id === me.id) && (
           <div className={s.panel}>
@@ -604,104 +769,6 @@ export default function Members({ trip, me, update, act, go }: Shared) {
             </button>
           </details>
         )}
-      {leader && !demo && !["Cancelled", "Completed"].includes(trip.stage) && (
-        <section className="card stack">
-          <div className={s.heading}>
-            <h2>Open trip</h2>
-            {!listing && (
-              <button onClick={() => setListing(true)}>
-                {open ? "Edit listing" : "Create listing"}
-              </button>
-            )}
-          </div>
-          {!listing && (
-            <p>
-              {open
-                ? open.title + " · " + open.seats + " seats available"
-                : "Publish a public listing so other travellers can request to join. You decide who gets in."}
-            </p>
-          )}
-          {listing && (
-            <form
-              className="stack"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const data = new FormData(e.currentTarget);
-                update({
-                  open: {
-                    title: String(data.get("title")).trim(),
-                    details: String(data.get("details")).trim(),
-                    seats: Number(data.get("seats")),
-                    cost: paise(String(data.get("cost"))),
-                  },
-                });
-                setListing(false);
-              }}
-            >
-              <label>
-                Listing title
-                <input
-                  required
-                  pattern=".*\S.*"
-                  name="title"
-                  defaultValue={open?.title ?? trip.name}
-                />
-              </label>
-              <div className={s.fields}>
-                <label>
-                  Available seats
-                  <input
-                    type="number"
-                    min="1"
-                    max="100000"
-                    name="seats"
-                    required
-                    defaultValue={open?.seats ?? 1}
-                  />
-                </label>
-                <label>
-                  Cost per person (₹)
-                  <input
-                    inputMode="decimal"
-                    pattern="[0-9]{1,9}([.][0-9]{1,2})?"
-                    title="Enter an amount with up to two decimal places"
-                    required
-                    name="cost"
-                    defaultValue={open ? open.cost / 100 : ""}
-                  />
-                </label>
-              </div>
-              <label>
-                Public description
-                <textarea
-                  required
-                  name="details"
-                  defaultValue={open?.details}
-                />
-              </label>
-              <p className="muted">
-                Your destination and listing details will be public. Leave out
-                private contact information.
-              </p>
-              <div className="row">
-                <button className="primary">
-                  {open ? "Save listing" : "Publish listing"}
-                </button>
-                <button type="button" onClick={() => setListing(false)}>
-                  Cancel
-                </button>
-              </div>
-            </form>
-          )}
-          {open && !listing && (
-            <div className="row">
-              <button onClick={() => update({ open: null })}>
-                Unpublish listing
-              </button>
-            </div>
-          )}
-        </section>
-      )}
     </div>
   );
 }

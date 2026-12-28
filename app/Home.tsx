@@ -15,6 +15,7 @@ import {
   CalendarPlus,
   MessageCircle,
   Images,
+  Compass,
 } from "lucide-react";
 import type { Props, Member } from "./model";
 import styles from "./home.module.css";
@@ -68,6 +69,14 @@ export default function Home({ trip: t, me, go }: Props) {
       "",
     );
   }
+  const canInvite =
+    t.id !== "demo" &&
+    (me.role === "Leader" || me.role === "Co-leader") &&
+    !["Completed", "Cancelled"].includes(t.stage);
+  function openMembers(action: "invite" | "listing") {
+    go("Members");
+    history.replaceState({ ...history.state, membersAction: action }, "");
+  }
   const packed = t.items.filter((x) => x.done).length;
   const date = !t.start
     ? ""
@@ -105,9 +114,19 @@ export default function Home({ trip: t, me, go }: Props) {
               <Face key={m.id} member={m} />
             ))}
           </button>
-          <button className="invite" onClick={() => go("Members")}>
-            <Plus size={16} /> Invite
-          </button>
+          {canInvite ? (
+            <button
+              className="invite"
+              onClick={() => openMembers("invite")}
+              aria-haspopup="dialog"
+            >
+              <Plus size={16} /> Invite friends
+            </button>
+          ) : (
+            <button className="invite" onClick={() => go("Members")}>
+              Members
+            </button>
+          )}
         </div>
       </section>
       <div className={styles.shortcuts} role="group" aria-label="Quick actions">
@@ -131,6 +150,20 @@ export default function Home({ trip: t, me, go }: Props) {
           Photos
         </button>
       </div>
+      {canInvite && me.role === "Leader" && (
+        <button className={styles.host} onClick={() => openMembers("listing")}>
+          <Compass size={22} />
+          <span>
+            <strong>{t.open ? "Manage listing" : "Open trip"}</strong>
+            <small>
+              {t.open
+                ? t.open.seats + " seats available on Explore"
+                : "Find travel companions on Explore. You approve each request."}
+            </small>
+          </span>
+          <ChevronRight size={19} />
+        </button>
+      )}
       <div className="dash">
         <section className="card itinerary">
           <div className="between">

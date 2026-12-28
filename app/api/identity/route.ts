@@ -1,3 +1,4 @@
+import { identityProviders as enabled } from "../providers";
 import { createHash, randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -20,17 +21,6 @@ function origin() {
   const url = new URL(process.env.ULA_ORIGIN!);
   if (url.protocol !== "https:" && url.hostname !== "localhost") throw Error();
   return url.origin;
-}
-function enabled() {
-  const e = process.env;
-  return {
-    google: !!(e.GOOGLE_CLIENT_ID && e.GOOGLE_CLIENT_SECRET),
-    phone: !!(
-      e.TWILIO_ACCOUNT_SID &&
-      e.TWILIO_AUTH_TOKEN &&
-      e.TWILIO_VERIFY_SERVICE_SID
-    ),
-  };
 }
 async function allowed(key: string, max: number, ms = 600000) {
   const id = "id-limit-" + hash(key),

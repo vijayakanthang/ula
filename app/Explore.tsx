@@ -165,7 +165,10 @@ function Card({
           Shared by {story.names.join(", ")}
         </small>
       )}
-      <p className={s.description + (selected ? "" : " " + s.clamp)}>
+      <p
+        style={{ whiteSpace: "pre-line" }}
+        className={s.description + (selected ? "" : " " + s.clamp)}
+      >
         {story?.text ?? open?.details}
       </p>
       <div className={s.meta}>
@@ -856,7 +859,7 @@ export function Moderation({ session, act }: Shared) {
           {l.open && (
             <>
               <h4>{l.open.title}</h4>
-              <p>{l.open.details}</p>
+              <p style={{ whiteSpace: "pre-line" }}>{l.open.details}</p>
             </>
           )}
           <strong>Reports ({reasons.length})</strong>
