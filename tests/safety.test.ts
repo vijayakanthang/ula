@@ -75,3 +75,24 @@ test("Withdraw targets the authenticated request even after unpublishing", () =>
   assert.deepEqual(record.pending, { b: "other" });
   assert.deepEqual(record.trip.requests, [{ id: "b" }]);
 });
+
+test("open-trip bookmarks are private, independent of stories and require an active listing", () => {
+  const { listing, record, view } = fixture();
+  const save = () =>
+    safetyAction(record, "visitor", "saveOpen", { saved: true });
+  assert.throws(save);
+  listing.open = record.trip.open = {
+    title: "Weekend",
+    details: "Museum walks",
+    seats: 2,
+    cost: 10000,
+  };
+  save();
+  assert.equal(view("visitor").listings[0].savedOpen, true);
+  assert.equal(view("visitor").listings[0].saved, false);
+  assert.equal(view("other").listings[0].savedOpen, false);
+  assert.equal(view().listings[0].savedOpen, false);
+  safetyAction(record, "visitor", "blockTrip", { blocked: true });
+  assert.throws(save);
+  assert.equal(view("visitor").listings.length, 0);
+});

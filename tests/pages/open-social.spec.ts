@@ -55,7 +55,33 @@ test("a host publishes, a visitor asks and applies, membership stays private", a
       .fill("Beach walks and a beginner surf lesson.");
     await page.getByRole("button", { name: "Publish listing" }).click();
     await expect(page.getByText("Edit listing")).toBeVisible();
-    await visitor.goto("/trips/open/" + id);
+    const link = "/trips/open/" + id;
+    const bookmark = (p: typeof page) =>
+      p
+        .locator("article")
+        .filter({ has: p.locator('a[href="' + link + '"]') })
+        .getByRole("button", { name: /Save trip/ });
+    await visitor.goto("/explore?mode=open");
+    await bookmark(visitor).click();
+    await expect(bookmark(visitor)).toHaveAttribute("aria-pressed", "true");
+    const fresh = await browser.newContext({
+      baseURL,
+      storageState: { cookies: await second.cookies(), origins: [] },
+    });
+    try {
+      const desktop = await fresh.newPage();
+      await desktop.goto("/");
+      await desktop.getByText("Saved to account", { exact: true }).click();
+      await expect(bookmark(desktop)).toHaveAttribute("aria-pressed", "true");
+      await desktop.goto("/explore?mode=open");
+      await bookmark(desktop).click();
+      await expect(bookmark(desktop)).toHaveAttribute("aria-pressed", "false");
+    } finally {
+      await fresh.close();
+    }
+    await visitor.reload();
+    await expect(bookmark(visitor)).toHaveAttribute("aria-pressed", "false");
+    await visitor.goto(link);
     await expect(visitor.locator("body")).not.toContainText("Private weekend");
     await visitor
       .getByLabel("Public question or reply")
