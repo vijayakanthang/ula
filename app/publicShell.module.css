@@ -28,7 +28,9 @@
   overflow: auto;
 }
 .shell .logo {
-  font: 800 32px var(--title);
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1;
   letter-spacing: -1.4px;
   gap: 9px;
   padding-left: 14px;

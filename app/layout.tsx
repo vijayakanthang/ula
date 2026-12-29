@@ -10,20 +10,6 @@ export const metadata = {
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <head>
-        <link
-          rel="preload"
-          as="image"
-          href="/hills-mobile.webp"
-          media="(max-width: 730px)"
-        />
-        <link
-          rel="preload"
-          as="image"
-          href="/hills.webp"
-          media="(min-width: 731px)"
-        />
-      </head>
       <body>{children}</body>
     </html>
   );

@@ -48,6 +48,8 @@ export async function GET(req: NextRequest) {
 
   // One snapshot at most per request. A bounded lifetime lets EventSource
   // reconnect between serverless function invocations without losing updates.
+  // Deliberate planning edits need fewer storage probes than conversation.
+  const interval = query.get("mode") === "workspace" ? 2000 : 1000;
   const until = Date.now() + 7000;
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
@@ -62,8 +64,8 @@ export async function GET(req: NextRequest) {
             send("data: " + JSON.stringify(memberView(row.trip, row.member)));
             break;
           }
-          if (Date.now() + 1000 > until) break;
-          await delay(1000, undefined, { signal: req.signal });
+          if (Date.now() + interval > until) break;
+          await delay(interval, undefined, { signal: req.signal });
           if (row.etag && (await currentEtag(key)) === row.etag) continue;
           const latest = await snapshot();
           if (!latest || latest.member.id !== initial.member.id) {

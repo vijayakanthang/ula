@@ -1,6 +1,7 @@
 "use client";
 import { sampleArt } from "../sampleArt";
 import { coverFor } from "../cover";
+import HostLink from "../community/HostLink";
 import Board from "../ideas/Board";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Share2, LockKeyhole, Flag, X, MapPin } from "lucide-react";
@@ -205,6 +206,7 @@ export default function Travelogue({
                 </b>
               </div>
             </div>
+            <HostLink key={path} slug={slug} kind={kind} />
             <div className={s.actions}>
               <button
                 className={s.primary}

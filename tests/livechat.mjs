@@ -1,4 +1,4 @@
-// Uses two disposable accounts on the local server. No external services required.
+// Uses three disposable accounts on the local server. No external services required.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 const baseURL = "http://localhost:" + Number(process.env.ULA_CHAT_PORT || 3000);
@@ -129,6 +129,42 @@ try {
   await click(desktop, "Expense card");
   assert.equal(await desktop.getByText("Private tea").count(), 0);
   await click(desktop, "Close");
+  // Keep the host on Members while a third account applies. No manual
+  // refresh or chat visit should be necessary for the request to appear.
+  const visitor = await client("Visitor", 390);
+  const subscribed = desktop.waitForResponse(
+    (r) => r.url().includes("mode=workspace") && r.status() === 200,
+  );
+  await desktop.locator('.tripTools [data-page="Members"]').click();
+  await subscribed;
+  await a.api("update", {
+    id,
+    revision: (await trip(a)).revision,
+    patch: {
+      open: { title: "Open seats", seats: 1, details: "Day trip", cost: 200 },
+    },
+  });
+  await visitor.api("request", { id, text: "Happy to join the hike" });
+  await desktop
+    .getByText("Happy to join the hike", { exact: true })
+    .waitFor({ timeout: 6000 });
+  assert.deepEqual((await trip(b)).requests, []);
+  assert.equal((await visitor.context.request.get(url)).status(), 404);
+  // The same screen reconciles membership even without EventSource.
+  await desktop.addInitScript(() => {
+    Object.defineProperty(window, "EventSource", { value: undefined });
+  });
+  await desktop.reload();
+  const intro = desktop.getByText("Happy to join the hike", { exact: true });
+  await intro.waitFor();
+  const pending = await trip(a);
+  await a.api("decide", {
+    id,
+    revision: pending.revision,
+    request: pending.requests[0].id,
+    accept: false,
+  });
+  await intro.waitFor({ state: "detached", timeout: 9500 });
   await a.api("remove", { id, revision: (await trip(a)).revision, member: me });
   await mobile
     .getByRole("log")
@@ -136,7 +172,7 @@ try {
     .waitFor({ state: "detached", timeout: 6000 });
   assert.equal((await b.context.request.get(url)).status(), 404);
   console.log(
-    "Bidirectional mobile and desktop chat, private data filtering, and membership revocation passed",
+    "Bidirectional mobile and desktop chat, live applications, polling fallback, private data filtering, and membership revocation passed",
   );
 } finally {
   await browser.close();

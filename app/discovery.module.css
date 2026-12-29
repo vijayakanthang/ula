@@ -206,6 +206,11 @@
   box-shadow: 0 6px 18px #62471f0d;
   min-width: 0;
 }
+/* Keep the first row immediately paintable and defer off-screen cards. */
+.card:nth-child(n + 4) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 470px;
+}
 .card:hover {
   box-shadow: 0 9px 26px #62471f20;
 }
@@ -410,6 +415,12 @@
   justify-content: space-between;
 }
 @media (max-width: 730px) {
+  .dialog form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dialog .tools {
+    flex-wrap: wrap;
+  }
   .dialog {
     width: 100%;
     height: auto;

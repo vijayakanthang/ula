@@ -327,37 +327,40 @@ export default function App({
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
   }, []);
-  const chatConnected = useRef(false);
-  const chatRevision = serverTrip?.revision;
-  const chatSelf = serverTrip?.self;
+  // One member-filtered stream covers the entire trip, including join decisions.
+  // Remember the last handshake through normal serverless reconnect gaps.
+  const lastStreamOpen = useRef(0);
+  const liveRevision = serverTrip?.revision;
+  const liveSelf = serverTrip?.self;
   useEffect(() => {
-    if (current !== "Chat" || !owner || !chatSelf || !window.EventSource)
+    if (!inTrip || id === "demo" || !owner || !liveSelf || !window.EventSource)
       return;
     let stream: EventSource | undefined;
     function close() {
       stream?.close();
       stream = undefined;
-      chatConnected.current = false;
+      lastStreamOpen.current = 0;
     }
     function connect() {
       close();
       if (document.hidden || !navigator.onLine) return;
       const params = new URLSearchParams({
         trip: id,
-        since: String(chatRevision ?? 0),
+        since: String(liveRevision ?? 0),
+        mode: chat ? "chat" : "workspace",
       });
       const source = new EventSource("/api/chat?" + params);
       stream = source;
       source.onopen = () => {
-        if (stream === source) chatConnected.current = true;
+        if (stream === source) lastStreamOpen.current = Date.now();
       };
       source.onerror = () => {
         if (stream !== source) return;
-        chatConnected.current = false;
         // Normal stream expiry reconnects automatically. A terminal error
         // (e.g. removed membership) requires a fresh session snapshot.
-        if (source.readyState === EventSource.CLOSED && !busy.current) {
-          refresh().catch(() => {});
+        if (source.readyState === EventSource.CLOSED) {
+          close();
+          if (!busy.current) refresh(true).catch(() => {});
         }
       };
       source.addEventListener("revoked", () => {
@@ -368,7 +371,7 @@ export default function App({
       source.onmessage = (event) => {
         if (stream !== source || busy.current) return;
         const updated: Trip = JSON.parse(event.data);
-        if (updated.id !== id || updated.self !== chatSelf) {
+        if (updated.id !== id || updated.self !== liveSelf) {
           close();
           refresh().catch(() => {});
           return;
@@ -399,24 +402,41 @@ export default function App({
       window.removeEventListener("online", connect);
       window.removeEventListener("offline", close);
     };
-  }, [id, current, owner, chatRevision, chatSelf]);
+  }, [id, inTrip, chat, owner, liveRevision, liveSelf]);
   useEffect(() => {
-    const timer = setInterval(() => {
-      if (
-        !chatConnected.current &&
-        (!document.hidden || browserAlertsEnabled(owner)) &&
-        !busy.current &&
-        (owner || id !== "demo" || current === "Trips" || current === "Explore")
-      )
-        refresh(
-          !!owner &&
-            ["Home", "Chat", "Money", "Memories", "Plan", "Members"].includes(
-              current,
-            ),
-        ).catch(() => {});
-    }, 12000);
+    const membersOnly = !!owner && inTrip;
+    let loading = false;
+    let lastLoad = Date.now();
+    const timer = setInterval(
+      async () => {
+        if (loading || busy.current || !navigator.onLine) return;
+        if (
+          !owner &&
+          id === "demo" &&
+          current !== "Trips" &&
+          current !== "Explore"
+        )
+          return;
+        const now = Date.now();
+        // A healthy stream sends only the current trip. Reconcile other trips
+        // less often for opted-in alerts, even when this tab is backgrounded.
+        if (document.hidden || now - lastStreamOpen.current < 10000) {
+          if (!browserAlertsEnabled(owner) || now - lastLoad < 60000) return;
+        }
+        lastLoad = now;
+        loading = true;
+        try {
+          await refresh(membersOnly);
+        } catch {
+          // Retry on the next tick if the stream has not recovered.
+        } finally {
+          loading = false;
+        }
+      },
+      membersOnly ? 6000 : 12000,
+    );
     return () => clearInterval(timer);
-  }, [id, current, owner]);
+  }, [id, current, inTrip, owner]);
   useEffect(() => {
     let active = true;
     setSyncError("");

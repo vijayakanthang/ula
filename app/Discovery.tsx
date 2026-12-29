@@ -1,7 +1,8 @@
 "use client";
 import { sampleArt } from "./sampleArt";
 import { coverFor } from "./cover";
-import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   BadgeCheck,
@@ -46,7 +47,10 @@ const vibes = [
   { label: "💸 Under ₹1,500/day" },
   { label: "✨ Open to join" },
 ];
-const typeLabels = ["Any destination", "Hill station", "Beach", "City"];
+const DiscoveryFilters = dynamic(() => import("./DiscoveryFilters"), {
+  loading: () => <p role="status">Loading filters…</p>,
+});
+export type DiscoverySettings = typeof defaults;
 const defaults = {
   duration: 0,
   group: 0,
@@ -55,8 +59,8 @@ const defaults = {
   type: 0,
   sort: "Newest",
 };
-const rupees = (paise: number) =>
-  "₹" + Math.round(paise / 100).toLocaleString("en-IN");
+const number = new Intl.NumberFormat("en-IN");
+const rupees = (paise: number) => "₹" + number.format(Math.round(paise / 100));
 const gate = (path: string, signedIn: boolean) =>
   signedIn ? path : "/login?returnTo=" + encodeURIComponent(path);
 function summary(listing: Listing, open: boolean) {
@@ -73,7 +77,9 @@ function summary(listing: Listing, open: boolean) {
     story?.text,
     preview?.details,
     ...(story?.plan || []).map((stop) => stop.title),
-  ].join(" ");
+  ]
+    .join(" ")
+    .toLowerCase();
   return [
     {
       story,
@@ -313,6 +319,7 @@ export default function Discovery({
       setSaving(false);
     }
   }
+  const [filtersRequested, setFiltersRequested] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const signedIn = !!session.user;
   useEffect(() => {
@@ -349,14 +356,18 @@ export default function Discovery({
   ].filter(Boolean).length;
   const hasSearch = query.trim() || activeCount || savedOnly;
   const inOpen = open || vibe === 6;
-  const list = session.listings.flatMap((l) =>
-    summary(l, inOpen || (!directory && !l.story)),
+  const needle = query.trim().toLowerCase();
+  const list = useMemo(
+    () =>
+      session.listings.flatMap((l) =>
+        summary(l, inOpen || (!directory && !l.story)),
+      ),
+    [session.listings, inOpen, directory],
   );
   const matching = list
     .filter(({ words, daily, days, story, path }) => {
       if (savedOnly && !bookmarks.has(path)) return false;
-      if (!words.toLowerCase().includes(query.trim().toLowerCase()))
-        return false;
+      if (!words.includes(needle)) return false;
       if (vibes[vibe].pattern && !vibes[vibe].pattern.test(words)) return false;
       if (vibe === 5 && (daily == null || daily >= 150000)) return false;
       const type =
@@ -467,7 +478,10 @@ export default function Discovery({
             {search}
             <button
               aria-haspopup="dialog"
-              onClick={() => dialog.current?.showModal()}
+              onClick={() => {
+                setFiltersRequested(true);
+                dialog.current?.showModal();
+              }}
             >
               <SlidersHorizontal size={18} /> Filters
               {activeCount > 0 && " (" + activeCount + ")"}
@@ -651,110 +665,17 @@ export default function Discovery({
                 <X size={20} />
               </button>
             </div>
-            {!open && (
-              <>
-                <fieldset>
-                  <legend>Budget per day</legend>
-                  <label>
-                    From {rupees(filters.low * 100)}
-                    <input
-                      type="range"
-                      min={0}
-                      max={10000}
-                      step={100}
-                      value={filters.low}
-                      onChange={(e) =>
-                        setFilters({
-                          ...filters,
-                          low: Math.min(+e.target.value, filters.high),
-                        })
-                      }
-                    />
-                  </label>
-                  <label>
-                    To{" "}
-                    {filters.high === 10000
-                      ? "any amount"
-                      : rupees(filters.high * 100)}
-                    <input
-                      type="range"
-                      min={0}
-                      max={10000}
-                      step={100}
-                      value={filters.high}
-                      onChange={(e) =>
-                        setFilters({
-                          ...filters,
-                          high: Math.max(+e.target.value, filters.low),
-                        })
-                      }
-                    />
-                  </label>
-                </fieldset>
-                {(["duration", "group"] as const).map((k) => (
-                  <fieldset key={k}>
-                    <legend>
-                      {k === "duration" ? "Duration" : "Group size"}
-                    </legend>
-                    <div className={s.pills}>
-                      {["Any", "1–2", "3–5", "6+"].map((n, i) => (
-                        <button
-                          type="button"
-                          key={n}
-                          aria-pressed={filters[k] === i}
-                          onClick={() => setFilters({ ...filters, [k]: i })}
-                        >
-                          {n}
-                          {k === "duration" && i > 0 ? " days" : ""}
-                        </button>
-                      ))}
-                    </div>
-                  </fieldset>
-                ))}
-              </>
-            )}
-            <label>
-              Destination type
-              <select
-                value={filters.type}
-                onChange={(e) =>
-                  setFilters({ ...filters, type: +e.target.value })
-                }
+            {filtersRequested && (
+              <DiscoveryFilters
+                filters={filters}
+                setFilters={setFilters}
+                open={open}
+                reset={reset}
+                count={matching.length}
               >
-                {typeLabels.map((label, i) => (
-                  <option key={label} value={i}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <fieldset>
-              <legend>Vibes</legend>
-              {chips(true)}
-            </fieldset>
-            {!open && (
-              <label>
-                Sort by
-                <select
-                  value={filters.sort}
-                  onChange={(e) =>
-                    setFilters({ ...filters, sort: e.target.value })
-                  }
-                >
-                  {["Newest", "Popular", "Lowest budget"].map((label) => (
-                    <option key={label}>{label}</option>
-                  ))}
-                </select>
-              </label>
+                {chips(true)}
+              </DiscoveryFilters>
             )}
-            <div className={s.tools}>
-              <button type="button" onClick={reset}>
-                Clear filters
-              </button>
-              <button className="primary">
-                Show trips ({matching.length})
-              </button>
-            </div>
           </form>
         </dialog>
       )}

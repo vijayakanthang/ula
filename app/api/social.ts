@@ -6,6 +6,7 @@ export type Activity = {
   by: string;
 };
 export type Community = {
+  hosted?: { id: string; kind: "public" | "open"; shared: number }[];
   handle?: string;
   name?: string;
   bio?: string;
