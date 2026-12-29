@@ -1,8 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Hosted, Following, type Card } from "./Hosted";
 import PublicShell from "../PublicShell";
 import s from "../ideas/ideas.module.css";
 type Data = {
+  trips?: Card[];
+  featured?: Card[];
   reserved?: string;
   user?: { id: string; name: string };
   profile: { handle?: string; name?: string; bio?: string };
@@ -37,7 +40,12 @@ export default function Community({ handle }: { handle?: string }) {
       });
     return () => c.abort();
   }, [url]);
-  async function act(action: string, form?: HTMLFormElement, slug = handle) {
+  async function act(
+    action: string,
+    form?: HTMLFormElement,
+    slug = handle,
+    trip?: Card,
+  ) {
     if (busy) return;
     lock(true);
     warn("");
@@ -48,6 +56,8 @@ export default function Community({ handle }: { handle?: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action,
+          id: trip?.id,
+          kind: trip?.kind,
           handle: slug,
           ...(form ? Object.fromEntries(new FormData(form)) : {}),
         }),
@@ -96,6 +106,7 @@ export default function Community({ handle }: { handle?: string }) {
               <h1>{profile.name || "Blocked traveller"}</h1>
               <strong>@{profile.handle}</strong>
               <p>{profile.bio}</p>
+              <Hosted trips={data.trips ?? []} />
               {!data.user ? (
                 signIn
               ) : data.own ? (
@@ -230,8 +241,39 @@ export default function Community({ handle }: { handle?: string }) {
                   </>
                 )}
               </form>
+              {profile.handle && (
+                <article>
+                  <h2>Featured trips</h2>
+                  <p>
+                    Choose “Feature on my public profile” on any public trip you
+                    host. Each link stays active while that listing is public,
+                    including if you publish it again. Hiding your profile
+                    removes all links.
+                  </p>
+                  {data.featured?.map((t) => (
+                    <div key={t.kind + t.id}>
+                      {t.title ? (
+                        <a href={"/trips/" + t.kind + "/" + t.id}>{t.title}</a>
+                      ) : (
+                        <span>Unavailable trip</span>
+                      )}
+                      <button
+                        disabled={busy}
+                        onClick={() =>
+                          act("unfeature", undefined, undefined, t)
+                        }
+                      >
+                        Remove link
+                      </button>
+                    </div>
+                  ))}
+                </article>
+              )}
               <article>
                 <h2>Following</h2>
+                {Array.isArray(data.following) && data.following.length > 0 && (
+                  <Following key={data.following.join(",")} />
+                )}
                 {Array.isArray(data.following) &&
                   data.following.map((name) => (
                     <div key={name}>

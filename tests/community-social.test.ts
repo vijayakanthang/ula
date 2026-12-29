@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { read, save } from "../app/api/store";
 import { NextRequest } from "next/server";
 import { POST as auth } from "../app/api/route";
 import { GET, POST } from "../app/api/community/route";
@@ -64,6 +65,50 @@ test("profile consent, private notifications, follows and blocking", async (t) =
   await run(b, POST, { action: "publish", ...profile }, "", 409);
   await run(b, POST, { action: "follow", handle: "wander" });
   assert.deepEqual((await run(b, GET)).following, ["wander"]);
+  const host = (await run(a, GET)).user.id;
+  const id = crypto.randomUUID();
+  const key = "trip-" + id;
+  const trip = {
+    id,
+    place: "Secret place",
+    members: [{ id: "leader", role: "Leader", name: "Secret name" }],
+    open: { title: "Secret draft" },
+  };
+  const record = {
+    trip,
+    users: { [host]: "leader" },
+    published_trips: {
+      place: "Coast",
+      open: { title: "Beach walks", seats: 3 },
+    },
+    pending: {},
+  };
+  await save(key, record);
+  const hostQuery = "?id=" + id + "&kind=open";
+  const feature = { action: "feature", id, kind: "open" };
+  assert.deepEqual(await run("", GET, undefined, hostQuery), {});
+  await run(b, POST, feature, "", 403);
+  await run(a, POST, { ...feature, kind: "public" }, "", 403);
+  await run(a, POST, feature);
+  assert.deepEqual(await run("", GET, undefined, hostQuery), {
+    handle: "wander",
+  });
+  const linked = await run("", GET, undefined, query);
+  assert.equal(linked.trips[0].title, "Beach walks");
+  assert(!JSON.stringify(linked).includes("Secret"));
+  assert.deepEqual(
+    (await run(b, GET, undefined, "?following=0")).trips,
+    linked.trips,
+  );
+  await save(
+    key,
+    { ...record, safety: { hidden: true } },
+    (await read(key)).etag,
+  );
+  assert.deepEqual((await run("", GET, undefined, query)).trips, []);
+  assert.deepEqual(await run("", GET, undefined, hostQuery), {});
+  assert.deepEqual((await run(b, GET, undefined, "?following=0")).trips, []);
+  await save(key, record, (await read(key)).etag);
   await run(a, discuss, { action: "post", place: "Ooty", text: "Weekend?" });
   const post = (await run("", ideas)).posts[0];
   assert.equal(post.handle, "wander");
@@ -77,7 +122,9 @@ test("profile consent, private notifications, follows and blocking", async (t) =
   assert.equal((await run(b, GET)).following.length, 0);
   assert.equal((await run(b, ideas)).posts.length, 0);
   await run(b, discuss, { action: "reply", text: "Hi" }, thread, 403);
+  assert.deepEqual(await run(b, GET, undefined, hostQuery), {});
   await run(a, POST, { action: "hide" });
+  assert.deepEqual(await run("", GET, undefined, hostQuery), {});
   await run("", GET, undefined, query, 404);
   assert.equal((await run("", ideas)).posts[0].handle, undefined);
 });

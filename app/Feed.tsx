@@ -56,6 +56,8 @@ export default function Feed({
       if (pending.current === controller) pending.current = null;
     }
   }, [cursor, session.user?.id]);
+  // A server-rendered first page can still start client-side pagination.
+  useEffect(() => () => pending.current?.abort(), []);
   useEffect(() => {
     if (!enabled || initial) return;
     const controller = new AbortController();
@@ -71,10 +73,7 @@ export default function Feed({
       .catch(() => {
         if (!controller.signal.aborted) setStatus("error");
       });
-    return () => {
-      controller.abort();
-      pending.current?.abort();
-    };
+    return () => controller.abort();
   }, [enabled, initial]);
   return (
     <PublicShell directory={directory} user={session.user}>

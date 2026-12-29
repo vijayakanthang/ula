@@ -115,10 +115,13 @@ export function notePrivate(key: string, etag?: string) {
     unpublished.delete(unpublished.keys().next().value!);
   unpublished.set(key, etag);
 }
-export async function discoveryKeys() {
+export async function discoveryKeys(versions?: Map<string, string>) {
   if (!hosted) return keys("trip-");
   const { blobs } = await bucket().list({ prefix: "trip-" });
   return blobs
     .filter(({ key, etag }) => !etag || unpublished.get(key) !== etag)
-    .map(({ key }) => key);
+    .map(({ key, etag }) => {
+      if (etag) versions?.set(key, etag);
+      return key;
+    });
 }

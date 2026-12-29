@@ -29,15 +29,13 @@ for (const width of [390, 1366]) {
       },
     };
     // The client fixture must not mix with server-rendered listings from another test.
-    await page
-      .context()
-      .addCookies([
-        {
-          name: "ula",
-          value: "expired-test-session",
-          url: process.env.TEST_URL || "http://localhost:3000",
-        },
-      ]);
+    await page.context().addCookies([
+      {
+        name: "ula",
+        value: "expired-test-session",
+        url: process.env.TEST_URL || "http://localhost:3000",
+      },
+    ]);
     await page.route("**/api/discovery*", (r) =>
       r.fulfill({ json: { listings: [story, open], user: null, trips: [] } }),
     );
@@ -45,7 +43,21 @@ for (const width of [390, 1366]) {
     const search = page.getByRole("searchbox");
     const button = (name: string) =>
       page.getByRole("button", { name, exact: true });
+    // Explore should load neither the home hero preload nor the hidden filter form.
+    await expect(
+      page.locator('link[rel="preload"][media][href^="/hills"]'),
+    ).toHaveCount(0);
+    await expect(page.locator('dialog input[type="range"]')).toHaveCount(0);
     await search.fill("Kodai");
+    await button("Filters").focus();
+    await button("Filters").press("Enter");
+    await expect(button("1–2 days")).toBeVisible();
+    const filters = page.getByRole("dialog", { name: "Filters" });
+    expect(
+      await filters.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(button("Filters")).toBeFocused();
     await button("Filters").click();
     await button("1–2 days").click();
     await button("Show trips (1)").click();
