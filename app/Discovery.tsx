@@ -503,7 +503,7 @@ export default function Discovery({
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search places or trips"
+        placeholder={directory ? "Search trips" : "Search places or trips"}
       />
     </div>
   );

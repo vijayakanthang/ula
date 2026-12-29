@@ -646,8 +646,10 @@
   right: 106px;
   border-radius: 50%;
 }
-.shareStatus:not(:empty) {
+.shareStatus {
   position: absolute;
+}
+.shareStatus:not(:empty) {
   bottom: 56px;
   right: 14px;
   padding: 8px 14px;
@@ -738,5 +740,13 @@
   }
   .grid[data-layout="grid"] .bookmark {
     right: calc(25% - 33px);
+  }
+}
+@container (max-width:330px) {
+  .heading h2 {
+    font-size: 17px;
+  }
+  .viewTools {
+    gap: 5px;
   }
 }

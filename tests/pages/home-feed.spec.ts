@@ -106,3 +106,28 @@ test("layout preference and public link sharing", async ({ page, context }) => {
     "true",
   );
 });
+test("compact grid keeps all three card actions reachable on narrow phones", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.getByRole("button", { name: "Grid view" }).click();
+  const card = page.getByRole("article").first();
+  const actions = card
+    .getByRole("button")
+    .or(card.getByRole("link", { name: /Clone this plan/ }));
+  await expect(actions).toHaveCount(3);
+  const boxes = await actions.evaluateAll((nodes) =>
+    nodes
+      .map((n) => n.getBoundingClientRect().toJSON())
+      .sort((a, b) => a.x - b.x),
+  );
+  for (const [i, box] of boxes.entries()) {
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x).toBeGreaterThanOrEqual(i ? boxes[i - 1].right : 0);
+    expect(box.right).toBeLessThanOrEqual(320);
+  }
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toEqual(320);
+});
