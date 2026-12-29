@@ -18,7 +18,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       try {document.documentElement.dataset.motion=localStorage.getItem("ula-motion")||"system"} catch {}
       if(location.pathname==="/explore"){
        document.addEventListener("click",function early(e){
-         if(e.target.closest?.("[data-open-filters]")){
+         if(!document.documentElement.dataset.filtersReady && e.target.closest?.("[data-open-filters]")){
+           document.documentElement.dataset.pendingFilters="true"
            const panel=document.getElementById("trip-filters")
            if(panel&&!panel.open)panel.showModal()
          }
