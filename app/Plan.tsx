@@ -180,14 +180,20 @@ export default function Plan({
     else setDraft(newStop(day, stays));
   }
 
+  const dragging = useRef<string | null>(null);
+  const [dropId, setDropId] = useState("");
   function move(stop: Stop, offset: number) {
-    const other = visible[visible.indexOf(stop) + offset];
-    if (other)
-      update({
-        stops: stops.map((entry) =>
-          entry === stop ? other : entry === other ? stop : entry,
-        ),
-      });
+    const index = visible.indexOf(stop);
+    if (stays || index < 0 || !offset || !visible[index + offset]) return;
+    const reordered = [...visible];
+    reordered.splice(index, 1);
+    reordered.splice(index + offset, 0, stop);
+    let slot = 0;
+    update({
+      stops: stops.map((entry) =>
+        entry.day === day ? reordered[slot++] : entry,
+      ),
+    });
   }
 
   function patchItem(item: Item, patch: Partial<Item>) {
@@ -482,9 +488,43 @@ export default function Plan({
                 className={s.stop}
                 key={stop.id}
                 data-type={stop.type}
+                data-drop={dropId === stop.id}
+                onDragOver={(e) => {
+                  if (!dragging.current || stays) return;
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "move";
+                  if (dropId !== stop.id) setDropId(stop.id);
+                }}
+                onDrop={(e) => {
+                  if (!dragging.current || stays) return;
+                  e.preventDefault();
+                  const from = visible.findIndex(
+                    (item) => item.id === dragging.current,
+                  );
+                  dragging.current = null;
+                  setDropId("");
+                  if (from >= 0) move(visible[from], index - from);
+                }}
                 ref={expanded === stop.id ? activeStop : undefined}
               >
-                <div className={s.marker}>
+                <div
+                  className={s.marker}
+                  draggable={!stays && visible.length > 1}
+                  title={
+                    !stays && visible.length > 1
+                      ? "Drag to reorder, or open the stop for move buttons"
+                      : undefined
+                  }
+                  onDragStart={(e) => {
+                    dragging.current = stop.id;
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("application/x-ula-stop", stop.id);
+                  }}
+                  onDragEnd={() => {
+                    dragging.current = null;
+                    setDropId("");
+                  }}
+                >
                   <Icon size={18} />
                 </div>
                 <div className={"card " + s.body}>

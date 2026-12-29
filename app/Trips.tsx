@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, CalendarDays, Users, Plus, Ticket } from "lucide-react";
+import { dayMs, tripDay } from "./planning";
+import type { Trip } from "./model";
 import type { Shared } from "./contracts";
 import s from "./trips.module.css";
 
@@ -16,6 +18,37 @@ const date = (value: string) =>
     month: "short",
     year: "numeric",
   });
+function Readiness({ trip }: { trip: Trip }) {
+  if (!["Planning", "Active"].includes(trip.stage)) return null;
+  const { today } = tripDay(trip);
+  const days = (Date.parse(trip.start) - today) / dayMs;
+  const countdown =
+    days === 0
+      ? "Starts today"
+      : days === 1
+        ? "Starts tomorrow"
+        : days > 1
+          ? "In " + days + " days"
+          : "";
+  const packed = trip.items.filter((item) => item.done).length;
+  return (
+    <span className={s.readiness}>
+      {countdown && <b>{countdown}</b>}
+      <span>
+        {trip.stops.length
+          ? trip.stops.length +
+            " " +
+            (trip.stops.length === 1 ? "stop" : "stops")
+          : "No stops yet"}
+      </span>
+      {trip.items.length > 0 && (
+        <span>
+          {packed}/{trip.items.length} packed
+        </span>
+      )}
+    </span>
+  );
+}
 export default function Trips(props: Shared & { initial?: string }) {
   return <Library key={props.session.user?.id} {...props} />;
 }
@@ -437,6 +470,7 @@ function Library({
                             : "Dates flexible"}{" "}
                           · <Users size={15} /> {t.members.length}
                         </span>
+                        <Readiness trip={t} />
                       </span>
                       <ArrowRight size={20} />
                     </button>

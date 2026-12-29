@@ -463,6 +463,11 @@ export default function Money(props: Props & { initial?: string }) {
   );
   const spending = groupSpending(visible, "category");
   const days = groupSpending(visible, "date");
+  const trend = days
+    .filter((day) => day.label !== "Undated")
+    .slice(0, 7)
+    .reverse();
+  const peak = Math.max(1, ...trend.map((d) => d.total));
   const trash = personal
     ? (trip.personal ?? []).filter((e) => e.archived)
     : (trip.deletedExpenses ?? []);
@@ -764,6 +769,28 @@ export default function Money(props: Props & { initial?: string }) {
                         value={g.total}
                         max={spending[0].total}
                       />
+                    </div>
+                  ))}
+                </details>
+              )}
+              {trend.length > 1 && (
+                <details className={s.trend}>
+                  <summary>Daily spending</summary>
+                  <small>
+                    Last {trend.length} days with matching expenses · oldest
+                    first
+                  </small>
+                  {trend.map((d) => (
+                    <div key={d.label}>
+                      <span>{d.label}</span>
+                      <span className={s.track} aria-hidden>
+                        <i
+                          style={{
+                            transform: "scaleX(" + d.total / peak + ")",
+                          }}
+                        />
+                      </span>
+                      <strong>{money(d.total)}</strong>
                     </div>
                   ))}
                 </details>

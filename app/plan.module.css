@@ -432,3 +432,12 @@
     font-size: 16px;
   }
 }
+.marker[draggable="true"] {
+  cursor: grab;
+}
+.marker[draggable="true"]:active {
+  cursor: grabbing;
+}
+.stop[data-drop="true"] .body {
+  outline: 2px solid #147768;
+}
