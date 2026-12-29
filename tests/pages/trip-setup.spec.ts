@@ -27,6 +27,9 @@ for (const width of [320, 1366]) {
     await button("Create trip").click();
     await page.getByLabel("Trip name").fill("Weekend getaway");
     await page.getByLabel("Destination").fill("Kochi");
+    const ticket = page.getByRole("region", { name: "Trip ticket preview" });
+    await expect(ticket).toContainText("Kochi");
+    await expect(ticket).toContainText("Dates flexible");
     await page.getByLabel("Start date").fill("2027-01-01");
     await page.getByLabel("End date").fill("2028-01-02");
     await expect(button("Continue")).toBeDisabled();
@@ -39,6 +42,9 @@ for (const width of [320, 1366]) {
     await expect(
       page.getByRole("heading", { name: "Who’s coming?" }),
     ).toBeFocused();
+    await expect(
+      page.getByRole("progressbar", { name: "Trip setup" }),
+    ).toHaveAttribute("aria-valuenow", "2");
     await button("Close").click();
     await button("Resume draft").click();
     await button("Skip").click();
@@ -68,6 +74,7 @@ for (const width of [320, 1366]) {
     });
     await field.fill("https://suttrula.netlify.app/invite/ABCDEF123456");
     await button("Retry").click();
+    await expect(page.getByText("Trip invitation")).toBeVisible();
     await expect(page.getByText(/claim Sana/)).toBeVisible();
     await expect(button("Join trip")).toBeEnabled();
     await fits();

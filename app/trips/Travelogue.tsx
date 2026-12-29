@@ -1,4 +1,5 @@
 "use client";
+import { ViewTransition } from "react";
 import dynamic from "next/dynamic";
 import { sampleArt } from "../sampleArt";
 import { coverFor } from "../cover";
@@ -197,7 +198,13 @@ export default function Travelogue({
               />
             )}
             <div className={s.hero}>
-              <img alt="" src={gallery[0] || coverFor(listing.place)} />
+              <ViewTransition
+                default="none"
+                name={"cover-" + slug}
+                share="journey"
+              >
+                <img alt="" src={gallery[0] || coverFor(listing.place)} />
+              </ViewTransition>
               <div>
                 <strong>
                   {listing.place} · {open ? "Open trip" : days + " days"}

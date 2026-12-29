@@ -79,3 +79,15 @@ html[data-motion="reduce"] *::before {
     scale: none !important;
   }
 }
+::view-transition-group(.journey) {
+  animation-duration: 0.34s;
+  animation-timing-function: cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+html[data-motion="reduce"]::view-transition-group(*) {
+  animation-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) {
+    animation-duration: 0s;
+  }
+}

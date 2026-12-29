@@ -15,7 +15,20 @@
 .split {
   flex-wrap: wrap;
 }
+.progress {
+  position: relative;
+  margin-top: 10px;
+  gap: 4px;
+}
+.progress svg {
+  position: absolute;
+  top: -21px;
+  color: #ad390d;
+  transform: translateX(-100%);
+  transition: left 0.34s cubic-bezier(0.25, 0.8, 0.3, 1);
+}
 .progress span {
+  transition: background-color 0.24s ease;
   height: 4px;
   border-radius: 3px;
   flex: 1;
@@ -43,9 +56,43 @@
   justify-content: flex-start;
 }
 .review {
-  background: #faf7f0;
-  padding: 18px;
-  border-radius: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  background: linear-gradient(120deg, #fff2d7, #fff9ef);
+  color: #193b32;
+  padding: 16px;
+  border: 1px solid #ead6b4;
+  border-radius: 18px;
+  animation: ticketIn 0.26s ease-out;
+  overflow-wrap: anywhere;
+}
+.ticketHead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #913608;
+}
+.review h3 {
+  font-family: Georgia, serif;
+  font-size: 24px;
+}
+.ticketDate {
+  font-size: 14px;
+  font-weight: 650;
+  border-top: 1px dashed #bca785;
+  padding-top: 10px;
+  margin-top: 4px;
+}
+@keyframes ticketIn {
+  from {
+    opacity: 0.6;
+    transform: translateY(7px) rotate(-0.6deg);
+  }
 }
 button.trip {
   width: 100%;

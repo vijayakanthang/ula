@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import { ViewTransition } from "react";
 import { sampleArt } from "./sampleArt";
 import TripShortlist from "./TripShortlist";
 import { coverFor } from "./cover";
@@ -159,18 +161,24 @@ function Card({
   const action = preview ? "Request to join" : "Clone this plan";
   return (
     <article className={s.card}>
-      <a className={s.view} href={path}>
+      <Link prefetch={false} className={s.view} href={path}>
         <div className={s.cover}>
-          <img
-            loading={priority ? "eager" : "lazy"}
-            fetchPriority={priority ? "high" : "auto"}
-            alt=""
-            src={
-              cover?.startsWith("/api?")
-                ? cover + "&size=card"
-                : cover || coverFor(place)
-            }
-          />
+          <ViewTransition
+            name={"cover-" + entry.id}
+            share="journey"
+            default="none"
+          >
+            <img
+              loading={priority ? "eager" : "lazy"}
+              fetchPriority={priority ? "high" : "auto"}
+              alt=""
+              src={
+                cover?.startsWith("/api?")
+                  ? cover + "&size=card"
+                  : cover || coverFor(place)
+              }
+            />
+          </ViewTransition>
           {preview ? (
             <span className={s.open}>
               Open Trip · {preview.seats}{" "}
@@ -235,7 +243,7 @@ function Card({
         <span className={s.more}>
           View trip <ArrowRight size={18} />
         </span>
-      </a>
+      </Link>
       <button
         className={s.share}
         type="button"
@@ -317,6 +325,21 @@ export default function Discovery({
   const [filters, setFilters] = useState(defaults);
   const [bookmarks, setBookmarks] = useState<Set<string>>(new Set());
   const changes = useRef(new Map<string, boolean>());
+  const [personal, setPersonal] = useState(false);
+  const [recent, setRecent] = useState<string[]>([]);
+  const recentKey = "ula-recent:" + (session.user?.id ?? "guest");
+  useEffect(() => {
+    try {
+      const data = JSON.parse(sessionStorage.getItem(recentKey) || "[]");
+      setRecent(
+        Array.isArray(data)
+          ? data.filter((x) => typeof x === "string").slice(0, 6)
+          : [],
+      );
+    } catch {
+      setRecent([]);
+    }
+  }, [recentKey]);
   const [savedOnly, setSavedOnly] = useState(false);
   const [saving, setSaving] = useState(false);
   const [storageError, setStorageError] = useState(false);
@@ -397,6 +420,7 @@ export default function Discovery({
       setFilters(saved.filters);
       setOpen(saved.open);
       setSavedOnly(!!saved.savedOnly);
+      setPersonal(!!saved.personal);
     } else if (directory) {
       setOpen(params.get("mode") === "open");
     }
@@ -408,7 +432,15 @@ export default function Discovery({
     history.replaceState(
       {
         ...history.state,
-        discovery: { directory, query, vibe, filters, open, savedOnly },
+        discovery: {
+          directory,
+          query,
+          vibe,
+          filters,
+          open,
+          savedOnly,
+          personal,
+        },
       },
       "",
     );
@@ -420,7 +452,7 @@ export default function Discovery({
     filters.group,
     filters.low || filters.high !== defaults.high,
   ].filter(Boolean).length;
-  const hasSearch = query.trim() || activeCount || savedOnly;
+  const hasSearch = personal || query.trim() || activeCount || savedOnly;
   const inOpen = open || vibe === 6;
   const needle = query.trim().toLowerCase();
   const list = useMemo(
@@ -430,8 +462,29 @@ export default function Discovery({
       ),
     [session.listings, inOpen, directory],
   );
+  const interests = useMemo(() => {
+    const seeds = list.filter(
+      (e) => bookmarks.has(e.path) || recent.includes(e.path),
+    );
+    const places = new Set(seeds.map((e) => e.place.toLowerCase()));
+    const tags = vibes.filter(
+      (v) => v.pattern && seeds.some((e) => v.pattern!.test(e.words)),
+    );
+    return new Set(
+      list
+        .filter(
+          (e) =>
+            !bookmarks.has(e.path) &&
+            !recent.includes(e.path) &&
+            (places.has(e.place.toLowerCase()) ||
+              tags.some((v) => v.pattern!.test(e.words))),
+        )
+        .map((e) => e.path),
+    );
+  }, [list, bookmarks, recent]);
   const matching = list
     .filter(({ words, daily, days, story, path }) => {
+      if (personal && !interests.has(path)) return false;
       if (savedOnly && !bookmarks.has(path)) return false;
       if (!words.includes(needle)) return false;
       if (vibes[vibe].pattern && !vibes[vibe].pattern.test(words)) return false;
@@ -476,6 +529,7 @@ export default function Discovery({
     if (needMore && more === "idle" && loadMore) loadMore();
   }, [needMore, more, loadMore]);
   const reset = () => {
+    setPersonal(false);
     setSavedOnly(false);
     setVibe(0);
     setQuery("");
@@ -602,13 +656,58 @@ export default function Discovery({
           type="button"
           className={s.saved}
           aria-pressed={savedOnly}
-          onClick={() => setSavedOnly(!savedOnly)}
+          onClick={() => {
+            setPersonal(false);
+            setSavedOnly(!savedOnly);
+          }}
         >
           <Bookmark size={16} fill={savedOnly ? "currentColor" : "none"} />{" "}
           {signedIn ? "Saved to account" : "Saved on this device"}
         </button>
+        {(personal || interests.size > 0) && (
+          <button
+            className={s.saved}
+            aria-pressed={personal}
+            onClick={() => {
+              setSavedOnly(false);
+              setPersonal(!personal);
+            }}
+          >
+            For you
+          </button>
+        )}
         {chips()}
       </div>
+      {personal && (
+        <p role="status">
+          Trips like those you saved or viewed, based on destinations and travel
+          style.
+        </p>
+      )}
+      {!hasSearch &&
+        recent.some((path) => list.some((e) => e.path === path)) && (
+          <details className={s.recent}>
+            <summary>Recently viewed</summary>
+            {recent.map((path) => {
+              const entry = list.find((e) => e.path === path);
+              return entry ? (
+                <a key={path} href={entry.path} onClick={rememberSearch}>
+                  {entry.item.title}
+                </a>
+              ) : null;
+            })}
+            <button
+              onClick={() => {
+                setRecent([]);
+                try {
+                  sessionStorage.removeItem(recentKey);
+                } catch {}
+              }}
+            >
+              Clear history
+            </button>
+          </details>
+        )}
       {storageError && (
         <p role="alert">
           {signedIn
@@ -699,8 +798,20 @@ export default function Discovery({
           className={s.grid}
           data-layout={layout ?? undefined}
           onClickCapture={(e) => {
-            if (e.target instanceof Element && e.target.closest("a"))
+            if (e.target instanceof Element) {
+              const link = e.target.closest("a");
+              if (!link) return;
               rememberSearch();
+              if (list.some((item) => item.path === link.pathname)) {
+                const next = [
+                  link.pathname,
+                  ...recent.filter((path) => path !== link.pathname),
+                ].slice(0, 6);
+                try {
+                  sessionStorage.setItem(recentKey, JSON.stringify(next));
+                } catch {}
+              }
+            }
           }}
         >
           {matching.map((entry, index) => (

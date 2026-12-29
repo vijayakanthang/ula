@@ -30,3 +30,38 @@ test("public highlights and comparison", async ({ page, baseURL }) => {
   await box.getByText("Compare selected (3)").click();
   await expect(box).toContainText("Forest");
 });
+
+test("recent trips suggest matching destinations and can be cleared", async ({
+  page,
+  baseURL,
+}) => {
+  await page
+    .context()
+    .addCookies([{ name: "ula", value: "expired", url: baseURL! }]);
+  const listings = ["Ooty", "Kodaikanal", "Goa"].map((place, i) => ({
+    place,
+    id: "journal" + i,
+    story: {
+      title: place + " trip",
+      text: "Trail",
+      days: 2,
+      cost: 220000,
+      photos: [],
+      plan: [],
+    },
+  }));
+  await page.route("**/api/discovery*", (r) =>
+    r.fulfill({ json: { listings, trips: [] } }),
+  );
+  await page.goto("/explore");
+  await page.getByText("Ooty trip", { exact: true }).first().click();
+  await expect(page).toHaveURL(/trips\/public\/journal0/);
+  await page.goBack();
+  await page.getByRole("button", { name: "For you", exact: true }).click();
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.getByRole("article")).toContainText("Kodaikanal");
+  await page.getByRole("button", { name: "For you", exact: true }).click();
+  await page.getByText("Recently viewed").click();
+  await page.getByText("Clear history").click();
+  await expect(page.getByText("Recently viewed")).toHaveCount(0);
+});
