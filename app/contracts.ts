@@ -1,6 +1,7 @@
 import type { Trip, Props } from "./model";
 export type Listing = {
   saved?: boolean;
+  savedOpen?: boolean;
   reported?: boolean;
   pending?: boolean;
   id: string;

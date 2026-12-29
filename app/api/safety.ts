@@ -6,6 +6,7 @@ import type { Session, Listing } from "../contracts";
 // Private metadata lives alongside the trip and never inside the member payload.
 export type Safety = {
   saved?: string[];
+  savedOpen?: string[];
   blocked?: string[];
   reports?: Record<string, string>;
   hidden?: boolean;
@@ -55,6 +56,7 @@ export function collectListing(
   if (visible)
     out.listings.push({
       ...listing,
+      savedOpen: !!uid && !!listing.open && !!safety?.savedOpen?.includes(uid),
       saved: !!uid && !!safety?.saved?.includes(uid),
       reported: !!uid && !!safety?.reports?.[uid],
     });
@@ -99,6 +101,12 @@ export function safetyAction(
       const { blocked } = z.object({ blocked: z.boolean() }).parse(data);
       check(blocked ? publicVisible(record, uid) : s.blocked?.includes(uid));
       s.blocked = toggle(s.blocked, uid, blocked);
+      break;
+    }
+    case "saveOpen": {
+      check(publicVisible(record, uid) && trip.open?.seats);
+      const { saved } = z.object({ saved: z.boolean() }).parse(data);
+      s.savedOpen = toggle(s.savedOpen, uid, saved);
       break;
     }
     case "saveStory": {

@@ -77,6 +77,7 @@ function summary(listing: Listing, open: boolean) {
     {
       story,
       preview,
+      id: listing.id,
       item,
       days,
       daily,
@@ -109,11 +110,13 @@ function Card({
   signedIn,
   saved,
   toggle,
+  saving,
 }: {
   entry: Entry;
   signedIn: boolean;
   saved: boolean;
-  toggle: (path: string) => void;
+  saving: boolean;
+  toggle: (entry: Entry) => void;
 }) {
   const { story, preview, item, days, daily, place, path } = entry;
   const cover = story?.photos?.[0];
@@ -192,9 +195,18 @@ function Card({
         className={s.bookmark}
         type="button"
         aria-label={"Save trip · " + item.title}
-        title={saved ? "Remove from this device" : "Save on this device"}
+        disabled={saving}
+        title={
+          signedIn
+            ? saved
+              ? "Remove from account"
+              : "Save to account"
+            : saved
+              ? "Remove from this device"
+              : "Save on this device"
+        }
         aria-pressed={saved}
-        onClick={() => toggle(path)}
+        onClick={() => toggle(entry)}
       >
         <Bookmark size={19} fill={saved ? "currentColor" : "none"} />
       </button>
@@ -227,23 +239,51 @@ export default function Discovery({
   const [filters, setFilters] = useState(defaults);
   const [bookmarks, setBookmarks] = useState<Set<string>>(new Set());
   const [savedOnly, setSavedOnly] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [storageError, setStorageError] = useState(false);
   useEffect(() => {
+    if (session.user) {
+      setBookmarks(
+        new Set(
+          session.listings
+            .flatMap((l) => [
+              ...(l.saved ? summary(l, false) : []),
+              ...(l.savedOpen ? summary(l, true) : []),
+            ])
+            .map((e) => e.path),
+        ),
+      );
+      return;
+    }
     const sync = () => setBookmarks(readBookmarks());
     sync();
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
-  }, []);
-  function toggleBookmark(path: string) {
-    const next = readBookmarks();
+  }, [session]);
+  async function toggleBookmark({ id, path, preview }: Entry) {
+    if (saving) return;
+    const next = session.user ? new Set(bookmarks) : readBookmarks();
     if (next.has(path)) next.delete(path);
     else next.add(path);
     try {
-      localStorage.setItem(storageKey, JSON.stringify([...next]));
+      if (session.user) {
+        setSaving(true);
+        const response = await fetch("/api", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: preview ? "saveOpen" : "saveStory",
+            data: { id, saved: next.has(path) },
+          }),
+        });
+        if (!response.ok) throw Error();
+      } else localStorage.setItem(storageKey, JSON.stringify([...next]));
       setBookmarks(next);
       setStorageError(false);
     } catch {
       setStorageError(true);
+    } finally {
+      setSaving(false);
     }
   }
   const dialog = useRef<HTMLDialogElement>(null);
@@ -444,13 +484,15 @@ export default function Discovery({
           onClick={() => setSavedOnly(!savedOnly)}
         >
           <Bookmark size={16} fill={savedOnly ? "currentColor" : "none"} />{" "}
-          Saved on this device
+          {signedIn ? "Saved to account" : "Saved on this device"}
         </button>
         {chips()}
       </div>
       {storageError && (
         <p role="alert">
-          Couldn’t update saved trips. Check your browser’s storage permissions.
+          {signedIn
+            ? "Couldn’t update your account. Refresh and try again."
+            : "Couldn’t update saved trips. Check your browser’s storage permissions."}
         </p>
       )}
       <div className={s.heading}>
@@ -506,6 +548,7 @@ export default function Discovery({
               entry={entry}
               signedIn={signedIn}
               saved={bookmarks.has(entry.path)}
+              saving={saving}
               toggle={toggleBookmark}
             />
           ))}
@@ -515,7 +558,9 @@ export default function Discovery({
           <Compass size={38} />
           <h3>
             {savedOnly && !bookmarks.size
-              ? "No trips saved on this device yet"
+              ? signedIn
+                ? "No trips saved to your account yet"
+                : "No trips saved on this device yet"
               : hasSearch
                 ? "No trips match those filters yet"
                 : inOpen
