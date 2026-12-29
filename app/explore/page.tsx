@@ -1,3 +1,4 @@
+import { firstPage } from "../firstPage";
 import { discoverable } from "../search";
 import Feed from "../Feed";
 export const metadata = discoverable(
@@ -5,6 +6,6 @@ export const metadata = discoverable(
   "Explore travelogues and open trips · Ula",
   "Find travel companions, compare group itineraries and discover travel costs across India.",
 );
-export default function Directory() {
-  return <Feed directory />;
+export default async function Directory() {
+  return <Feed directory initial={await firstPage()} />;
 }

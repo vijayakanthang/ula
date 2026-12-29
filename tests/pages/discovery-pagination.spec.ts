@@ -2,6 +2,16 @@ import { test, expect } from "@playwright/test";
 test("search includes later pages, manual pagination retains saved trips", async ({
   page,
 }) => {
+  // The client fixture must not mix with server-rendered listings from another test.
+  await page
+    .context()
+    .addCookies([
+      {
+        name: "ula",
+        value: "expired-test-session",
+        url: process.env.TEST_URL || "http://localhost:3000",
+      },
+    ]);
   await page.route("**/api/discovery*", (route) => {
     const second = new URL(route.request().url()).searchParams.has("cursor");
     const place = second ? "Kochi" : "Ooty";

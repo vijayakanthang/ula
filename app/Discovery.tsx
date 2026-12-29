@@ -108,12 +108,14 @@ function readBookmarks(): Set<string> {
 
 function Card({
   entry,
+  priority,
   signedIn,
   saved,
   toggle,
   saving,
 }: {
   entry: Entry;
+  priority: boolean;
   signedIn: boolean;
   saved: boolean;
   saving: boolean;
@@ -128,7 +130,8 @@ function Card({
       <a className={s.view} href={path}>
         <div className={s.cover}>
           <img
-            loading="lazy"
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : "auto"}
             alt=""
             src={
               cover?.startsWith("/api?")
@@ -576,8 +579,9 @@ export default function Discovery({
               rememberSearch();
           }}
         >
-          {matching.map((entry) => (
+          {matching.map((entry, index) => (
             <Card
+              priority={index === 0}
               key={entry.path}
               entry={entry}
               signedIn={signedIn}

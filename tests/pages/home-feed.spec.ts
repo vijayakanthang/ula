@@ -1,6 +1,16 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 test.beforeEach(async ({ page }) => {
+  // The client fixture must not mix with server-rendered listings from another test.
+  await page
+    .context()
+    .addCookies([
+      {
+        name: "ula",
+        value: "expired-test-session",
+        url: process.env.TEST_URL || "http://localhost:3000",
+      },
+    ]);
   await page.route("**/api/discovery*", (r) =>
     r.fulfill({
       json: {

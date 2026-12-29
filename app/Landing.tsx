@@ -3,7 +3,11 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Feed from "./Feed";
 const Workspace = dynamic(() => import("./Workspace"));
-export default function Home() {
+export default function Home({
+  initial,
+}: {
+  initial?: import("./Feed").FirstPage;
+}) {
   const [legacy, setLegacy] = useState<boolean | null>(null);
   useEffect(() => {
     function check() {
@@ -24,5 +28,9 @@ export default function Home() {
     window.addEventListener("hashchange", check);
     return () => window.removeEventListener("hashchange", check);
   }, []);
-  return legacy ? <Workspace /> : <Feed enabled={legacy === false} />;
+  return legacy ? (
+    <Workspace />
+  ) : (
+    <Feed initial={initial} enabled={legacy === false} />
+  );
 }

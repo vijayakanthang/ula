@@ -3,10 +3,27 @@ import { useCallback, useEffect, useState, useRef } from "react";
 import type { Session } from "./contracts";
 import Discovery from "./Discovery";
 import PublicShell from "./PublicShell";
-export default function Feed({ directory = false, enabled = true }) {
-  const [session, setSession] = useState<Session>({ listings: [], trips: [] });
-  const [status, setStatus] = useState("loading");
-  const [cursor, setCursor] = useState<string | null>(null);
+export type FirstPage = {
+  listings: Session["listings"];
+  nextCursor: string | null;
+};
+export default function Feed({
+  directory = false,
+  enabled = true,
+  initial,
+}: {
+  directory?: boolean;
+  enabled?: boolean;
+  initial?: FirstPage;
+}) {
+  const [session, setSession] = useState<Session>({
+    listings: initial?.listings ?? [],
+    trips: [],
+  });
+  const [status, setStatus] = useState(initial ? "ready" : "loading");
+  const [cursor, setCursor] = useState<string | null>(
+    initial?.nextCursor ?? null,
+  );
   const [more, setMore] = useState<"idle" | "loading" | "error">("idle");
   const pending = useRef<AbortController | null>(null);
   const loadMore = useCallback(async () => {
@@ -40,7 +57,7 @@ export default function Feed({ directory = false, enabled = true }) {
     }
   }, [cursor, session.user?.id]);
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || initial) return;
     const controller = new AbortController();
     fetch("/api/discovery", { signal: controller.signal, cache: "no-store" })
       .then(async (response) => {
@@ -58,7 +75,7 @@ export default function Feed({ directory = false, enabled = true }) {
       controller.abort();
       pending.current?.abort();
     };
-  }, [enabled]);
+  }, [enabled, initial]);
   return (
     <PublicShell directory={directory} user={session.user}>
       <Discovery

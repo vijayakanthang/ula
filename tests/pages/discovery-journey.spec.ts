@@ -28,6 +28,16 @@ for (const width of [390, 1366]) {
         seats: 2,
       },
     };
+    // The client fixture must not mix with server-rendered listings from another test.
+    await page
+      .context()
+      .addCookies([
+        {
+          name: "ula",
+          value: "expired-test-session",
+          url: process.env.TEST_URL || "http://localhost:3000",
+        },
+      ]);
     await page.route("**/api/discovery*", (r) =>
       r.fulfill({ json: { listings: [story, open], user: null, trips: [] } }),
     );
