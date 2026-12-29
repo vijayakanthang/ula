@@ -2,7 +2,7 @@
 import { sampleArt } from "./sampleArt";
 import TripShortlist from "./TripShortlist";
 import { coverFor } from "./cover";
-import dynamic from "next/dynamic";
+import DiscoveryFilters from "./DiscoveryFilters";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -52,9 +52,6 @@ const vibes = [
   { label: "💸 Under ₹1,500/day" },
   { label: "✨ Open to join" },
 ];
-const DiscoveryFilters = dynamic(() => import("./DiscoveryFilters"), {
-  loading: () => <p role="status">Loading filters…</p>,
-});
 export type DiscoverySettings = typeof defaults;
 const defaults = {
   duration: 0,
@@ -381,7 +378,17 @@ export default function Discovery({
   const dialog = useRef<HTMLDialogElement>(null);
   const signedIn = !!session.user;
   useEffect(() => {
-    if (dialog.current?.open) setFiltersRequested(true);
+    if (directory) {
+      document.documentElement.dataset.filtersReady = "true";
+      if (
+        dialog.current?.open ||
+        document.documentElement.dataset.pendingFilters
+      ) {
+        setFiltersRequested(true);
+        if (!dialog.current?.open) dialog.current?.showModal();
+      }
+      delete document.documentElement.dataset.pendingFilters;
+    }
     const saved = history.state?.discovery;
     const params = new URLSearchParams(location.search);
     if (saved?.directory === directory) {
@@ -758,6 +765,9 @@ export default function Discovery({
       {directory && (
         <dialog
           id="trip-filters"
+          onToggle={(event) => {
+            if (event.currentTarget.open) setFiltersRequested(true);
+          }}
           suppressHydrationWarning
           ref={dialog}
           className={s.dialog}
