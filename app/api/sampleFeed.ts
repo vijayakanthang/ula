@@ -9,28 +9,21 @@ export const samples = [
 type Row = { source_etag: string; snapshot: Listing };
 export async function sampleRows(): Promise<Row[]> {
   const key = process.env.SUPABASE_SECRET_KEY;
-  if (
-    !key ||
-    (process.env.NEXT_PUBLIC_SUPABASE_URL &&
-      process.env.NEXT_PUBLIC_SUPABASE_URL.replace(/\/$/, "") !==
-        "https://qhhburqsuqcbphksvkav.supabase.co")
-  )
+  const origin = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+  if (!key || !origin || !/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(origin))
     return [];
-  const res = await fetch(
-    "https://qhhburqsuqcbphksvkav.supabase.co/rest/v1/rpc/ula_sample_feed",
-    {
-      method: "POST",
-      redirect: "error",
-      cache: "no-store",
-      signal: AbortSignal.timeout(2500),
-      headers: {
-        apikey: key,
-        "Content-Type": "application/json",
-        ...(key.startsWith("eyJ") ? { Authorization: "Bearer " + key } : {}),
-      },
-      body: "{}",
+  const res = await fetch(origin + "/rest/v1/rpc/ula_sample_feed", {
+    method: "POST",
+    redirect: "error",
+    cache: "no-store",
+    signal: AbortSignal.timeout(2500),
+    headers: {
+      apikey: key,
+      "Content-Type": "application/json",
+      ...(key.startsWith("eyJ") ? { Authorization: "Bearer " + key } : {}),
     },
-  );
+    body: "{}",
+  });
   if (!res.ok) throw new Error("Sample feed status " + res.status);
   const rows = await res.json();
   if (!Array.isArray(rows) || rows.length > 2)
