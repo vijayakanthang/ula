@@ -161,3 +161,100 @@
   color: #205a4b;
   font-weight: 600;
 }
+.shell > aside nav a {
+  border-radius: 15px;
+  font-size: 16px;
+  letter-spacing: -0.025em;
+}
+.shell > aside nav a svg {
+  stroke-width: 1.8;
+  flex-shrink: 0;
+}
+.shell > aside nav a[aria-current] svg {
+  stroke-width: 2.4;
+}
+.shell > aside nav a:last-child:has(.identity) {
+  padding: 12px 6px;
+  gap: 10px;
+}
+.identity {
+  display: grid;
+  font-size: 12px;
+  min-width: 0;
+  color: #56635c;
+  letter-spacing: 0;
+  gap: 3px;
+}
+.identity strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  color: #182c25;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #18443a;
+  color: white;
+  font-weight: 800;
+  font-size: 17px;
+  box-shadow: 0 0 0 2px #e66029;
+}
+.activity {
+  position: relative;
+}
+.activity b {
+  display: grid;
+  place-items: center;
+  padding: 0 5px;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 20px;
+  background: #bb390d;
+  color: white;
+  font-size: 12px;
+  margin-left: auto;
+}
+@media (max-width: 1023px) {
+  .shell > header .activity,
+  .shell > header .signed {
+    width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .activity span {
+    display: none;
+  }
+  .activity b {
+    position: absolute;
+    right: 0;
+    top: 0;
+    border: 2px solid #fffbf5;
+    height: 22px;
+    min-width: 22px;
+  }
+  .shell .island {
+    background: #fffffff5;
+    backdrop-filter: blur(16px);
+    box-shadow: 0 6px 30px #2235291f;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shell :is(nav, header) :is(a, button) svg {
+    transition: transform 0.16s ease-out;
+  }
+  .shell :is(nav, header) :is(a, button):active svg {
+    transform: scale(0.88);
+  }
+  @media (hover: hover) {
+    .shell > aside nav a:hover svg {
+      transform: scale(1.08);
+    }
+  }
+}

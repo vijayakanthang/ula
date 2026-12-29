@@ -103,12 +103,18 @@ test("Open preview excludes private fields in DOM and on the wire", async ({
       )
         bodies.push(r.text());
     });
+    // Host and Q&A load after the title. Include both in the privacy assertion.
+    const panels = Promise.all([
+      page.waitForResponse("**/api/community?id=" + id + "&kind=open"),
+      page.waitForResponse("**/api/ideas?trip=" + id),
+    ]);
     await page.goto("/trips/open/" + id);
     await expect(page.getByText("Coastal trip", { exact: true })).toBeVisible();
     await expect(
       page.getByText("Exact stays & meeting points unlock after host approval"),
     ).toBeVisible();
-    expect(bodies.length).toBeGreaterThan(0);
+    for (const panel of await panels) expect(panel.ok()).toBeTruthy();
+    expect(bodies.length).toBeGreaterThanOrEqual(3);
     expect(
       [await page.content(), ...(await Promise.all(bodies))].join(""),
     ).not.toMatch(/PRIVATE|2028-06-02/);

@@ -2,15 +2,13 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 test.beforeEach(async ({ page }) => {
   // The client fixture must not mix with server-rendered listings from another test.
-  await page
-    .context()
-    .addCookies([
-      {
-        name: "ula",
-        value: "expired-test-session",
-        url: process.env.TEST_URL || "http://localhost:3000",
-      },
-    ]);
+  await page.context().addCookies([
+    {
+      name: "ula",
+      value: "expired-test-session",
+      url: process.env.TEST_URL || "http://localhost:3000",
+    },
+  ]);
   await page.route("**/api/discovery*", (r) =>
     r.fulfill({
       json: {
@@ -85,4 +83,51 @@ test("device bookmarks survive reload and support filtering", async ({
   await expect(
     page.getByText("No trips saved on this device yet"),
   ).toBeVisible();
+});
+test("layout preference and public link sharing", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "share", { value: undefined }),
+  );
+  await page.getByRole("button", { name: "Feed view" }).click();
+  await page.getByRole("button", { name: /Share trip ·/ }).click();
+  await expect(page.getByText("Link copied")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    new URL("/trips/public/kodaikanal-5d", page.url()).href,
+  );
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Feed view" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: "Grid view" }).click();
+  await expect(page.getByRole("button", { name: "Grid view" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+test("compact grid keeps all three card actions reachable on narrow phones", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.getByRole("button", { name: "Grid view" }).click();
+  const card = page.getByRole("article").first();
+  const actions = card
+    .getByRole("button")
+    .or(card.getByRole("link", { name: /Clone this plan/ }));
+  await expect(actions).toHaveCount(3);
+  const boxes = await actions.evaluateAll((nodes) =>
+    nodes
+      .map((n) => n.getBoundingClientRect().toJSON())
+      .sort((a, b) => a.x - b.x),
+  );
+  for (const [i, box] of boxes.entries()) {
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x).toBeGreaterThanOrEqual(i ? boxes[i - 1].right : 0);
+    expect(box.right).toBeLessThanOrEqual(320);
+  }
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toEqual(320);
 });

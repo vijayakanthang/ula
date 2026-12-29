@@ -117,6 +117,12 @@ test("profile consent, private notifications, follows and blocking", async (t) =
   await run(b, discuss, { action: "reply", text: "Count me in" }, thread);
   assert.equal((await run(a, GET)).inbox.length, 2);
   assert.equal((await run(b, GET)).inbox.length, 0);
+  const count = (cookie: string) => run(cookie, GET, undefined, "?summary=1");
+  await run("", GET, undefined, "?summary=1", 401);
+  assert.deepEqual(await count(a), { unread: 2 });
+  assert.deepEqual(await count(b), { unread: 0 });
+  await run(a, POST, { action: "seen" });
+  assert.deepEqual(await count(a), { unread: 0 });
   await run("", GET, undefined, "", 401);
   await run(b, POST, { action: "report", handle: "wander" });
   assert.equal((await run(b, GET)).following.length, 0);

@@ -3,7 +3,16 @@
 import { useState, type FormEvent } from "react";
 import {
   ArrowRight,
-  CircleUserRound,
+  Search,
+  KeyRound,
+  Trash2,
+  MonitorSmartphone,
+  Download,
+  ChevronRight,
+  UsersRound,
+  Lightbulb,
+  Compass,
+  BadgeCheck,
   Eye,
   EyeOff,
   LockKeyhole,
@@ -43,6 +52,19 @@ const settings = {
   ],
 };
 type Setting = keyof typeof settings;
+
+const icons = {
+  profile: UserRound,
+  password: LockKeyhole,
+  recoveryKey: KeyRound,
+  revokeSessions: MonitorSmartphone,
+  deleteAccount: Trash2,
+};
+const groups: { label: string; items: Setting[] }[] = [
+  { label: "Personal details", items: ["profile"] },
+  { label: "Security", items: ["password", "recoveryKey", "revokeSessions"] },
+  { label: "Account management", items: ["deleteAccount"] },
+];
 
 function download({ user, trips, listings }: Shared["session"]) {
   if (!user) return;
@@ -160,6 +182,23 @@ export default function Account(props: Shared) {
 
 function AccountForm({ session, act }: Shared) {
   const { user, trips } = session;
+  const [query, setQuery] = useState("");
+  const term = query.trim().toLowerCase();
+  const matches = (value: string) => value.toLowerCase().includes(term);
+  const visibleGroups = groups
+    .map(({ label, items }) => ({
+      label,
+      items: items.filter(
+        (k) =>
+          !(user?.googleOnly && (k === "password" || k === "recoveryKey")) &&
+          matches(label + " " + settings[k][0] + " " + k),
+      ),
+    }))
+    .filter((group) => group.items.length);
+  const showSignIn = matches(
+    "Linked sign-in login google" + (user?.googleOnly ? "" : " phone"),
+  );
+  const showExport = matches("Private export download my data privacy");
   const [setting, select] = useState<Setting>();
   const [notice, setNotice] = useState("");
   const [code, setCode] = useState("");
@@ -198,6 +237,7 @@ function AccountForm({ session, act }: Shared) {
         });
         form.reset();
         select(undefined);
+        setQuery("");
         setNotice(settings[setting][2]);
         if (setting === "recoveryKey") setCode(response.code);
         return;
@@ -224,185 +264,251 @@ function AccountForm({ session, act }: Shared) {
   }
 
   return (
-    <div className={s.account}>
-      <div className="card stack" aria-busy={busy}>
+    <div className={user ? s.member : s.account}>
+      <div className={user ? s.layout : "card stack"} aria-busy={busy}>
         {!user && <div className={s.landscape} aria-hidden="true" />}
         {user ? (
           <>
-            <div className="row">
-              <CircleUserRound aria-hidden size={42} color="#c2410c" />
-              <div className={s.profile}>
-                <h2>{user.name}</h2>
-                <span className="muted">
-                  {trips.length} shared {trips.length === 1 ? "trip" : "trips"}
-                </span>
+            <section className={s.person} aria-label="My profile">
+              <div className={s.cover} aria-hidden="true" />
+              <div className={s.introRow}>
+                <div className={s.avatar} aria-hidden="true">
+                  {user.name
+                    .trim()
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((word) => Array.from(word)[0])
+                    .join("")
+                    .toUpperCase()}
+                </div>
+                <div className={s.profile}>
+                  <h2>{user.name}</h2>
+                  <a href="/trips">
+                    {trips.length} shared{" "}
+                    {trips.length === 1 ? "trip" : "trips"}
+                  </a>
+                </div>
               </div>
-            </div>
-            <a href="/community">Traveller profile & community activity →</a>
-            {user.verified ? (
-              <small className="positive">Email verified</small>
-            ) : user.emailEnabled ? (
-              <VerifyEmail />
-            ) : null}
-            <button
-              type="button"
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                setCode("");
-                setNotice("");
-                try {
-                  await act("logout");
-                } catch {
-                  /* Parent shows errors */
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              <LogOut size={17} aria-hidden />
-              Sign out
-            </button>
-            <div role="status" className={s.notice}>
-              {notice}
-              {code && (
-                <>
-                  <code>{code}</code>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCode("");
-                      setNotice("");
-                    }}
-                  >
-                    I’ve saved my key
-                  </button>
-                </>
-              )}
-            </div>
-            {!code &&
-              (setting ? (
-                <form key={setting} onSubmit={submit} className="stack">
-                  <h3>{settings[setting][0]}</h3>
-                  <small>{settings[setting][1]}</small>
-                  {setting === "profile" && (
-                    <label>
-                      Name
-                      <input
-                        name="name"
-                        defaultValue={user.name}
-                        maxLength={80}
-                        required
-                        pattern=".*\S.*"
-                        autoComplete="name"
-                      />
-                    </label>
-                  )}
-                  {!user.googleOnly && (
-                    <label>
-                      Current password
-                      <input
-                        name="current"
-                        type="password"
-                        autoComplete="current-password"
-                        required
-                        maxLength={128}
-                      />
-                    </label>
-                  )}
-                  {setting === "password" && (
-                    <label>
-                      New password
-                      <input
-                        name="password"
-                        type="password"
-                        minLength={10}
-                        maxLength={128}
-                        required
-                        autoComplete="new-password"
-                      />
-                      <small>10–128 characters</small>
-                    </label>
-                  )}
-                  {setting === "deleteAccount" && (
-                    <label className={s.confirm}>
-                      <input type="checkbox" required />I understand this is
-                      permanent
-                    </label>
-                  )}
-                  <button
-                    disabled={busy}
-                    className={
-                      setting === "deleteAccount" ? s.delete : "primary"
-                    }
-                  >
-                    {busy ? "Please wait…" : settings[setting][0]}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => select(undefined)}
-                  >
-                    Cancel
-                  </button>
-                </form>
-              ) : (
-                <>
-                  <h3>Profile & security</h3>
-                  {user.googleOnly &&
-                    (user.googleVerifiedUntil ?? 0) <= Date.now() && (
-                      <small role="status">
-                        To change your account, sign out and sign in again with
-                        Google.
-                      </small>
+              {user.verified ? (
+                <small className={s.verified}>
+                  <BadgeCheck size={16} aria-hidden />
+                  Email verified
+                </small>
+              ) : user.emailEnabled ? (
+                <VerifyEmail />
+              ) : null}
+              <nav className={s.links} aria-label="Traveller shortcuts">
+                <a href="/community">
+                  <UsersRound size={18} aria-hidden />
+                  Profile & activity
+                </a>
+                <a href="/ideas">
+                  <Lightbulb size={18} aria-hidden />
+                  Trip ideas
+                </a>
+                <a href="/explore">
+                  <Compass size={18} aria-hidden />
+                  Explore
+                </a>
+              </nav>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  setCode("");
+                  setNotice("");
+                  try {
+                    await act("logout");
+                  } catch {
+                    /* Parent shows errors */
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                <LogOut size={17} aria-hidden />
+                Sign out
+              </button>
+            </section>
+            <section aria-label="Account settings" className={s.panel}>
+              <div role="status" className={s.notice}>
+                {notice}
+                {code && (
+                  <>
+                    <code>{code}</code>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCode("");
+                        setNotice("");
+                      }}
+                    >
+                      I’ve saved my key
+                    </button>
+                  </>
+                )}
+              </div>
+              {!code &&
+                (setting ? (
+                  <form key={setting} onSubmit={submit} className="stack">
+                    <h3>{settings[setting][0]}</h3>
+                    <small>{settings[setting][1]}</small>
+                    {setting === "profile" && (
+                      <label>
+                        Name
+                        <input
+                          autoFocus
+                          name="name"
+                          defaultValue={user.name}
+                          maxLength={80}
+                          required
+                          pattern=".*\S.*"
+                          autoComplete="name"
+                        />
+                      </label>
                     )}
-                  <div className={s.actions}>
-                    {(Object.keys(settings) as Setting[])
-                      .filter(
-                        (k) =>
-                          !user.googleOnly ||
-                          !["password", "recoveryKey"].includes(k),
-                      )
-                      .map((k) => (
-                        <button
-                          key={k}
-                          disabled={
-                            busy ||
-                            (user.googleOnly &&
-                              (user.googleVerifiedUntil ?? 0) <= Date.now())
-                          }
-                          className={
-                            k === "deleteAccount" ? s.danger : undefined
-                          }
-                          onClick={() => {
-                            select(k);
-                            setNotice("");
-                          }}
-                        >
-                          {settings[k][0]}
-                          <ArrowRight size={16} aria-hidden />
+                    {!user.googleOnly && (
+                      <label>
+                        Current password
+                        <input
+                          autoFocus={setting !== "profile"}
+                          name="current"
+                          type="password"
+                          autoComplete="current-password"
+                          required
+                          maxLength={128}
+                        />
+                      </label>
+                    )}
+                    {setting === "password" && (
+                      <label>
+                        New password
+                        <input
+                          name="password"
+                          type="password"
+                          minLength={10}
+                          maxLength={128}
+                          required
+                          autoComplete="new-password"
+                        />
+                        <small>10–128 characters</small>
+                      </label>
+                    )}
+                    {setting === "deleteAccount" && (
+                      <label className={s.confirm}>
+                        <input
+                          autoFocus={user.googleOnly}
+                          type="checkbox"
+                          required
+                        />
+                        I understand this is permanent
+                      </label>
+                    )}
+                    <button
+                      disabled={busy}
+                      className={
+                        setting === "deleteAccount" ? s.delete : "primary"
+                      }
+                    >
+                      {busy ? "Please wait…" : settings[setting][0]}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => select(undefined)}
+                    >
+                      Cancel
+                    </button>
+                  </form>
+                ) : (
+                  <>
+                    <h2>Settings</h2>
+                    <div className={s.search}>
+                      <Search size={18} aria-hidden />
+                      <input
+                        type="search"
+                        aria-label="Search settings"
+                        placeholder="Search settings"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                      />
+                    </div>
+                    {user.googleOnly &&
+                      (user.googleVerifiedUntil ?? 0) <= Date.now() && (
+                        <small role="status">
+                          To change your account, sign out and sign in again
+                          with Google.
+                        </small>
+                      )}
+                    {visibleGroups.map((group) => (
+                      <div key={group.label} className={s.actions}>
+                        <h3>{group.label}</h3>
+                        {group.items.map((k) => {
+                          const Icon = icons[k];
+                          return (
+                            <button
+                              key={k}
+                              disabled={
+                                busy ||
+                                (user.googleOnly &&
+                                  (user.googleVerifiedUntil ?? 0) <= Date.now())
+                              }
+                              className={
+                                k === "deleteAccount" ? s.danger : undefined
+                              }
+                              onClick={() => {
+                                select(k);
+                                setNotice("");
+                              }}
+                            >
+                              <Icon size={18} aria-hidden />
+                              {settings[k][0]}
+                              <ChevronRight size={16} aria-hidden />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ))}
+                    {!visibleGroups.length && !showExport && (
+                      <div className={"stack " + s.empty}>
+                        <span role="status">
+                          No settings match your search.
+                        </span>
+                        <button type="button" onClick={() => setQuery("")}>
+                          Clear search
                         </button>
-                      ))}
-                  </div>
-                  {user.googleOnly ? (
-                    <small>
-                      Signed in with Google. Manage your sign-in security in
-                      your Google Account.
-                    </small>
-                  ) : (
-                    <Identity member />
-                  )}
-                  <h3>Private export</h3>
-                  <small>
-                    Download your profile, requests, memberships, personal
-                    expenses, messages, comments and photo details as JSON. Keep
-                    the file private.
-                  </small>
-                  <button onClick={() => download(session)} disabled={busy}>
-                    Download my data
-                  </button>
-                </>
-              ))}
+                      </div>
+                    )}
+                    <div className={s.linked} hidden={!showSignIn}>
+                      {user.googleOnly ? (
+                        <small>
+                          Signed in with Google. Manage your sign-in security in
+                          your Google Account.
+                        </small>
+                      ) : (
+                        <Identity member />
+                      )}
+                    </div>
+                    {showExport && (
+                      <div className={s.exportBox}>
+                        <h3>Private export</h3>
+                        <small>
+                          Download your profile, requests, memberships, personal
+                          expenses, messages, comments and photo details as
+                          JSON. Keep the file private.
+                        </small>
+                        <button
+                          onClick={() => download(session)}
+                          disabled={busy}
+                        >
+                          <Download size={17} aria-hidden /> Download my data
+                        </button>
+                      </div>
+                    )}
+                  </>
+                ))}
+            </section>
           </>
         ) : (
           <Identity

@@ -47,6 +47,12 @@ export async function GET(req: NextRequest) {
   const viewer = user ? { id: user.id, name: user.name } : null;
   const mine = user ? await social(user.id) : initial();
   const params = req.nextUrl.searchParams;
+  if (params.get("summary") === "1") {
+    if (!user) return fail("Sign in to see your activity.", 401);
+    return json({
+      unread: mine.inbox.filter((item) => item.time > mine.seen).length,
+    });
+  }
   if (params.has("id")) {
     const result = z.object(tripFields).safeParse(Object.fromEntries(params));
     if (!result.success) return fail("Invalid trip");

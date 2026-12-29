@@ -1,5 +1,8 @@
 "use client";
+import { useEffect, useState } from "react";
 import {
+  Bell,
+  Lightbulb,
   House,
   Compass,
   BriefcaseBusiness,
@@ -20,6 +23,50 @@ export default function PublicShell({
   const login = (path: string) => "/login?returnTo=" + encodeURIComponent(path);
   const trips = user ? "/trips" : login("/trips");
   const account = user ? "/trips#Account" : "/login";
+  const [unread, setUnread] = useState(0);
+  const uid = user?.id;
+  useEffect(() => {
+    setUnread(0);
+    if (!uid) return;
+    let controller: AbortController;
+    function refresh() {
+      controller?.abort();
+      controller = new AbortController();
+      const { signal } = controller;
+      fetch("/api/community?summary=1", { cache: "no-store", signal })
+        .then(async (response) => (response.ok ? response.json() : null))
+        .then((data) => {
+          if (!signal.aborted)
+            setUnread(Number.isInteger(data?.unread) ? data.unread : 0);
+        })
+        .catch(() => {});
+    }
+    refresh();
+    function restore(event: PageTransitionEvent) {
+      if (event.persisted) refresh();
+    }
+    window.addEventListener("pageshow", restore);
+    return () => {
+      controller.abort();
+      window.removeEventListener("pageshow", restore);
+    };
+  }, [uid]);
+  const activity = user && (
+    <a
+      href="/community"
+      className={s.activity}
+      aria-label={unread ? "Activity, " + unread + " unread" : "Activity"}
+    >
+      <Bell aria-hidden />
+      <span>Activity</span>
+      {unread > 0 && <b>{unread}</b>}
+    </a>
+  );
+  const avatar = user && (
+    <span aria-hidden className={s.avatar}>
+      {Array.from(user.name.trim())[0]?.toUpperCase()}
+    </span>
+  );
   const brand = (
     <a href="/" className={s.logo}>
       <img src="/icon.svg" width="34" height="34" alt="" />
@@ -45,9 +92,24 @@ export default function PublicShell({
         <BriefcaseBusiness />
         My Trips
       </a>
-      <a href={account}>
-        <UserRound />
-        Account
+      {!mobile && (
+        <>
+          <a href="/ideas">
+            <Lightbulb />
+            Trip ideas
+          </a>
+          {activity}
+        </>
+      )}
+      <a href={account} aria-label="Account">
+        {!mobile && avatar ? avatar : <UserRound />}
+        {!mobile && user ? (
+          <span className={s.identity}>
+            <strong>{user.name}</strong>Account &amp; settings
+          </span>
+        ) : (
+          "Account"
+        )}
       </a>
     </>
   );
@@ -59,6 +121,7 @@ export default function PublicShell({
       </aside>
       <header>
         {brand}
+        {activity}
         <button
           type="button"
           aria-label="Search trips"
@@ -74,11 +137,11 @@ export default function PublicShell({
           <Search />
         </button>
         <a
-          className={s.sign}
+          className={user ? s.signed : s.sign}
           href={account}
           aria-label={user ? "My account" : undefined}
         >
-          {user ? user.name.slice(0, 1) : "Sign in"}
+          {avatar || "Sign in"}
         </a>
       </header>
       <main>
