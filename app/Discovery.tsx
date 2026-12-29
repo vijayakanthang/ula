@@ -8,6 +8,10 @@ import {
   BadgeCheck,
   Bookmark,
   Lightbulb,
+  Grid2X2,
+  Rows2,
+  Share2,
+  Check,
   CalendarDays,
   Compass,
   Copy,
@@ -128,6 +132,30 @@ function Card({
   toggle: (entry: Entry) => void;
 }) {
   const { story, preview, item, days, daily, place, path } = entry;
+  const [shareStatus, setShareStatus] = useState("");
+  useEffect(() => {
+    if (!shareStatus) return;
+    const timeout = window.setTimeout(() => setShareStatus(""), 2800);
+    return () => window.clearTimeout(timeout);
+  }, [shareStatus]);
+  async function shareTrip() {
+    const url = location.origin + path;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: item.title, url });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError")
+          return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setShareStatus("Link copied");
+    } catch {
+      window.prompt("Copy this public trip link", url);
+    }
+  }
   const cover =
     story?.photos?.[0] || (story ? sampleArt(entry.id)[0] : undefined);
   const action = preview ? "Request to join" : "Clone this plan";
@@ -211,6 +239,18 @@ function Card({
         </span>
       </a>
       <button
+        className={s.share}
+        type="button"
+        onClick={shareTrip}
+        aria-label={"Share trip · " + item.title}
+        title="Share trip"
+      >
+        {shareStatus ? <Check size={20} /> : <Share2 size={19} />}
+      </button>
+      <span role="status" className={s.shareStatus}>
+        {shareStatus}
+      </span>
+      <button
         className={s.bookmark}
         type="button"
         aria-label={"Save trip · " + item.title}
@@ -256,6 +296,23 @@ export default function Discovery({
   loading: boolean;
   error: boolean;
 }) {
+  const [layout, setLayout] = useState<"grid" | "feed" | null>(null);
+  const [narrow, setNarrow] = useState(false);
+  const layoutKey = directory ? "ula-explore-layout" : "ula-home-layout";
+  useEffect(() => {
+    const media = matchMedia("(max-width: 628px)");
+    const resize = () => setNarrow(media.matches);
+    resize();
+    media.addEventListener("change", resize);
+    try {
+      const value = localStorage.getItem(layoutKey);
+      setLayout(value === "feed" || value === "grid" ? value : null);
+    } catch {
+      // The selected view remains usable without persistent storage.
+    }
+    return () => media.removeEventListener("change", resize);
+  }, [layoutKey]);
+  const view = layout ?? (narrow ? "feed" : "grid");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [vibe, setVibe] = useState(0);
@@ -446,7 +503,7 @@ export default function Discovery({
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search Kodaikanal, Pondicherry, road trips..."
+        placeholder="Search places or trips"
       />
     </div>
   );
@@ -493,10 +550,7 @@ export default function Discovery({
           <h1>
             Where’s your next <em>ula?</em>
           </h1>
-          <p>
-            Discover real itineraries, compare costs and find people to travel
-            with.
-          </p>
+          <p>Find travel buddies, compare costs and plan together.</p>
           {search}
           <div className={s.cta}>
             <a href={gate("/trips/new", signedIn)}>
@@ -551,16 +605,46 @@ export default function Discovery({
             ? "Open trips"
             : directory
               ? "Travelogues"
-              : "Trips from the community"}
+              : "Community trips"}
         </h2>
-        {!directory && (
-          <a
-            href={inOpen ? "/explore?mode=open" : "/explore"}
-            onClick={rememberSearch}
-          >
-            Explore all <ArrowRight size={16} />
-          </a>
-        )}
+        <div className={s.viewTools}>
+          {!directory && (
+            <a
+              href={inOpen ? "/explore?mode=open" : "/explore"}
+              onClick={rememberSearch}
+            >
+              Explore all <ArrowRight size={16} />
+            </a>
+          )}
+          <div className={s.layouts} role="group" aria-label="Trip layout">
+            {(["grid", "feed"] as const).map((type) => {
+              const label = type === "grid" ? "Grid view" : "Feed view";
+              return (
+                <button
+                  key={type}
+                  type="button"
+                  aria-pressed={view === type}
+                  aria-label={label}
+                  title={label}
+                  onClick={() => {
+                    setLayout(type);
+                    try {
+                      localStorage.setItem(layoutKey, type);
+                    } catch {
+                      /* Session only. */
+                    }
+                  }}
+                >
+                  {type === "grid" ? (
+                    <Grid2X2 size={19} />
+                  ) : (
+                    <Rows2 size={19} />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
       {!loading && !error && directory && (
         <div className={s.results}>
@@ -575,7 +659,12 @@ export default function Discovery({
         </div>
       )}
       {loading ? (
-        <div className={s.grid} role="status" aria-label="Loading trips">
+        <div
+          className={s.grid}
+          data-layout={layout ?? undefined}
+          role="status"
+          aria-label="Loading trips"
+        >
           {[1, 2, 3].map((i) => (
             <div className={s.skeleton} key={i} />
           ))}
@@ -588,6 +677,7 @@ export default function Discovery({
       ) : matching.length ? (
         <div
           className={s.grid}
+          data-layout={layout ?? undefined}
           onClickCapture={(e) => {
             if (e.target instanceof Element && e.target.closest("a"))
               rememberSearch();

@@ -26,7 +26,7 @@
   padding: 8px;
   min-height: 0;
 }
-.account .confirm {
+.member .confirm {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -55,7 +55,7 @@
 .actions .danger {
   color: #a11b16;
 }
-.account .delete {
+.member .delete {
   background: #a11b16;
   color: white;
 }
@@ -270,4 +270,211 @@
 .account summary {
   cursor: pointer;
   padding-block: 12px;
+}
+
+.member {
+  margin: 12px auto 32px;
+  max-width: 930px;
+  container-type: inline-size;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+.person,
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 20px;
+  border-radius: 24px;
+  background: white;
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 22px #53341208;
+}
+.person {
+  gap: 12px;
+}
+.cover {
+  height: 90px;
+  margin: -20px -20px -44px;
+  background: url(/hills-mobile.webp) center 54% / cover;
+  border-radius: 23px 23px 0 0;
+}
+.introRow {
+  display: flex;
+  gap: 13px;
+  align-items: flex-start;
+}
+.avatar {
+  flex: none;
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 3px solid white;
+  background: linear-gradient(#ffe1c4, #ffeedb) padding-box;
+  box-shadow: 0 0 0 3px #d45321;
+  font-size: 24px;
+  font-weight: 800;
+  color: #91350d;
+}
+.profile {
+  padding-top: 39px;
+}
+.profile h2,
+.panel h2 {
+  font-size: 24px;
+  line-height: 1.15;
+  margin: 0 0 3px;
+}
+.profile a {
+  font-size: 14px;
+  color: var(--muted);
+  text-underline-offset: 3px;
+}
+.person .verified {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #156146;
+}
+.person summary {
+  cursor: pointer;
+  padding: 12px 0;
+}
+.links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.links a {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 650;
+  text-decoration: none;
+  text-align: center;
+  padding: 12px 4px;
+  background: #f1f7f3;
+  color: #215945;
+  font-size: 13px;
+  border-radius: 14px;
+}
+.links a:nth-child(2) {
+  background: #fff2e3;
+  color: #91350d;
+}
+.links a:nth-child(3) {
+  background: #f3f0fb;
+  color: #604599;
+}
+.links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.member button {
+  min-height: 44px;
+}
+.member small {
+  line-height: 1.55;
+}
+.member input:not([type="checkbox"]) {
+  font-size: 16px;
+}
+.search {
+  position: relative;
+}
+.search svg {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.search input[type="search"] {
+  padding-left: 40px;
+  border-radius: 15px;
+  background: #f7f6f3;
+  border-color: transparent;
+  min-height: 46px;
+}
+.actions h3,
+.exportBox h3 {
+  font-size: 15px;
+  color: #555e54;
+  margin: 2px 0 6px;
+}
+.actions button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 6px;
+  min-height: 50px;
+}
+.actions button:last-child {
+  border-bottom: 0;
+}
+.actions button:hover {
+  border-radius: 10px;
+}
+.actions button svg:last-child {
+  color: #716e66;
+}
+.exportBox {
+  display: grid;
+  gap: 9px;
+  background: #f9f7f2;
+  border-radius: 16px;
+  padding: 16px;
+}
+.linked:empty,
+.empty:has(+ .linked:not([hidden]):not(:empty)) {
+  display: none;
+}
+@container (min-width: 695px) {
+  .layout {
+    grid-template-columns: minmax(270px, 35%) minmax(0, 1fr);
+    gap: 24px;
+  }
+  .panel {
+    padding: 28px;
+  }
+  .links {
+    grid-template-columns: 1fr;
+  }
+  .links a {
+    flex-direction: row;
+    gap: 10px;
+    padding: 14px;
+    font-size: 14px;
+  }
+}
+@container (max-width:360px) {
+  .person,
+  .panel {
+    padding: 15px;
+    border-radius: 20px;
+  }
+  .cover {
+    margin: -15px -15px -44px;
+    border-radius: 19px 19px 0 0;
+  }
+  .avatar {
+    width: 62px;
+    height: 62px;
+    font-size: 20px;
+  }
+  .profile h2 {
+    font-size: 21px;
+  }
+  .links a {
+    font-size: 12px;
+  }
 }
