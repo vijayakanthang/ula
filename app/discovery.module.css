@@ -750,3 +750,22 @@
     gap: 5px;
   }
 }
+.recent {
+  margin: 0 0 14px;
+  border-bottom: 1px solid #eadfce;
+  font-size: 14px;
+}
+.recent summary {
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 44px;
+}
+.recent a {
+  display: flex;
+  justify-content: flex-start;
+  color: #105c50;
+  overflow-wrap: anywhere;
+}
+.recent button {
+  margin: 8px 0;
+}

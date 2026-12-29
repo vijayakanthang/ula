@@ -320,3 +320,51 @@
     transition: transform 0.22s ease-out;
   }
 }
+.controls .breakdown {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  width: 100%;
+  padding: 12px 8px;
+  gap: 6px 12px;
+  align-items: center;
+  text-align: left;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.controls .breakdown:is(:hover, [aria-pressed="true"]) {
+  background: #edf6f1;
+  color: #17433a;
+}
+.breakdown :is(strong, span:last-child) {
+  text-align: right;
+}
+.breakdown span:last-child {
+  font-size: 12px;
+}
+.transfer .receipt {
+  display: flex;
+  align-items: center;
+  color: #8d4312;
+  transition: color 0.2s;
+}
+.receipt svg {
+  opacity: 0;
+  flex: none;
+  scale: 0;
+  margin-right: -16px;
+  transition:
+    scale 0.26s cubic-bezier(0.3, 1.6, 0.45, 1),
+    margin-right 0.18s;
+}
+.receipt[data-confirmed="true"] {
+  color: #0c6757;
+}
+.receipt[data-confirmed="true"] svg {
+  opacity: 1;
+  scale: 1;
+  margin-right: 5px;
+}

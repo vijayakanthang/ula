@@ -1,8 +1,10 @@
 "use client";
+import { passport } from "./passport";
 import Motion from "./Motion";
 
 import { useState, type FormEvent } from "react";
 import {
+  Stamp,
   ArrowRight,
   Search,
   KeyRound,
@@ -177,6 +179,47 @@ function VerifyEmail() {
     </details>
   );
 }
+function Passport({ trips }: Pick<Shared["session"], "trips">) {
+  const { completed, stamps } = passport(trips);
+  return (
+    <details className={s.passport}>
+      <summary>
+        <Stamp size={19} aria-hidden />
+        <span>
+          Travel passport
+          <small>
+            Private · {stamps.length}{" "}
+            {stamps.length === 1 ? "destination" : "destinations"}
+          </small>
+        </span>
+        <ChevronRight size={18} aria-hidden />
+      </summary>
+      <p>
+        {completed
+          ? completed +
+            " completed " +
+            (completed === 1 ? "trip" : "trips") +
+            " · Only you can see these stamps."
+          : "Complete a trip to earn your first destination stamp."}
+      </p>
+      {!!stamps.length && (
+        <ul aria-label="Destination stamps">
+          {stamps.map(({ place, last, visits }) => (
+            <li key={place}>
+              <Compass size={20} aria-hidden />
+              <strong>{place}</strong>
+              <small>
+                {last && last.slice(0, 4) + " · "}
+                {visits} {visits === 1 ? "visit" : "visits"}
+              </small>
+            </li>
+          ))}
+        </ul>
+      )}
+    </details>
+  );
+}
+
 export default function Account(props: Shared) {
   return <AccountForm key={props.session.user?.id ?? "guest"} {...props} />;
 }
@@ -312,6 +355,7 @@ function AccountForm({ session, act }: Shared) {
                   Explore
                 </a>
               </nav>
+              <Passport trips={trips} />
               <button
                 type="button"
                 disabled={busy}

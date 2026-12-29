@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import {
   ArrowRight,
+  CircleCheck,
   Plus,
   Pencil,
   Trash2,
@@ -462,6 +463,7 @@ export default function Money(props: Props & { initial?: string }) {
       e.title.toLowerCase().includes(search.trim().toLowerCase()),
   );
   const spending = groupSpending(visible, "category");
+  const shownTotal = spending.reduce((a, g) => a + g.total, 0);
   const days = groupSpending(visible, "date");
   const trend = days
     .filter((day) => day.label !== "Undated")
@@ -750,8 +752,7 @@ export default function Money(props: Props & { initial?: string }) {
               </dialog>
               <div className={s.line}>
                 <strong aria-live="polite">
-                  {visible.length} shown ·{" "}
-                  {money(spending.reduce((a, g) => a + g.total, 0))}
+                  {visible.length} shown · {money(shownTotal)}
                 </strong>
                 {!!(count || search) && (
                   <button onClick={clear}>Clear all</button>
@@ -760,17 +761,38 @@ export default function Money(props: Props & { initial?: string }) {
               {!!visible.length && (
                 <details>
                   <summary>Spending by category</summary>
-                  {spending.map((g) => (
-                    <div key={g.label} className={s.line}>
-                      {g.label}
-                      <strong>{money(g.total)}</strong>
-                      <progress
-                        className={s.progress}
-                        value={g.total}
-                        max={spending[0].total}
-                      />
-                    </div>
-                  ))}
+                  <small>
+                    Share of {money(shownTotal)} in{" "}
+                    {personal ? "personal" : "shared"} expenses shown
+                  </small>
+                  {spending.map(({ label, total, items }) => {
+                    const share = total / (shownTotal || 1);
+                    const pct =
+                      share > 0 && share < 0.01
+                        ? "<1%"
+                        : share < 1 && share > 0.99
+                          ? ">99%"
+                          : Math.round(share * 100) + "%";
+                    return (
+                      <button
+                        type="button"
+                        className={s.breakdown}
+                        key={label}
+                        aria-label={`Filter by ${label}, ${items.length} expenses, ${money(total)}, ${pct}`}
+                        aria-pressed={filter === label}
+                        onClick={() => setFilter(filter === label ? "" : label)}
+                      >
+                        <span>
+                          {label} · {items.length}
+                        </span>
+                        <strong>{money(total)}</strong>
+                        <span className={s.track} aria-hidden>
+                          <i style={{ transform: "scaleX(" + share + ")" }} />
+                        </span>
+                        <span>{pct}</span>
+                      </button>
+                    );
+                  })}
                 </details>
               )}
               {trend.length > 1 && (
@@ -1055,7 +1077,12 @@ export default function Money(props: Props & { initial?: string }) {
                 <div className={s.line + " " + s.transfer} key={p.id}>
                   <span>
                     {name(p.from)} → {name(p.to)}
-                    <small>
+                    <small
+                      className={s.receipt}
+                      data-confirmed={p.confirmed}
+                      role="status"
+                    >
+                      <CircleCheck size={16} aria-hidden />
                       {p.confirmed ? "Confirmed" : "Pending confirmation"}
                     </small>
                   </span>

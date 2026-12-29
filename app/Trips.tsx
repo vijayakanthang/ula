@@ -1,6 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, CalendarDays, Users, Plus, Ticket } from "lucide-react";
+import {
+  TrainFront,
+  ArrowRight,
+  CalendarDays,
+  Users,
+  Plus,
+  Ticket,
+} from "lucide-react";
 import { dayMs, tripDay } from "./planning";
 import type { Trip } from "./model";
 import type { Shared } from "./contracts";
@@ -181,12 +188,24 @@ function Library({
             Close
           </button>
         </div>
-        <div className={s.progress}>
+        <div
+          className={s.progress}
+          role="progressbar"
+          aria-label="Trip setup"
+          aria-valuemin={0}
+          aria-valuemax={3}
+          aria-valuenow={step + 1}
+        >
+          <TrainFront
+            size={20}
+            aria-hidden
+            style={{ left: ((step + 1) * 100) / 3 + "%" }}
+          />
           {[0, 1, 2].map((i) => (
             <span key={i} data-filled={i <= step} />
           ))}
         </div>
-        <h2 ref={title} tabIndex={-1}>
+        <h2 key={"title-" + step} ref={title} tabIndex={-1}>
           {["Trip details", "Who’s coming?", "Review your trip"][step]}
         </h2>
         {step === 0 ? (
@@ -266,16 +285,40 @@ function Library({
               </div>
             )}
           </>
-        ) : (
-          <div className={"stack " + s.review}>
-            <h3>{name}</h3>
-            <span>{place}</span>
-            <span>
-              {start ? date(start) + " – " + date(end) : "Dates flexible"}
+        ) : null}
+        {(step > 0 || !!name.trim() || !!place.trim()) && (
+          <section
+            key={"ticket-" + step}
+            className={s.review}
+            aria-label="Trip ticket preview"
+          >
+            <small className={s.ticketHead}>
+              <Ticket size={16} aria-hidden />{" "}
+              {step === 2 ? "Trip summary" : "Draft ticket"}
+            </small>
+            <h3>{name.trim() || "Your trip"}</h3>
+            <span>{place.trim() || "Destination undecided"}</span>
+            <span className={s.ticketDate}>
+              {dateError
+                ? "Dates incomplete"
+                : start
+                  ? date(start) + " – " + date(end)
+                  : "Dates flexible"}
             </span>
-            <span>Leader · {user.name}</span>
-            <span>Guests · {guests.join(", ") || "None yet"}</span>
-          </div>
+            {step === 2 ? (
+              <>
+                <span>Leader · {user.name}</span>
+                <span>Guests · {guests.join(", ") || "None yet"}</span>
+              </>
+            ) : (
+              step === 1 && (
+                <span>
+                  {guests.length + 1}{" "}
+                  {guests.length ? "travellers" : "traveller"} including you
+                </span>
+              )
+            )}
+          </section>
         )}
         <div className={s.actions}>
           {step > 0 && (
@@ -381,13 +424,19 @@ function Library({
               </small>
             ) : (
               preview && (
-                <div className={"stack " + s.review}>
+                <div className={s.review}>
+                  <small className={s.ticketHead}>
+                    <Ticket size={16} aria-hidden />
+                    Trip invitation
+                  </small>
                   <strong>
                     {preview.name} · Led by {preview.leader}
                   </strong>
-                  {preview.start
-                    ? date(preview.start) + " – " + date(preview.end)
-                    : "Dates flexible"}
+                  <span className={s.ticketDate}>
+                    {preview.start
+                      ? date(preview.start) + " – " + date(preview.end)
+                      : "Dates flexible"}
+                  </span>
                   {preview.guest && (
                     <span>
                       Joining will claim {preview.guest}’s existing share.
