@@ -1,3 +1,4 @@
+import { indexMember, memberTrips, inviteKey } from "./lookups";
 import { identityProviders } from "./providers";
 import { publish, projection } from "./publication";
 import { notifyChat } from "./pushService";
@@ -60,7 +61,7 @@ export async function GET(req: NextRequest) {
     )
   )
     return new Response(null, { status: 404 });
-  const bytes = await photoBytes(photo.src);
+  const bytes = await photoBytes(photo.src, params.get("size"));
   if (!bytes) return new Response(null, { status: 404 });
   return new Response(bytes, {
     headers: {
@@ -101,12 +102,19 @@ export async function POST(req: NextRequest) {
         Session,
         "listings" | "blocked" | "reviews" | "withdrawals"
       > = { listings, blocked: [], reviews: [], withdrawals: [] };
-      for (const k of await keys("trip-")) {
+      const quick = !!user && d?.membersOnly === true;
+      const sources = quick ? await memberTrips(user.id) : await keys("trip-");
+      const known = new Set(user && !quick ? await memberTrips(user.id) : []);
+      for (const k of sources) {
         const record = await read(k);
         if (!record?.data.trip) continue;
         const { trip: t, users } = record.data as RecordTrip;
         const me = user && t.members.find((m) => m.id === users[user.id]);
-        if (me) trips.push(memberView(t, me));
+        if (me) {
+          if (!quick && !known.has(k)) await indexMember(user.id, t.id);
+          trips.push(memberView(t, me));
+        }
+        if (quick) continue;
         collectListing(
           community,
           record.data,
@@ -125,7 +133,8 @@ export async function POST(req: NextRequest) {
         .regex(/^[a-zA-Z0-9]{12}$/)
         .parse(d.code)
         .toUpperCase();
-      for (const k of await keys("trip-")) {
+      const k = await inviteKey(code);
+      if (k) {
         const t: Trip = (await read(k))?.data?.trip;
         if (t && validInvite(t, code))
           return NextResponse.json({
@@ -202,6 +211,7 @@ export async function POST(req: NextRequest) {
             votes: {},
           };
       }
+      await indexMember(user.id, t.id);
       check(
         await save("trip-" + t.id, {
           trip: t,
@@ -228,18 +238,7 @@ export async function POST(req: NextRequest) {
       code = "";
     if (action === "join") {
       code = name.parse(d.code).toUpperCase();
-      key = "";
-      for (const k of await keys("trip-")) {
-        const trip = (await read(k))?.data?.trip;
-        if (
-          trip &&
-          (trip.code === code ||
-            Object.values(trip.claims || {}).includes(code))
-        ) {
-          key = k;
-          break;
-        }
-      }
+      key = (await inviteKey(code)) || "";
       if (!key) return error("Invite not found or already used.");
     }
     const current = await read(key);
@@ -340,6 +339,7 @@ export async function POST(req: NextRequest) {
           if (z.boolean().parse(d.accept)) {
             check(t.open?.seats > 0 && !r.users[uid]);
             const member = { ...newMember("Member"), name: requester.name };
+            await indexMember(uid, t.id);
             r.users[uid] = member.id;
             t.members.push(member);
             if (--t.open.seats === 0) t.open = null;
@@ -388,6 +388,7 @@ export async function POST(req: NextRequest) {
       r.trip.revision = (t.revision || 0) + 1;
     if (Buffer.byteLength(JSON.stringify(r)) > 4200000)
       return error("Trip storage full. Use smaller photos.");
+    if (action === "join") await indexMember(user.id, t.id);
     if (!(await save(key, r, current.etag))) return conflict();
     if (action === "update" && d.patch.messages) {
       const previous = new Set(t.messages.map((m) => m.id));

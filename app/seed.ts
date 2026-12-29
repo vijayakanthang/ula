@@ -67,7 +67,23 @@ export function demo(): Trip {
       author: "demo" + (i + 1),
       time: new Date(Date.now() - (3 - i) * 3600000).toISOString(),
     })),
-    photos: [],
+    photos: [
+      "Mountain railway",
+      "Botanical gardens",
+      "Tea terraces",
+      "Ooty Lake",
+    ].map((title, i) => ({
+      id: "ooty-" + i,
+      author: "demo0",
+      title: title + " · Illustration",
+      day: i + 1,
+      place: "Ooty",
+      price: "",
+      src: "/samples/" + (13 + i) + ".webp",
+      consent: false,
+      likes: [],
+      comments: [],
+    })),
     requests: [],
   };
 }

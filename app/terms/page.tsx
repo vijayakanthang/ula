@@ -1,5 +1,10 @@
+import { discoverable } from "../search";
 import Policy from "../Policy";
-export const metadata = { title: "Terms of use · Ula" };
+export const metadata = discoverable(
+  "/terms",
+  "Terms of use · Ula",
+  "Review Ula’s rules for trip planning, shared expenses and community participation.",
+);
 export default function Terms() {
   return (
     <Policy title="Terms of use">

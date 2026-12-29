@@ -1,24 +1,11 @@
-"use client";
-import { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
-import Feed from "./Feed";
-const Workspace = dynamic(() => import("./Workspace"));
-export default function Home() {
-  const [legacy, setLegacy] = useState<boolean | null>(null);
-  useEffect(() => {
-    function check() {
-      const code = new URLSearchParams(location.search).get("invite");
-      if (code && /^[a-z0-9]{12}$/i.test(code)) {
-        location.replace("/invite/" + code);
-        return;
-      }
-      setLegacy(
-        !!location.hash || new URLSearchParams(location.search).has("invite"),
-      );
-    }
-    check();
-    window.addEventListener("hashchange", check);
-    return () => window.removeEventListener("hashchange", check);
-  }, []);
-  return legacy ? <Workspace /> : <Feed enabled={legacy === false} />;
+import { firstPage } from "./firstPage";
+import Landing from "./Landing";
+import { discoverable } from "./search";
+export const metadata = discoverable(
+  "/",
+  "Ula · Plan trips with friends and meet travel buddies",
+  "Find open trips and travel stories across India, compare daily costs and plan your next getaway together.",
+);
+export default async function Home() {
+  return <Landing initial={await firstPage()} />;
 }

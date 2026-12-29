@@ -1,3 +1,4 @@
+export { privateMetadata as metadata } from "../search";
 import { safeReturnTo } from "../returnTo";
 import Login from "./Login";
 export default async function Page({

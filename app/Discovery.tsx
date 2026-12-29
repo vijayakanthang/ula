@@ -1,4 +1,5 @@
 "use client";
+import { sampleArt } from "./sampleArt";
 import { coverFor } from "./cover";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -107,25 +108,37 @@ function readBookmarks(): Set<string> {
 
 function Card({
   entry,
+  priority,
   signedIn,
   saved,
   toggle,
   saving,
 }: {
   entry: Entry;
+  priority: boolean;
   signedIn: boolean;
   saved: boolean;
   saving: boolean;
   toggle: (entry: Entry) => void;
 }) {
   const { story, preview, item, days, daily, place, path } = entry;
-  const cover = story?.photos?.[0];
+  const cover =
+    story?.photos?.[0] || (story ? sampleArt(entry.id)[0] : undefined);
   const action = preview ? "Request to join" : "Clone this plan";
   return (
     <article className={s.card}>
       <a className={s.view} href={path}>
         <div className={s.cover}>
-          <img loading="lazy" alt="" src={cover || coverFor(place)} />
+          <img
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : "auto"}
+            alt=""
+            src={
+              cover?.startsWith("/api?")
+                ? cover + "&size=card"
+                : cover || coverFor(place)
+            }
+          />
           {preview ? (
             <span className={s.open}>
               Open Trip · {preview.seats}{" "}
@@ -224,11 +237,15 @@ function Card({
 
 export default function Discovery({
   session,
+  loadMore,
+  more,
   directory,
   loading,
   error,
 }: {
   session: Session;
+  loadMore?: () => void;
+  more: "idle" | "loading" | "error";
   directory: boolean;
   loading: boolean;
   error: boolean;
@@ -238,21 +255,24 @@ export default function Discovery({
   const [vibe, setVibe] = useState(0);
   const [filters, setFilters] = useState(defaults);
   const [bookmarks, setBookmarks] = useState<Set<string>>(new Set());
+  const changes = useRef(new Map<string, boolean>());
   const [savedOnly, setSavedOnly] = useState(false);
   const [saving, setSaving] = useState(false);
   const [storageError, setStorageError] = useState(false);
   useEffect(() => {
     if (session.user) {
-      setBookmarks(
-        new Set(
-          session.listings
-            .flatMap((l) => [
-              ...(l.saved ? summary(l, false) : []),
-              ...(l.savedOpen ? summary(l, true) : []),
-            ])
-            .map((e) => e.path),
-        ),
+      const saved = new Set(
+        session.listings
+          .flatMap((l) => [
+            ...(l.saved ? summary(l, false) : []),
+            ...(l.savedOpen ? summary(l, true) : []),
+          ])
+          .map((e) => e.path),
       );
+      for (const [path, on] of changes.current)
+        if (on) saved.add(path);
+        else saved.delete(path);
+      setBookmarks(saved);
       return;
     }
     const sync = () => setBookmarks(readBookmarks());
@@ -277,8 +297,15 @@ export default function Discovery({
           }),
         });
         if (!response.ok) throw Error();
+        changes.current.set(path, next.has(path));
       } else localStorage.setItem(storageKey, JSON.stringify([...next]));
-      setBookmarks(next);
+      setBookmarks((prev) => {
+        if (!session.user) return next;
+        const merged = new Set(prev);
+        if (next.has(path)) merged.add(path);
+        else merged.delete(path);
+        return merged;
+      });
       setStorageError(false);
     } catch {
       setStorageError(true);
@@ -362,6 +389,15 @@ export default function Discovery({
         return (a.daily ?? a.item.cost) - (b.daily ?? b.item.cost);
       return (b.story?.publishedAt ?? 0) - (a.story?.publishedAt ?? 0);
     });
+  // Search and filters cover the entire directory, including matches on later pages.
+  const needMore =
+    !!hasSearch ||
+    filters.sort !== defaults.sort ||
+    open ||
+    matching.length === 0;
+  useEffect(() => {
+    if (needMore && more === "idle" && loadMore) loadMore();
+  }, [needMore, more, loadMore]);
   const reset = () => {
     setSavedOnly(false);
     setVibe(0);
@@ -516,6 +552,7 @@ export default function Discovery({
         <div className={s.results}>
           <span role="status">
             {matching.length} {matching.length === 1 ? "trip" : "trips"}
+            {loadMore ? " loaded" : ""}
             {open ? " · Lowest budget first" : ""}
           </span>
           {hasSearch && matching.length > 0 ? (
@@ -542,8 +579,9 @@ export default function Discovery({
               rememberSearch();
           }}
         >
-          {matching.map((entry) => (
+          {matching.map((entry, index) => (
             <Card
+              priority={index === 0}
               key={entry.path}
               entry={entry}
               signedIn={signedIn}
@@ -553,7 +591,7 @@ export default function Discovery({
             />
           ))}
         </div>
-      ) : (
+      ) : loadMore ? null : (
         <div className={s.empty} role="status">
           <Compass size={38} />
           <h3>
@@ -576,6 +614,20 @@ export default function Discovery({
                 : "When travellers publish their stories, you’ll find their routes, photos and costs here."}
             </p>
           )}
+        </div>
+      )}
+      {loadMore && (
+        <div className={s.demo}>
+          {more === "error" && (
+            <span role="alert">Couldn’t load more trips.</span>
+          )}
+          <button disabled={more === "loading"} onClick={loadMore}>
+            {more === "loading"
+              ? "Loading more trips…"
+              : more === "error"
+                ? "Retry"
+                : "Load more trips"}
+          </button>
         </div>
       )}
       {!directory && (

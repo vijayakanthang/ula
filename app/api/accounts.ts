@@ -1,4 +1,5 @@
-import {eraseContributions} from "./discussions"
+import { eraseCommunity } from "./social";
+import { eraseContributions } from "./discussions";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { z } from "zod";
@@ -190,6 +191,7 @@ export async function accounts(
             "Leave shared trips and withdraw outstanding requests before deleting your account.",
           );
       }
+      if (!(await eraseCommunity(user.id))) return conflict();
       if (!(await eraseContributions(user.id))) return conflict();
       if (!(await save(key, { deleted: true }, record.etag))) return conflict();
       await clearPush(user.id).catch(() => {});

@@ -1,3 +1,5 @@
+import sharp from "sharp";
+import { variant, saveVariant } from "./store";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { check } from "../access";
@@ -32,11 +34,33 @@ export async function stage(
     .digest("hex");
   const key = prefix(trip) + day() + "-" + digest;
   // Same user, photo and contents can safely repeat an interrupted write.
-  await save(key, { owner, revision: trip.revision, photo, payload });
+  const imageSource = sharp(bytes, { limitInputPixels: 16000000 }).rotate();
+  const meta = await imageSource.metadata();
+  check(meta.format === "jpeg");
+  for (const [size, width] of [
+    ["thumb", 320],
+    ["card", 800],
+    ["full", 1600],
+  ] as const) {
+    const output = await imageSource
+      .clone()
+      .resize(width, width, { fit: "inside", withoutEnlargement: true })
+      .jpeg({ quality: size === "full" ? 85 : 76, mozjpeg: true })
+      .toBuffer();
+    await saveVariant(key, size, output);
+  }
+  await save(key, { owner, revision: trip.revision, photo, binary: true });
   return key;
 }
 
-export async function photoBytes(src: string) {
+export async function photoBytes(src: string, size?: string | null) {
+  if (!src.startsWith(jpeg)) {
+    const data = await variant(
+      src,
+      size === "thumb" || size === "card" ? size : "full",
+    );
+    if (data) return new Uint8Array(data);
+  }
   const encoded = src.startsWith(jpeg)
     ? src.slice(jpeg.length)
     : (await read(src))?.data.payload;

@@ -1,0 +1,49 @@
+.guide {
+  max-width: 820px;
+  margin: auto;
+  color: #15382c;
+  display: grid;
+  gap: 16px;
+}
+.guide header,
+.guide section {
+  padding: clamp(18px, 4vw, 36px);
+  border-radius: 24px;
+}
+.guide header {
+  background:
+    linear-gradient(90deg, #143828f5, #143828aa),
+    url("/hills.webp") center;
+  background-size: cover;
+  color: white;
+}
+.guide strong {
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.guide h1 {
+  margin-top: 10px;
+  font:
+    700 clamp(33px, 6vw, 64px)/1 Georgia,
+    serif;
+  overflow-wrap: anywhere;
+}
+.guide section {
+  border: 1px solid #eae0d0;
+  background: white;
+}
+.guide p {
+  font-size: 16px;
+  line-height: 1.7;
+  margin-top: 12px;
+  max-width: 64ch;
+}
+.guide a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #a3380c;
+  font-weight: 700;
+  margin-top: 8px;
+}

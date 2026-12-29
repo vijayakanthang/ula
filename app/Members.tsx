@@ -131,6 +131,18 @@ export default function Members({ trip, me, update, act, go }: Shared) {
     leader && !demo && !["Cancelled", "Completed"].includes(trip.stage);
   const publicFields = readDetails(open?.details);
   useEffect(() => {
+    if (
+      canHost &&
+      new URLSearchParams(location.search).get("host") === trip.id
+    ) {
+      setListing(true);
+      history.replaceState(
+        history.state,
+        "",
+        location.pathname + location.hash,
+      );
+      return;
+    }
     if (history.state?.tripId !== trip.id) return;
     const { membersAction, ...rest } = history.state;
     if (!membersAction) return;

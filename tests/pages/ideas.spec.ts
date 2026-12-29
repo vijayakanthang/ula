@@ -58,6 +58,13 @@ test("idea to private plan with a second traveller", async ({
     ).toBe(390);
     await card.getByText("Create private trip").click();
     await expect(page.locator(".hero")).toContainText(place);
+    await page.goto("/ideas");
+    await card.getByText("Draft open trip").click();
+    await expect(page.getByLabel("Listing title")).toHaveValue("");
+    await expect(page.getByLabel("Public description")).toHaveValue("");
+    await expect(
+      page.getByRole("button", { name: "Publish listing" }),
+    ).toBeVisible();
   } finally {
     await other.close();
   }

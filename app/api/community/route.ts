@@ -1,0 +1,153 @@
+import { NextRequest } from "next/server";
+import { z } from "zod";
+import { identify } from "../accounts";
+import { keys, read, save } from "../store";
+import { initial, social, socialKey, type Community } from "../social";
+const json = (value: unknown, status = 200) =>
+  Response.json(value, {
+    status,
+    headers: { "Cache-Control": "private, no-store" },
+  });
+const fail = (message: string, status = 400) => json({ message }, status);
+const handle = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z][a-z0-9_]{2,23}$/);
+const input = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("publish"),
+    handle,
+    name: z.string().trim().min(1).max(60),
+    bio: z.string().trim().max(200),
+  }),
+  z.object({
+    action: z.enum(["follow", "unfollow", "block", "unblock", "report"]),
+    handle,
+  }),
+  z.object({ action: z.enum(["hide", "seen"]) }),
+]);
+const nameKey = (name: string) => "traveller-" + name;
+async function resolve(name: string) {
+  const ref = await read(nameKey(name));
+  const uid = ref?.data.uid;
+  if (!uid) return;
+  const current = await social(uid);
+  if (current.handle !== name) return;
+  return { uid, current };
+}
+export async function GET(req: NextRequest) {
+  const { user } = await identify(req);
+  const viewer = user ? { id: user.id, name: user.name } : null;
+  const mine = user ? await social(user.id) : initial();
+  const name = req.nextUrl.searchParams.get("handle");
+  if (name !== null) {
+    const valid = handle.safeParse(name);
+    const target = valid.success ? await resolve(valid.data) : undefined;
+    if (!target || target.current.blocked.includes(user?.id))
+      return fail("Profile unavailable.", 404);
+    const blocked = mine.blocked.includes(target.uid);
+    const { name: display, bio, handle: slug } = target.current;
+    return json({
+      user: viewer,
+      blocked,
+      own: target.uid === user?.id,
+      following: mine.following.includes(slug!),
+      profile: blocked
+        ? { handle: slug }
+        : { name: display, bio, handle: slug },
+    });
+  }
+  if (!user) return fail("Sign in to see your community activity.", 401);
+  const inbox = mine.inbox.map(({ kind, thread, time }) => ({
+    kind,
+    thread,
+    time,
+  }));
+  const reports = user.staff
+    ? (await keys("profile-report-")).map((k) => k.slice(15))
+    : [];
+  return json({
+    user: viewer,
+    reserved: mine.handle ?? (await read("alias-" + user.id))?.data.handle,
+    profile: { name: mine.name, bio: mine.bio, handle: mine.handle },
+    inbox,
+    seen: mine.seen,
+    following: mine.following,
+    reports,
+  });
+}
+export async function POST(req: NextRequest) {
+  if (
+    req.headers.get("content-type") !== "application/json" ||
+    req.headers.get("sec-fetch-site") === "cross-site"
+  )
+    return fail("Same-site requests only", 403);
+  const { user } = await identify(req);
+  if (!user) return fail("Sign in to continue.", 401);
+  const result = input.safeParse(await req.json().catch(() => null));
+  if (!result.success)
+    return fail("Check your handle and public profile fields.");
+  const data = result.data;
+  const key = socialKey(user.id);
+  const row = await read(key);
+  const mine: Community = row?.data ?? initial();
+  if (data.action === "publish") {
+    const claimKey = "alias-" + user.id;
+    const reserved = await read(claimKey);
+    if (reserved?.data.handle && reserved.data.handle !== data.handle)
+      return fail("Use your existing public handle to republish.");
+
+    const ref = nameKey(data.handle);
+    const owner = await read(ref);
+    if (
+      owner ? owner.data.uid !== user.id : !(await save(ref, { uid: user.id }))
+    )
+      return fail("This handle is unavailable.", 409);
+    if (!reserved && !(await save(claimKey, { handle: data.handle })))
+      return fail("Refresh to check your handle.", 409);
+    Object.assign(mine, {
+      name: data.name,
+      handle: data.handle,
+      bio: data.bio,
+    });
+  } else if (data.action === "hide") {
+    delete mine.handle;
+    delete mine.name;
+    delete mine.bio;
+  } else if (data.action === "seen") {
+    mine.seen = Date.now();
+  } else if ("handle" in data) {
+    const name = data.handle;
+    if (data.action === "unfollow")
+      mine.following = mine.following.filter((h) => h !== name);
+    else {
+      const target = await resolve(name);
+      if (!target || target.uid === user.id)
+        return fail("Profile unavailable.", 404);
+      if (data.action === "unblock")
+        mine.blocked = mine.blocked.filter((id) => id !== target.uid);
+      else if (data.action === "follow") {
+        if (
+          target.current.blocked.includes(user.id) ||
+          mine.blocked.includes(target.uid)
+        )
+          return fail("Profile unavailable.", 404);
+        if (mine.following.length >= 250)
+          return fail("Following limit reached.");
+        mine.following = [...new Set([...mine.following, name])];
+      } else {
+        if (data.action === "report") {
+          const report = "profile-report-" + name;
+          await save(report, { time: Date.now() });
+        }
+        mine.blocked = [...new Set([...mine.blocked, target.uid])];
+        mine.following = mine.following.filter((h) => h !== name);
+        mine.inbox = mine.inbox.filter((a) => a.by !== target.uid);
+      }
+    }
+  }
+  return (await save(key, mine, row?.etag))
+    ? json({ ok: true })
+    : fail("Activity changed. Refresh and retry.", 409);
+}

@@ -7,6 +7,7 @@ type Item = {
   name: string;
   text: string;
   host?: boolean;
+  handle?: string;
   canRemove: boolean;
   reported: boolean;
   reports?: number;
@@ -18,7 +19,10 @@ type Post = Item & {
   interested: boolean;
   replies: Item[];
 };
-type Data = { user?: { id: string; name: string }; posts: Post[] };
+type Data = {
+  user?: { id: string; name: string; handle?: string; unread?: number };
+  posts: Post[];
+};
 export default function Board({ trip }: { trip?: string }) {
   const [data, set] = useState<Data>();
   const [error, warn] = useState("");
@@ -58,7 +62,7 @@ export default function Board({ trip }: { trip?: string }) {
     lock(true);
     warn("");
     try {
-      const create = action === "create" && p;
+      const create = (action === "create" || action === "host") && p;
       const res = await fetch(
         create
           ? "/api"
@@ -72,7 +76,7 @@ export default function Board({ trip }: { trip?: string }) {
           body: JSON.stringify(
             create
               ? {
-                  action,
+                  action: "create",
                   data: {
                     place: create.place,
                     name: create.place + " getaway",
@@ -95,7 +99,11 @@ export default function Board({ trip }: { trip?: string }) {
         try {
           localStorage.setItem("ula-last", result.id);
         } catch {}
-        location.assign("/trips#Home");
+        location.assign(
+          action === "host"
+            ? "/trips?host=" + result.id + "#Members"
+            : "/trips#Home",
+        );
         return;
       }
       form?.reset();
@@ -131,6 +139,20 @@ export default function Board({ trip }: { trip?: string }) {
   const posts = data?.posts.filter((p) =>
     [p.place, p.text].join(" ").toLowerCase().includes(query.toLowerCase()),
   );
+  useEffect(() => {
+    if (data && location.hash.startsWith("#idea-"))
+      document
+        .getElementById(location.hash.slice(1))
+        ?.scrollIntoView({ block: "center" });
+  }, [data]);
+  const author = (c: Item) =>
+    c.handle ? (
+      <a href={"/u/" + c.handle}>
+        {c.name} · @{c.handle}
+      </a>
+    ) : (
+      c.name
+    );
   const board = (
     <section id="questions" className={s.board}>
       {trip ? (
@@ -143,7 +165,20 @@ export default function Board({ trip }: { trip?: string }) {
         </>
       ) : (
         <>
-          <a href="/explore">← Explore trips</a>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+            }}
+          >
+            <a href="/explore">← Explore trips</a>
+            {user && (
+              <a href="/community">
+                Activity{user.unread ? " (" + user.unread + ")" : ""} & profile
+              </a>
+            )}
+          </div>
           <h1>Trip ideas</h1>
           <p>Float a plan, find company and decide the details together.</p>
           {user ? (
@@ -172,8 +207,9 @@ export default function Board({ trip }: { trip?: string }) {
                 />
               </label>
               <small>
-                Public as {user.name}. Keep phone numbers and exact plans
-                private.
+                Public as {user.name}
+                {user.handle ? " · @" + user.handle : ""}. Keep phone numbers
+                and exact plans private.
               </small>
               <button className={s.primary} disabled={busy}>
                 Post idea
@@ -206,11 +242,11 @@ export default function Board({ trip }: { trip?: string }) {
         </p>
       )}
       {posts?.map((p) => (
-        <article key={p.id}>
+        <article id={"idea-" + p.id} key={p.id}>
           {!trip && (
             <>
               <small>
-                {p.name} · {new Date(p.created).toLocaleDateString("en-IN")}
+                {author(p)} · {new Date(p.created).toLocaleDateString("en-IN")}
               </small>
               <h2>{p.place}</h2>
               <p>{p.text}</p>
@@ -226,10 +262,14 @@ export default function Board({ trip }: { trip?: string }) {
                 <button disabled={busy} onClick={() => act("create", p)}>
                   Create private trip
                 </button>
+                <button disabled={busy} onClick={() => act("host", p)}>
+                  Draft open trip
+                </button>
                 {controls(p, p)}
               </div>
               <small>
-                Start with this destination. Invite people separately.
+                Only the destination is copied. Review before publishing or
+                inviting anyone.
               </small>
             </>
           )}
@@ -239,7 +279,7 @@ export default function Board({ trip }: { trip?: string }) {
           {p.replies.map((c) => (
             <section key={c.id}>
               <strong>
-                {c.name}
+                {author(c)}
                 {c.host ? " · Host" : ""}
               </strong>
               <p>{c.text}</p>
@@ -260,7 +300,11 @@ export default function Board({ trip }: { trip?: string }) {
                   rows={2}
                   maxLength={320}
                   required
-                  placeholder={"Posting as " + user.name}
+                  placeholder={
+                    "Posting as " +
+                    user.name +
+                    (user.handle ? " · @" + user.handle : "")
+                  }
                 />
               </label>
               <button disabled={busy}>Post reply</button>

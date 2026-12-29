@@ -67,8 +67,10 @@ export async function save(key: string, data: unknown, etag?: string) {
 
 export async function discard(key: string) {
   if (!/^media-[a-z0-9-]+$/i.test(key)) throw Error();
-  if (hosted) return bucket().delete(key);
-  rmSync(folder() + key, { force: true });
+  for (const id of [...sizes.map((size) => variantKey(key, size)), key]) {
+    if (hosted) await bucket().delete(id);
+    else rmSync(folder() + id, { force: true });
+  }
 }
 
 // Check for a change without repeatedly downloading large trip records.
@@ -76,4 +78,47 @@ export async function currentEtag(key: string): Promise<string | undefined> {
   if (!/^trip-[a-f0-9-]+$/i.test(key)) throw Error();
   if (hosted) return (await bucket().getMetadata(key))?.etag;
   return local(key)?.etag;
+}
+
+// Binary derivatives use a separate prefix so they never enter the trip or
+// staged-photo listing. Only the authorized photo endpoint reads them.
+export const sizes = ["full", "card", "thumb"] as const;
+type Size = (typeof sizes)[number];
+function variantKey(key: string, size: Size) {
+  if (!/^media-[a-f0-9-]+$/.test(key) || !sizes.includes(size))
+    throw Error("Invalid variant");
+  return "variant-" + key + "-" + size;
+}
+export async function saveVariant(key: string, size: Size, bytes: Buffer) {
+  const id = variantKey(key, size);
+  if (hosted)
+    await bucket().set(id, new Uint8Array(bytes).buffer, { onlyIfNew: true });
+  else writeFileSync(folder() + id, bytes);
+}
+export async function variant(key: string, size: Size) {
+  const id = variantKey(key, size);
+  if (hosted) return bucket().get(id, { type: "arrayBuffer" });
+  try {
+    return new Uint8Array(readFileSync(folder() + id)).buffer;
+  } catch (e: any) {
+    if (e.code === "ENOENT") return null;
+    throw e;
+  }
+}
+
+// Remember only versions known to contain no public listings. A changed
+// ETag always forces a fresh read and we never cache personalized results.
+const unpublished = new Map<string, string>();
+export function notePrivate(key: string, etag?: string) {
+  if (!hosted || !etag) return;
+  if (unpublished.size >= 10000)
+    unpublished.delete(unpublished.keys().next().value!);
+  unpublished.set(key, etag);
+}
+export async function discoveryKeys() {
+  if (!hosted) return keys("trip-");
+  const { blobs } = await bucket().list({ prefix: "trip-" });
+  return blobs
+    .filter(({ key, etag }) => !etag || unpublished.get(key) !== etag)
+    .map(({ key }) => key);
 }

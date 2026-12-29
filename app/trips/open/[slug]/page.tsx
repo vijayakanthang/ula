@@ -1,3 +1,4 @@
+export { privateMetadata as metadata } from "../../../search";
 import Travelogue from "../../Travelogue";
 export default async function Page({
   params,

@@ -1,22 +1,27 @@
 "use client";
+import { sampleArt } from "../sampleArt";
 import { coverFor } from "../cover";
 import Board from "../ideas/Board";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Share2, LockKeyhole, Flag, X, MapPin } from "lucide-react";
-import type { Session } from "../contracts";
+import type { Session, Listing } from "../contracts";
 import PublicShell from "../PublicShell";
 import s from "./travelogue.module.css";
 const money = (n: number) =>
   "₹" + (n / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 type Intent = "clone" | "join" | "report";
 export default function Travelogue({
+  initialListing,
   kind,
   slug,
 }: {
   kind: "public" | "open";
+  initialListing?: Listing;
   slug: string;
 }) {
-  const [session, setSession] = useState<Session>();
+  const [session, setSession] = useState<Session | undefined>(
+    initialListing ? { trips: [], listings: [initialListing] } : undefined,
+  );
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
@@ -30,6 +35,8 @@ export default function Travelogue({
   const story = listing?.story,
     open = listing?.open,
     item = story || open;
+  const illustrations = sampleArt(slug);
+  const gallery = story?.photos.length ? story.photos : illustrations;
   const user = session?.user;
   const action = kind === "public" ? "clone" : "join";
   useEffect(() => {
@@ -177,7 +184,7 @@ export default function Travelogue({
         ) : (
           <>
             <div className={s.hero}>
-              <img alt="" src={story?.photos[0] || coverFor(listing.place)} />
+              <img alt="" src={gallery[0] || coverFor(listing.place)} />
               <div>
                 <strong>
                   {listing.place} · {open ? "Open trip" : days + " days"}
@@ -248,6 +255,11 @@ export default function Travelogue({
                 <section className={s.panel}>
                   <h2>Travel notes</h2>
                   <p>{story.text}</p>
+                  {!!illustrations.length && (
+                    <small>
+                      Sample itinerary · Original AI-generated illustrations
+                    </small>
+                  )}
                   {!!story.names?.length && (
                     <strong>Travelled with {story.names.join(", ")}</strong>
                   )}
@@ -315,7 +327,7 @@ export default function Travelogue({
                     ))}
                   </section>
                 )}
-                {story.photos.slice(1).map((src, i) => (
+                {gallery.slice(1).map((src, i) => (
                   <img
                     className={s.photo}
                     key={i}

@@ -81,7 +81,15 @@ export default function PublicShell({
           {user ? user.name.slice(0, 1) : "Sign in"}
         </a>
       </header>
-      <main>{children}</main>
+      <main>
+        {children}
+        <footer className={s.resources}>
+          <a href="/about">About Ula</a>
+          <a href="/destinations/pondicherry">Pondicherry guide</a>
+          <a href="/destinations/kodaikanal">Kodaikanal guide</a>
+          <a href="/privacy">Privacy</a>
+        </footer>
+      </main>
       <nav aria-label="Main navigation" className={"bottom " + s.island}>
         {links(true)}
       </nav>

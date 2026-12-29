@@ -1,3 +1,4 @@
+import { social, initial, notify, type Community } from "../social";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { identify } from "../accounts";
@@ -24,12 +25,21 @@ async function handle(req: NextRequest) {
   const { user } = await identify(req);
   const uid: string | undefined = user?.id;
   const trip = req.nextUrl.searchParams.get("trip");
+  const mine = uid ? await social(uid) : initial();
+  let leader: string | undefined;
   let host = false;
   if (trip !== null) {
     if (!uuid.safeParse(trip).success) return fail("Invalid trip");
     const record = (await read("trip-" + trip))?.data;
     if (!record?.trip?.open || !publicVisible(record, uid))
       return fail("Listing unavailable", 404);
+    const lead = record.trip.members.find(
+      (m: { role: string }) => m.role === "Leader",
+    );
+    if (lead)
+      leader = Object.keys(record.users).find(
+        (id) => record.users[id] === lead.id,
+      );
     host =
       !!uid &&
       record.trip.members.some(
@@ -51,9 +61,15 @@ async function handle(req: NextRequest) {
     created: 0,
   };
   if (req.method === "GET") {
+    const profiles = new Map<string, Community>();
+    const visible = (c: Contribution) =>
+      !mine.blocked.includes(c.author) &&
+      !(uid && profiles.get(c.author)?.blocked.includes(uid));
     const present = (c: Contribution) => ({
       id: c.id,
       name: c.name,
+      handle:
+        profiles.get(c.author)?.handle === c.handle ? c.handle : undefined,
       text: c.text,
       host: c.host,
       canRemove: !!uid && (uid === c.author || user?.staff),
@@ -68,18 +84,38 @@ async function handle(req: NextRequest) {
       for (const row of await Promise.all(ids.slice(i, i + 6).map(read))) {
         const t: Thread = row?.data ?? empty;
         if (!t.id) continue;
+        const authors = new Set(
+          [t, ...t.replies]
+            .filter(
+              (c) => c.author && (uid || c.handle) && !profiles.has(c.author),
+            )
+            .map((c) => c.author),
+        );
+        await Promise.all(
+          [...authors].map(async (author) =>
+            profiles.set(author, await social(author)),
+          ),
+        );
+        if (!visible(t)) continue;
         posts.push({
           ...present(t),
           place: t.place,
           created: t.created,
           count: t.interested.length,
           interested: !!uid && t.interested.includes(uid),
-          replies: t.replies.map(present),
+          replies: t.replies.filter(visible).map(present),
         });
       }
     }
     return json({
-      user: user ? { id: uid, name: user.name } : null,
+      user: user
+        ? {
+            id: uid,
+            name: user.name,
+            handle: mine.handle,
+            unread: mine.inbox.filter((a) => a.time > mine.seen).length,
+          }
+        : null,
       posts: posts.slice(0, 30),
     });
   }
@@ -95,6 +131,7 @@ async function handle(req: NextRequest) {
   const entry: Contribution = {
     id: crypto.randomUUID(),
     author: uid,
+    handle: mine.handle,
     name: user.name,
     text: message || "",
     flags: [],
@@ -133,6 +170,14 @@ async function handle(req: NextRequest) {
   const row = await read(key);
   const post: Thread = row?.data ?? empty;
   if (!post.id) return fail("Discussion unavailable", 404);
+  const recipient = trip ? leader : post.author;
+  if (
+    recipient &&
+    (action === "reply" || action === "interest") &&
+    (mine.blocked.includes(recipient) ||
+      (await social(recipient)).blocked.includes(uid))
+  )
+    return fail("This discussion is unavailable.", 403);
   let updated: Thread | {} = post;
   if (action === "reply") {
     if (post.replies.length >= 60) return fail("This conversation is full.");
@@ -152,8 +197,19 @@ async function handle(req: NextRequest) {
       if (!item.flags.includes(uid)) item.flags.push(uid);
     } else return fail("Action unavailable.", 403);
   }
-  return (await save(key, updated, row?.etag))
-    ? json({ ok: true })
-    : conflict();
+  if (!(await save(key, updated, row?.etag))) return conflict();
+  if (
+    recipient &&
+    (action === "reply" ||
+      (action === "interest" && post.interested.includes(uid)))
+  ) {
+    await notify(recipient, {
+      kind: trip ? "question" : action,
+      thread: trip || post.id,
+      time: Date.now(),
+      by: uid,
+    }).catch(() => console.warn("Could not deliver community activity"));
+  }
+  return json({ ok: true });
 }
 export { handle as GET, handle as POST };
