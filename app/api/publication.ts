@@ -29,6 +29,7 @@ export function publish(t: Trip): Listing | undefined {
       plan: s.plan,
       photos: t.photos
         .filter((p) => p.consent && s.photoIds.includes(p.id))
+        .sort((a, b) => s.photoIds.indexOf(a.id) - s.photoIds.indexOf(b.id))
         .map((p) => photoURL(t, p.id)),
       names: t.members
         .filter((m) => t.nameConsent?.[m.id] && !t.departed?.includes(m.id))
@@ -118,6 +119,10 @@ export function projection(
         ),
       photos: t.photos
         .filter((p) => p.consent && t.story.photoIds.includes(p.id))
+        .sort(
+          (a, b) =>
+            t.story.photoIds.indexOf(a.id) - t.story.photoIds.indexOf(b.id),
+        )
         .map((p) => photoURL(t, p.id))
         .filter(
           (url) => !record.published_trips || copy.story?.photos?.includes(url),

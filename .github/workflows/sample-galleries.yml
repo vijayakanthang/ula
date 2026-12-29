@@ -1,0 +1,38 @@
+name: Ula sample galleries
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Check, publish or remove only the two sample galleries
+        type: choice
+        required: true
+        default: check
+        options: [check, publish, rollback]
+permissions:
+  contents: read
+concurrency: ula-sample-galleries
+jobs:
+  galleries:
+    if: github.ref == 'refs/heads/main' && github.repository == 'vijayakanthang/ula'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit
+      - name: Isolated gallery rehearsal
+        run: node --import tsx scripts/seed-galleries.mjs fixture
+      - name: Check sample rows in Supabase
+        if: inputs.action != 'rollback'
+        run: node --import tsx scripts/seed-galleries.mjs postgres
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      - name: Netlify gallery operation and readback
+        run: node --import tsx scripts/seed-galleries.mjs "$ACTION"
+        env:
+          ACTION: ${{ inputs.action }}
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}

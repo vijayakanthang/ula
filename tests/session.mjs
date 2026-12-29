@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 // Run only against an isolated local server. Creates two disposable accounts.
 import assert from "node:assert/strict";
 function client() {
@@ -93,7 +94,9 @@ console.log(
 const photo = {
   id: crypto.randomUUID(),
   author: guest,
-  src: "data:image/jpeg;base64,/9j/2Q==",
+  src:
+    "data:image/jpeg;base64," +
+    readFileSync("tests/sample.jpg").toString("base64"),
   title: "Private caption",
   day: 1,
   place: "",

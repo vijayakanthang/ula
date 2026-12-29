@@ -14,6 +14,9 @@ import {
   MessageCircle,
   Send,
   Trash2,
+  Star,
+  ZoomIn,
+  ZoomOut,
   X,
 } from "lucide-react";
 import { uid, type Props } from "./model";
@@ -43,6 +46,10 @@ type Story = {
   cost: number;
 };
 
+function thumbnail(src: string) {
+  return src.startsWith("/api?") ? src + "&size=thumb" : src;
+}
+
 function Upload({
   days,
   day,
@@ -59,13 +66,28 @@ function Upload({
   const [images, setImages] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [progress, setProgress] = useState("");
+  const cancelled = useRef(false);
+  useEffect(() => {
+    cancelled.current = false;
+    return () => {
+      cancelled.current = true;
+    };
+  }, []);
   async function read(files: File[]) {
     setImages([]);
     setError("");
     setLoading(true);
     try {
       const result = [];
-      for (const file of files) result.push(await resize(file));
+      for (const file of files) {
+        if (cancelled.current) return;
+        setProgress(
+          "Preparing photo " + (result.length + 1) + " of " + files.length,
+        );
+        result.push(await resize(file));
+      }
+      if (cancelled.current) return;
       setImages(result);
     } catch {
       setError("Couldn’t read a photo. Try choosing JPEG, PNG or WebP files.");
@@ -114,7 +136,7 @@ function Upload({
           onChange={(e) => read(Array.from(e.target.files ?? []))}
         />
       </label>
-      {loading && <span role="status">Preparing photos…</span>}
+      {loading && <span role="status">{progress}</span>}
       {error && (
         <span role="alert" className="negative">
           {error}
@@ -205,7 +227,8 @@ function StoryEditor({
   const [ids, setIds] = useState(initial?.photoIds ?? []);
   const [preview, setPreview] = useState(false);
   const allowed = photos.filter((p) => p.consent);
-  const selected = allowed.filter((p) => ids.includes(p.id));
+  const approved = new Map(allowed.map((p) => [p.id, p]));
+  const selected = ids.flatMap((id) => approved.get(id) ?? []);
   const plan = trip.stops
     .filter((stop) => stop.type.toLowerCase() !== "stay")
     .map(({ day, title, type }) => ({ day, title, food: type === "Food" }))
@@ -233,6 +256,13 @@ function StoryEditor({
       </p>
       {preview ? (
         <article className={s.preview}>
+          {selected[0] && (
+            <img
+              className={s.hero}
+              alt="Selected trip photo"
+              src={selected[0].src}
+            />
+          )}
           <h2>{title.trim()}</h2>
           <strong>
             {trip.place} · ₹{(cost / 100).toLocaleString("en-IN")} per person
@@ -246,8 +276,13 @@ function StoryEditor({
               Day {stop.day} · {stop.title}
             </div>
           ))}
-          {selected.map((p) => (
-            <img key={p.id} src={p.src} alt="Selected trip photo" />
+          {selected.slice(1).map((p) => (
+            <img
+              key={p.id}
+              loading="lazy"
+              src={thumbnail(p.src)}
+              alt="Selected trip photo"
+            />
           ))}
         </article>
       ) : (
@@ -309,11 +344,32 @@ function StoryEditor({
                   )
                 }
               >
-                <img loading="lazy" src={p.src} alt="" />
+                <img loading="lazy" src={thumbnail(p.src)} alt="" />
                 {ids.includes(p.id) && <Check size={22} />}
               </button>
             ))}
           </div>
+          {selected[0] && (
+            <label>
+              Explore cover
+              <select
+                value={selected[0].id}
+                onChange={(e) =>
+                  setIds([
+                    e.target.value,
+                    ...ids.filter((id) => id !== e.target.value),
+                  ])
+                }
+              >
+                {selected.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    Day {p.day} · Photo {allowed.indexOf(p) + 1}{" "}
+                    {p.title || p.place}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </>
       )}
       <div className="row">
@@ -388,7 +444,36 @@ function Album({ trip, me, update, go }: Props) {
     (_, i) => i + 1,
   );
   const photos = trip.photos as Photo[];
-  const filtered = photos.filter((p) => !day || p.day === day);
+  const favKey = "ula-favourites:" + trip.id + ":" + me.id;
+  const [favourites, setFavourites] = useState<Set<string>>(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem(favKey) ?? "[]");
+      return new Set<string>(Array.isArray(stored) ? stored : []);
+    } catch {
+      return new Set<string>();
+    }
+  });
+  const [favError, setFavError] = useState(false);
+  const [onlyFavourites, showFavourites] = useState(false);
+  const [zoom, setZoom] = useState(false);
+  function favourite(id: string) {
+    const next = new Set(favourites);
+    if (!next.delete(id)) next.add(id);
+    try {
+      localStorage.setItem(favKey, JSON.stringify([...next]));
+      setFavError(false);
+    } catch {
+      setFavError(true);
+    }
+    setFavourites(next);
+    if (onlyFavourites && !next.has(id)) dialog.current?.close();
+  }
+  const filtered = photos
+    .filter(
+      (p) =>
+        (!day || p.day === day) && (!onlyFavourites || favourites.has(p.id)),
+    )
+    .sort((a, b) => a.day - b.day);
   const [privacy, setPrivacy] = useState(false);
   const index = filtered.findIndex((p) => p.id === full);
   useEffect(() => {
@@ -399,6 +484,7 @@ function Album({ trip, me, update, go }: Props) {
     }
   }, [index]);
   function move(offset: number) {
+    setZoom(false);
     setFull(filtered[(index + offset + filtered.length) % filtered.length].id);
   }
   const story: Story | undefined = trip.story;
@@ -423,6 +509,7 @@ function Album({ trip, me, update, go }: Props) {
         author={me.id}
         close={close}
         save={(added) => {
+          showFavourites(false);
           update({ photos: [...added, ...photos] });
           setDraftError(false);
           setOfferId(Number(added[0].price) > 0 ? added[0].id : "");
@@ -453,7 +540,7 @@ function Album({ trip, me, update, go }: Props) {
         <div>
           <h2>Trip album</h2>
           <small className="muted" aria-live="polite">
-            {day ? filtered.length + " of " : ""}
+            {day || onlyFavourites ? filtered.length + " of " : ""}
             {photos.length} {photos.length === 1 ? "photo" : "photos"}
           </small>
         </div>
@@ -571,6 +658,14 @@ function Album({ trip, me, update, go }: Props) {
       </details>
       {photos.length > 0 && (
         <div className={s.days} role="group" aria-label="Filter photos by day">
+          <button
+            aria-label="Favourites"
+            aria-pressed={onlyFavourites}
+            onClick={() => showFavourites(!onlyFavourites)}
+          >
+            <Star size={16} fill={onlyFavourites ? "currentColor" : "none"} />
+            Favourites
+          </button>
           {[0, ...days].map((d) => (
             <button
               key={d}
@@ -584,13 +679,34 @@ function Album({ trip, me, update, go }: Props) {
           ))}
         </div>
       )}
+      {onlyFavourites && (
+        <small className="muted">Favourites are private to this device.</small>
+      )}
+      {favError && (
+        <span role="alert">
+          Favourites will disappear when you leave this album. Check device
+          storage.
+        </span>
+      )}
       {!filtered.length && (
         <div className={s.empty}>
           <Camera size={38} />
           <h3>
-            {day ? `No photos for day ${day} yet` : "Your album is empty"}
+            {onlyFavourites
+              ? day
+                ? `No favourites for day ${day} yet`
+                : "No favourites yet"
+              : day
+                ? `No photos for day ${day} yet`
+                : "Your album is empty"}
           </h3>
-          <p>Save a view, a meal or a moment with your group.</p>
+          {onlyFavourites ? (
+            <button onClick={() => showFavourites(false)}>
+              Show all photos
+            </button>
+          ) : (
+            <p>Save a view, a meal or a moment with your group.</p>
+          )}
         </div>
       )}
       <div className={s.gallery}>
@@ -601,9 +717,22 @@ function Album({ trip, me, update, go }: Props) {
             aria-label="View full photo"
             aria-description={p.title || "Day " + p.day}
             aria-haspopup="dialog"
-            onClick={() => setFull(p.id)}
+            onClick={() => {
+              setZoom(false);
+              setFull(p.id);
+            }}
           >
-            <img loading="lazy" src={p.src} alt={p.title || "Trip photo"} />
+            <img
+              loading="lazy"
+              decoding="async"
+              src={thumbnail(p.src)}
+              alt={p.title || "Trip photo"}
+            />
+            {favourites.has(p.id) && (
+              <span className={s.favourite}>
+                <Star size={15} fill="currentColor" />
+              </span>
+            )}
             <span>Day {p.day}</span>
             {story?.photoIds.includes(p.id) && p.consent && (
               <span className={s.published}>
@@ -639,6 +768,12 @@ function Album({ trip, me, update, go }: Props) {
           <span aria-live="polite">
             {index + 1} of {filtered.length}
           </span>
+          <button
+            aria-label={zoom ? "Zoom out" : "Zoom in"}
+            onClick={() => setZoom(!zoom)}
+          >
+            {zoom ? <ZoomOut size={20} /> : <ZoomIn size={20} />}
+          </button>
           {filtered.length > 1 && (
             <>
               <button aria-label="Previous photo" onClick={() => move(-1)}>
@@ -657,42 +792,60 @@ function Album({ trip, me, update, go }: Props) {
             const liked = p.likes.includes(me.id);
             return (
               <div className={s.view} key={p.id}>
-                <img
-                  src={p.src}
-                  alt={p.title || "Trip photo"}
-                  onTouchStart={(e) => {
-                    const touch = e.touches[0];
-                    gesture.current =
-                      e.touches.length === 1
-                        ? { x: touch.clientX, y: touch.clientY }
-                        : null;
-                  }}
-                  onTouchCancel={() => {
-                    gesture.current = null;
-                  }}
-                  onTouchEnd={(e) => {
-                    const start = gesture.current;
-                    gesture.current = null;
-                    if (
-                      !start ||
-                      filtered.length < 2 ||
-                      e.touches.length ||
-                      !window.matchMedia("(max-width: 740px)").matches
-                    )
-                      return;
-                    const touch = e.changedTouches[0];
-                    const dx = touch.clientX - start.x;
-                    if (
-                      Math.abs(dx) > 55 &&
-                      Math.abs(dx) > 2 * Math.abs(touch.clientY - start.y)
-                    )
-                      move(dx < 0 ? 1 : -1);
-                  }}
-                />
-
+                <div className={s.canvas} data-zoom={zoom}>
+                  <img
+                    src={p.src}
+                    onDoubleClick={() => setZoom(!zoom)}
+                    alt={p.title || "Trip photo"}
+                    onTouchStart={(e) => {
+                      const touch = e.touches[0];
+                      gesture.current =
+                        e.touches.length === 1
+                          ? { x: touch.clientX, y: touch.clientY }
+                          : null;
+                    }}
+                    onTouchCancel={() => {
+                      gesture.current = null;
+                    }}
+                    onTouchEnd={(e) => {
+                      const start = gesture.current;
+                      gesture.current = null;
+                      if (
+                        zoom ||
+                        !start ||
+                        filtered.length < 2 ||
+                        e.touches.length ||
+                        !window.matchMedia("(max-width: 740px)").matches
+                      )
+                        return;
+                      const touch = e.changedTouches[0];
+                      const dx = touch.clientX - start.x;
+                      if (
+                        Math.abs(dx) > 55 &&
+                        Math.abs(dx) > 2 * Math.abs(touch.clientY - start.y)
+                      )
+                        move(dx < 0 ? 1 : -1);
+                    }}
+                  />
+                </div>
                 <div className={s.details}>
                   <div className={s.between}>
                     <strong>{name(p.author)}</strong>
+                    <button
+                      aria-label={
+                        favourites.has(p.id)
+                          ? "Remove from favourites"
+                          : "Add to favourites"
+                      }
+                      title="Favourites on this device"
+                      aria-pressed={favourites.has(p.id)}
+                      onClick={() => favourite(p.id)}
+                    >
+                      <Star
+                        size={18}
+                        fill={favourites.has(p.id) ? "currentColor" : "none"}
+                      />
+                    </button>
                     {owner && (
                       <button
                         aria-label="Delete photo"

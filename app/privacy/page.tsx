@@ -1,5 +1,10 @@
+import { discoverable } from "../search";
 import Policy from "../Policy";
-export const metadata = { title: "Privacy policy · Ula" };
+export const metadata = discoverable(
+  "/privacy",
+  "Privacy policy · Ula",
+  "Learn how Ula handles login, private trips, shared albums and public travelogues.",
+);
 export default function Privacy() {
   return (
     <Policy title="Privacy policy">

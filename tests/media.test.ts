@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -9,7 +10,9 @@ import {
 import { stagePhotos } from "../app/upload";
 import type { Trip } from "../app/model";
 
-const jpeg = "data:image/jpeg;base64,/9j/2Q==";
+const jpeg =
+  "data:image/jpeg;base64," +
+  readFileSync("tests/sample.jpg").toString("base64");
 const empty = () =>
   ({ id: crypto.randomUUID(), photos: [], revision: 1 }) as unknown as Trip;
 
@@ -19,7 +22,8 @@ test("private photos bind to the uploader, trip, revision and photo ID", async (
     await assert.rejects(stage(t, "a", "p", "data:image/jpeg;base64,YWJj"));
     const src = await stage(t, "a", "p", jpeg);
     assert.equal(await stage(t, "a", "p", jpeg), src);
-    assert.deepEqual(await photoBytes(src), await photoBytes(jpeg));
+    for (const size of ["full", "card", "thumb"])
+      assert.equal((await photoBytes(src, size))?.[0], 255);
     const attach = (trip: Trip, owner: string, id = "p") =>
       attachPhotos(trip, { ...trip, photos: [{ id, src }] }, owner);
     await assert.rejects(attach(t, "b"));

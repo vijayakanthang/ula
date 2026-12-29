@@ -114,6 +114,11 @@ export default function App({
     [invite, setInvite] = useState("");
   useTripAlerts(session);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState<{
+    current: number;
+    total: number;
+    cancel: () => void;
+  }>();
   const busy = useRef(false),
     generation = useRef(0);
   const [pending, setPending] = useState<Pending[]>([]);
@@ -197,10 +202,10 @@ export default function App({
     }
     navigate(target, "push");
   }
-  async function refresh() {
+  async function refresh(membersOnly=false) {
     const n = ++generation.current;
-    const s = await api("load");
-    if (n === generation.current) setSession(s);
+    const s = await api("load",membersOnly?{membersOnly:true}:undefined);
+    if(n===generation.current)setSession(prev=>membersOnly&&s.user&&prev.user?.id===s.user.id?{...prev,trips:s.trips,user:s.user}:s);
     return s;
   }
   useEffect(() => {
@@ -393,7 +398,7 @@ export default function App({
         !busy.current &&
         (owner || id !== "demo" || current === "Trips" || current === "Explore")
       )
-        refresh().catch(() => {});
+        refresh(!!owner && ["Home","Chat","Money","Memories","Plan","Members"].includes(current)).catch(() => {});
     }, 12000);
     return () => clearInterval(timer);
   }, [id, current, owner]);
@@ -467,8 +472,22 @@ export default function App({
         try {
           if (waiting.length || !navigator.onLine)
             throw new TypeError("Offline");
-          await api("update", await stagePhotos(edit));
+          // Cancellation is only available while staging. Once committed, the
+          // album refresh or offline retry must finish normally.
+          const controller = new AbortController();
+          const staged = await stagePhotos(edit, {
+            signal: controller.signal,
+            report: (current, total) =>
+              setUploading({
+                current,
+                total,
+                cancel: () => controller.abort(),
+              }),
+          }).finally(() => setUploading(undefined));
+          await api("update", staged);
         } catch (e) {
+          if (e instanceof DOMException && e.name === "AbortError")
+            throw Error("Upload cancelled. No photos added.");
           if (!(e instanceof TypeError)) throw e;
           setPending(await outbox(owner, edit));
           return;
@@ -724,6 +743,14 @@ export default function App({
             {notice}
             <X size={16} />
           </button>
+        )}
+        {uploading && (
+          <div className="card row">
+            <span role="status">
+              Photos uploaded · {uploading.current} of {uploading.total}
+            </span>
+            <button onClick={uploading.cancel}>Cancel upload</button>
+          </div>
         )}
         {myQueue.length > 0 && (
           <section className="card stack sync" role="status">

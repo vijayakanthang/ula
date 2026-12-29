@@ -19,6 +19,7 @@ for (const width of [320, 390]) {
       await page.goto("/trips#Sample");
       await page.locator(".hero").waitFor();
       await page.locator(".tripTools").getByText("Memories").click();
+      await expect(button("View full photo")).toHaveCount(4);
       await button("Add photos").click();
       await page
         .locator("input[type=file]")
@@ -31,10 +32,10 @@ for (const width of [320, 390]) {
       await fits();
       await button("Save to album").click();
       await button("Day 4").click();
-      await expect(button("View full photo")).toHaveCount(2);
+      await expect(button("View full photo")).toHaveCount(3);
       await button("View full photo").first().click();
       const viewer = page.getByRole("dialog");
-      await expect(viewer).toContainText("1 of 2");
+      await expect(viewer).toContainText("1 of 3");
       const photo = viewer.getByRole("img");
       const touch = async (type: string, x: number) =>
         photo.evaluate(
@@ -57,13 +58,18 @@ for (const width of [320, 390]) {
         );
       await touch("touchstart", 225);
       await touch("touchend", 45);
-      await expect(viewer).toContainText("2 of 2");
+      await expect(viewer).toContainText("2 of 3");
       await viewer.getByLabel("Allow in public story").check();
-      await button("Next photo").click();
+      await button("Zoom in").click();
+      await expect(button("Zoom out")).toBeVisible();
+      await button("Zoom out").click();
+      await button("Add to favourites").click();
+      await expect(button("Remove from favourites")).toBeVisible();
+      await button("Previous photo").click();
       await expect(
         viewer.getByLabel("Allow in public story"),
       ).not.toBeChecked();
-      await button("Previous photo").click();
+      await button("Next photo").click();
       await expect(viewer.getByLabel("Allow in public story")).toBeChecked();
       await button("Like").click();
       await button("Comments (0)").click();
@@ -74,15 +80,18 @@ for (const width of [320, 390]) {
         await viewer.evaluate((el) => el.scrollWidth <= el.clientWidth),
       ).toBe(true);
       await button("Close photo").click();
+      await button("Favourites").click();
+      await expect(button("View full photo")).toHaveCount(1);
       await button("Day 2").click();
-      await expect(page.getByText("No photos for day 2 yet")).toBeVisible();
+      await expect(page.getByText("No favourites for day 2 yet")).toBeVisible();
+      await button("Favourites").click();
       await button("Add photos").click();
       await expect(
         page.getByRole("combobox", { name: "Day", exact: true }),
       ).toHaveValue("2");
       await button("Cancel upload").click();
       await button("All days").click();
-      await expect(button("View full photo")).toHaveCount(2);
+      await expect(button("View full photo")).toHaveCount(6);
       await fits();
       await page.close();
     },

@@ -375,3 +375,46 @@ button.cover {
     min-width: 44px;
   }
 }
+.canvas {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: 75dvh;
+}
+.canvas img {
+  cursor: zoom-in;
+  display: block;
+}
+.canvas[data-zoom="true"] img {
+  height: auto;
+  width: 200%;
+  max-width: none;
+  cursor: zoom-out;
+  touch-action: auto;
+}
+.cover .favourite {
+  display: flex;
+  right: 8px;
+  left: auto;
+  color: #ffe090;
+}
+.preview .hero {
+  width: 100%;
+  max-height: 350px;
+  object-fit: cover;
+  margin-bottom: 16px;
+}
+.details .between > strong {
+  flex: 1;
+}
+@media (max-width: 740px) {
+  .canvas {
+    max-height: 52dvh;
+  }
+  .controls {
+    gap: 6px;
+    font-size: 14px;
+  }
+}

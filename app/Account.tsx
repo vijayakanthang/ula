@@ -238,6 +238,7 @@ function AccountForm({ session, act }: Shared) {
                 </span>
               </div>
             </div>
+            <a href="/community">Traveller profile & community activity →</a>
             {user.verified ? (
               <small className="positive">Email verified</small>
             ) : user.emailEnabled ? (

@@ -6,6 +6,7 @@ export type Contribution = {
   text: string;
   flags: string[];
   host?: boolean;
+  handle?: string;
 };
 export type Thread = Contribution & {
   place: string;

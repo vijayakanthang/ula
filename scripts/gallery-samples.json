@@ -1,0 +1,45 @@
+[
+  {
+    "id": "4e171636-4089-445c-a054-bc18a9f88f55",
+    "place": "Kodaikanal",
+    "title": "Sample · Three days above the clouds",
+    "text": "A hill station escape for four friends. Start the lake loop early, save an afternoon for the gardens and leave room for mist on the forest road. Illustrative budget of ₹4,500 per person, excluding travel to Kodaikanal.",
+    "cost": 450000,
+    "travellers": 4,
+    "stays": "Two nights in a guesthouse near the lake.",
+    "packing": "Rain shell\nWalking shoes\nWarm layer",
+    "plan": [
+      { "day": 1, "title": "Coaker’s Walk" },
+      { "day": 1, "title": "Bryant Park" },
+      { "day": 1, "title": "Hot chocolate by the lake", "food": true },
+      { "day": 2, "title": "Pine Forest" },
+      { "day": 2, "title": "Pillar Rocks viewpoint" },
+      { "day": 2, "title": "Lunch in town", "food": true },
+      { "day": 3, "title": "Cycle around Kodai Lake" },
+      { "day": 3, "title": "Pick up homemade chocolates" }
+    ]
+  },
+  {
+    "id": "20693479-9feb-4292-bbed-505b433cab97",
+    "place": "Pondicherry",
+    "title": "Sample · Sunrise to sunset on the coast",
+    "text": "A two-day beach and food road trip for three. Walk the promenade before breakfast and pause indoors during the midday heat. Illustrative budget of ₹2,600 per person, excluding travel to Pondicherry.",
+    "cost": 260000,
+    "travellers": 3,
+    "stays": "One night in a small heritage guesthouse in the Tamil Quarter.",
+    "packing": "Sun hat\nWater bottle\nSandals",
+    "plan": [
+      { "day": 1, "title": "Sunrise at Rock Beach" },
+      {
+        "day": 1,
+        "title": "Croissants and coffee in White Town",
+        "food": true
+      },
+      { "day": 1, "title": "Bharathi Park" },
+      { "day": 1, "title": "Tamil Quarter heritage walk" },
+      { "day": 2, "title": "Serenity Beach" },
+      { "day": 2, "title": "Seafood lunch in town", "food": true },
+      { "day": 2, "title": "Sunset at the promenade" }
+    ]
+  }
+]
