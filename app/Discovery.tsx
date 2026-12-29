@@ -325,6 +325,7 @@ export default function Discovery({
   const [filters, setFilters] = useState(defaults);
   const [bookmarks, setBookmarks] = useState<Set<string>>(new Set());
   const changes = useRef(new Map<string, boolean>());
+  const [expandedHistory, expandHistory] = useState(false);
   const [personal, setPersonal] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
   const recentKey = "ula-recent:" + (session.user?.id ?? "guest");
@@ -686,16 +687,21 @@ export default function Discovery({
       )}
       {!hasSearch &&
         recent.some((path) => list.some((e) => e.path === path)) && (
-          <details className={s.recent}>
+          <details
+            className={s.recent}
+            open={expandedHistory}
+            onToggle={(e) => expandHistory(e.currentTarget.open)}
+          >
             <summary>Recently viewed</summary>
-            {recent.map((path) => {
-              const entry = list.find((e) => e.path === path);
-              return entry ? (
-                <a key={path} href={entry.path} onClick={rememberSearch}>
-                  {entry.item.title}
-                </a>
-              ) : null;
-            })}
+            {expandedHistory &&
+              recent.map((path) => {
+                const entry = list.find((e) => e.path === path);
+                return entry ? (
+                  <a key={path} href={entry.path} onClick={rememberSearch}>
+                    {entry.item.title}
+                  </a>
+                ) : null;
+              })}
             <button
               onClick={() => {
                 setRecent([]);
