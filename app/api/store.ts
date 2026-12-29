@@ -105,3 +105,20 @@ export async function variant(key: string, size: Size) {
     throw e;
   }
 }
+
+// Remember only versions known to contain no public listings. A changed
+// ETag always forces a fresh read and we never cache personalized results.
+const unpublished = new Map<string, string>();
+export function notePrivate(key: string, etag?: string) {
+  if (!hosted || !etag) return;
+  if (unpublished.size >= 10000)
+    unpublished.delete(unpublished.keys().next().value!);
+  unpublished.set(key, etag);
+}
+export async function discoveryKeys() {
+  if (!hosted) return keys("trip-");
+  const { blobs } = await bucket().list({ prefix: "trip-" });
+  return blobs
+    .filter(({ key, etag }) => !etag || unpublished.get(key) !== etag)
+    .map(({ key }) => key);
+}

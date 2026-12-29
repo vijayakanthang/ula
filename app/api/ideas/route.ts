@@ -86,7 +86,9 @@ async function handle(req: NextRequest) {
         if (!t.id) continue;
         const authors = new Set(
           [t, ...t.replies]
-            .filter((c) => c.handle && !profiles.has(c.author))
+            .filter(
+              (c) => c.author && (uid || c.handle) && !profiles.has(c.author),
+            )
             .map((c) => c.author),
         );
         await Promise.all(

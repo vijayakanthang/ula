@@ -62,7 +62,7 @@ export default function Board({ trip }: { trip?: string }) {
     lock(true);
     warn("");
     try {
-      const create = action === "create" && p;
+      const create = (action === "create" || action === "host") && p;
       const res = await fetch(
         create
           ? "/api"
@@ -76,7 +76,7 @@ export default function Board({ trip }: { trip?: string }) {
           body: JSON.stringify(
             create
               ? {
-                  action,
+                  action: "create",
                   data: {
                     place: create.place,
                     name: create.place + " getaway",
@@ -99,7 +99,11 @@ export default function Board({ trip }: { trip?: string }) {
         try {
           localStorage.setItem("ula-last", result.id);
         } catch {}
-        location.assign("/trips#Home");
+        location.assign(
+          action === "host"
+            ? "/trips?host=" + result.id + "#Members"
+            : "/trips#Home",
+        );
         return;
       }
       form?.reset();
@@ -258,10 +262,14 @@ export default function Board({ trip }: { trip?: string }) {
                 <button disabled={busy} onClick={() => act("create", p)}>
                   Create private trip
                 </button>
+                <button disabled={busy} onClick={() => act("host", p)}>
+                  Draft open trip
+                </button>
                 {controls(p, p)}
               </div>
               <small>
-                Start with this destination. Invite people separately.
+                Only the destination is copied. Review before publishing or
+                inviting anyone.
               </small>
             </>
           )}

@@ -1,7 +1,7 @@
 import { identityProviders } from "../providers";
 import type { NextRequest } from "next/server";
 import { identify } from "../accounts";
-import { keys, read } from "../store";
+import { discoveryKeys, notePrivate, read } from "../store";
 import { collectListing, publicVisible } from "../safety";
 import { projection } from "../publication";
 import type { Listing } from "../../contracts";
@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
   const listings: Listing[] = [];
   const sources = id
     ? ["trip-" + id]
-    : (await keys("trip-"))
+    : (await discoveryKeys())
         .filter((k) => !cursor || k > "trip-" + cursor)
         .sort();
   scan: for (let offset = 0; offset < sources.length; offset += 8) {
@@ -45,7 +45,11 @@ export async function GET(req: NextRequest) {
     );
     for (const entry of batch) {
       const record = entry?.data;
-      if (!record?.trip || !publicVisible(record, user?.id)) continue;
+      if (!record?.trip || !publicVisible(record)) {
+        if (record?.trip) notePrivate("trip-" + record.trip.id, entry?.etag);
+        continue;
+      }
+      if (!publicVisible(record, user?.id)) continue;
       const listing = projection(record, user?.id, kind);
       if (!listing.story && !listing.open) continue;
       if (!id) compact(listing);

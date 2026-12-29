@@ -202,10 +202,18 @@ export default function App({
     }
     navigate(target, "push");
   }
-  async function refresh(membersOnly=false) {
+  async function refresh(membersOnly = false) {
     const n = ++generation.current;
-    const s = await api("load",membersOnly?{membersOnly:true}:undefined);
-    if(n===generation.current)setSession(prev=>membersOnly&&s.user&&prev.user?.id===s.user.id?{...prev,trips:s.trips,user:s.user}:s);
+    const s = await api(
+      "load",
+      membersOnly ? { membersOnly: true } : undefined,
+    );
+    if (n === generation.current)
+      setSession((prev) =>
+        membersOnly && s.user && prev.user?.id === s.user.id
+          ? { ...prev, trips: s.trips, user: s.user }
+          : s,
+      );
     return s;
   }
   useEffect(() => {
@@ -241,7 +249,9 @@ export default function App({
     refresh()
       .then((s: Session) => {
         if (!active) return;
-        let last = history.state?.tripId;
+        let last =
+          new URLSearchParams(location.search).get("host") ||
+          history.state?.tripId;
         try {
           last ||= localStorage.getItem("ula-last");
         } catch {}
@@ -398,7 +408,12 @@ export default function App({
         !busy.current &&
         (owner || id !== "demo" || current === "Trips" || current === "Explore")
       )
-        refresh(!!owner && ["Home","Chat","Money","Memories","Plan","Members"].includes(current)).catch(() => {});
+        refresh(
+          !!owner &&
+            ["Home", "Chat", "Money", "Memories", "Plan", "Members"].includes(
+              current,
+            ),
+        ).catch(() => {});
     }, 12000);
     return () => clearInterval(timer);
   }, [id, current, owner]);
