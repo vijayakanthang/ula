@@ -1,0 +1,122 @@
+.strip,
+.steps,
+.modal header,
+.choice,
+.columns {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.strip,
+.columns {
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding: 5px;
+}
+.strip {
+  margin: 12px 0;
+}
+.strip button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  background: none;
+  border: 0;
+  font-size: 12px;
+  padding: 2px;
+  scroll-snap-align: start;
+}
+.strip span {
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.strip img,
+.choice img {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.strip img {
+  border: 2px solid white;
+  outline: 2px solid #ce4a17;
+}
+.modal {
+  width: min(850px, 96vw);
+  max-height: 85dvh;
+  margin: auto;
+  border: none;
+  border-radius: 24px;
+  color: #153b30;
+  padding: 20px;
+  overscroll-behavior: contain;
+}
+.modal[aria-label="Destination highlights"] {
+  width: min(480px, 96vw);
+}
+.modal::backdrop {
+  background: #0c231c96;
+}
+.steps,
+.modal header {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.modal header {
+  position: sticky;
+  top: -20px;
+  background: white;
+  z-index: 1;
+  padding-block: 6px;
+}
+.choice {
+  flex-direction: row;
+  cursor: pointer;
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+.choice input {
+  width: 20px;
+  accent-color: #125447;
+}
+.columns {
+  align-items: flex-start;
+  margin-top: 12px;
+}
+.columns .detail {
+  flex: 1 0 min(230px, 85%);
+  scroll-snap-align: start;
+}
+.detail {
+  display: grid;
+  gap: 10px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.detail img {
+  width: 100%;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  border-radius: 16px;
+}
+.detail strong,
+.detail a,
+.compare {
+  color: #126050;
+}
+.compare {
+  margin-bottom: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .detail img {
+    animation: reveal 0.25s ease-out;
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+}

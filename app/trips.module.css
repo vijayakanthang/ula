@@ -195,3 +195,17 @@ button.trip {
     flex: 1 0 100%;
   }
 }
+.readiness {
+  display: flex;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #29554c;
+  align-items: center;
+}
+.readiness b {
+  background: #def6ed;
+  border-radius: 18px;
+  padding: 5px 9px;
+  color: #105d4e;
+}

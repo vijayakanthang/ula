@@ -292,3 +292,31 @@
     border-left: 1px solid #e7d9c3;
   }
 }
+.trend > div {
+  display: grid;
+  grid-template-columns: auto minmax(24px, 1fr) minmax(0, auto);
+  gap: 10px;
+  align-items: center;
+  margin-block: 12px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.track {
+  background: #e2f1ee;
+  height: 9px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.track i {
+  display: block;
+  background: #137364;
+  height: 100%;
+  border-radius: inherit;
+  transform-origin: left;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .track i {
+    transition: transform 0.22s ease-out;
+  }
+}

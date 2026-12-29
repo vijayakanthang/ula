@@ -576,7 +576,42 @@ export default function Chat({ trip, me, update, go }: Props) {
                           );
                         })}
                         {m.options && (
-                          <small>{counts.length} voted · Choose one</small>
+                          <>
+                            <small>{counts.length} voted · Choose one</small>
+                            {counts.length > 0 && (
+                              <button
+                                disabled={trip.stops.some(
+                                  (stop) => stop.id === "poll-" + m.id,
+                                )}
+                                onClick={() => {
+                                  const totals = m.options!.map(
+                                    (_, i) =>
+                                      counts.filter((v) => v === i).length,
+                                  );
+                                  const best = Math.max(...totals);
+                                  const leaders = m.options!.filter(
+                                    (_, i) => totals[i] === best,
+                                  );
+                                  const winner =
+                                    leaders.length === 1
+                                      ? leaders[0]
+                                      : undefined;
+                                  setKind("Place");
+                                  setSave({
+                                    ...m,
+                                    text: winner || "",
+                                    options: winner ? undefined : leaders,
+                                  });
+                                }}
+                              >
+                                {trip.stops.some(
+                                  (stop) => stop.id === "poll-" + m.id,
+                                )
+                                  ? "In plan"
+                                  : "Plan poll result"}
+                              </button>
+                            )}
+                          </>
                         )}
                         <div className={s.mobileTime}>{stamp}</div>
                       </div>
@@ -833,7 +868,12 @@ export default function Chat({ trip, me, update, go }: Props) {
         {panel?.type === "itinerary" && schedule}
         {panel?.type === "attach" && (
           <>
-            <button className={s.row} onClick={() => setPanel({ type: "itinerary" })}>Trip itinerary</button>
+            <button
+              className={s.row}
+              onClick={() => setPanel({ type: "itinerary" })}
+            >
+              Trip itinerary
+            </button>
             <button
               className={s.row}
               onClick={() => {
@@ -1035,7 +1075,7 @@ export default function Chat({ trip, me, update, go }: Props) {
               className={s.row}
               onClick={() => {
                 dismiss();
-                setSave(active);
+                setSave({ ...active, options: undefined });
                 setStatus("");
               }}
             >
@@ -1083,7 +1123,18 @@ export default function Chat({ trip, me, update, go }: Props) {
               e.preventDefault();
               const data = new FormData(e.currentTarget);
               const read = (key: string) => String(data.get(key) || "").trim();
-              const base = { id: uid(), title: read("title") };
+              const poll =
+                kind === "Place" &&
+                trip.messages.some((m) => m.id === save.id && m.options);
+              const base = {
+                id: poll ? "poll-" + save.id : uid(),
+                title: read("winner") || read("title"),
+              };
+              if (poll && trip.stops.some((stop) => stop.id === base.id)) {
+                setSave(undefined);
+                setStatus("Already in plan");
+                return;
+              }
               if (kind === "Packing")
                 update({
                   items: [...trip.items, { ...base, owner: "", done: false }],
@@ -1129,19 +1180,31 @@ export default function Chat({ trip, me, update, go }: Props) {
                 </button>
               ))}
             </div>
-            <label>
-              Title
-              <input
-                key={kind}
-                name="title"
-                required
-                pattern=".*\S.*"
-                maxLength={6000}
-                defaultValue={
-                  kind === "Note" ? save.text.slice(0, 50) : save.text
-                }
-              />
-            </label>
+            {save.options && kind === "Place" ? (
+              <label>
+                Tied result
+                <select name="winner" required defaultValue="">
+                  <option value="">Choose a stop</option>
+                  {save.options.map((o, i) => (
+                    <option key={i}>{o}</option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <label>
+                Title
+                <input
+                  key={kind}
+                  name="title"
+                  required
+                  pattern=".*\S.*"
+                  maxLength={6000}
+                  defaultValue={
+                    kind === "Note" ? save.text.slice(0, 50) : save.text
+                  }
+                />
+              </label>
+            )}
             {kind === "Note" && (
               <label>
                 Note

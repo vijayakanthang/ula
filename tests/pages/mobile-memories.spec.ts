@@ -20,6 +20,10 @@ for (const width of [320, 390]) {
       await page.locator(".hero").waitFor();
       await page.locator(".tripTools").getByText("Memories").click();
       await expect(button("View full photo")).toHaveCount(4);
+      await page.getByRole("button", { name: /Trip replay/ }).click();
+      await button("Next slide").click();
+      await fits();
+      await button("Close replay").click();
       await button("Add photos").click();
       await page
         .locator("input[type=file]")

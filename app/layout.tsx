@@ -1,6 +1,7 @@
 import "@fontsource-variable/bricolage-grotesque/index.css";
 import "@fontsource-variable/plus-jakarta-sans/index.css";
 import "./styles.css";
+import "./motion.css";
 export const metadata = {
   manifest: "/manifest.webmanifest",
   title: "Ula · Travel together",
@@ -9,7 +10,23 @@ export const metadata = {
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+      try {document.documentElement.dataset.motion=localStorage.getItem("ula-motion")||"system"} catch {}
+      if(location.pathname==="/explore"){
+       document.addEventListener("click",function early(e){
+         if(e.target.closest?.("[data-open-filters]")){
+           const panel=document.getElementById("trip-filters")
+           if(panel&&!panel.open)panel.showModal()
+         }
+       },true)
+      }`,
+          }}
+        />
+      </head>
       <body>{children}</body>
     </html>
   );

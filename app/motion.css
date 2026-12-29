@@ -1,0 +1,81 @@
+@keyframes ula-rise {
+  from {
+    opacity: 0.45;
+    translate: 0 8px;
+  }
+}
+@keyframes ula-stamp {
+  0% {
+    scale: 0.86;
+  }
+  65% {
+    scale: 1.12;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes ula-sheet {
+  from {
+    opacity: 0.5;
+    translate: 0 16px;
+  }
+}
+@keyframes ula-route {
+  from {
+    stroke-dashoffset: 70;
+  }
+}
+@keyframes ula-drawer {
+  from {
+    opacity: 0.6;
+    translate: 22px 0;
+  }
+}
+html:not([data-motion="reduce"]) {
+  dialog[open] {
+    animation: ula-sheet 0.22s ease-out;
+  }
+  @media (min-width: 768px) {
+    #trip-filters[open] {
+      animation: ula-drawer 0.24s ease-out;
+    }
+  }
+  :is(button, a)[aria-pressed="true"] svg,
+  .bottom [aria-current] svg {
+    animation: ula-stamp 0.22s ease-out;
+  }
+  :is(button, a):active {
+    scale: 0.98;
+  }
+  main :is(h1, h2),
+  main form.stack {
+    animation: ula-rise 0.2s ease-out;
+  }
+  main svg path[stroke-dasharray] {
+    animation: ula-route 0.85s ease-out;
+  }
+  [role="log"] button i {
+    transition: width 0.22s ease;
+  }
+  progress {
+    accent-color: #107363;
+  }
+}
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::after,
+html[data-motion="reduce"] *::before {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) *,
+  html:not([data-motion="full"]) *::after,
+  html:not([data-motion="full"]) *::before {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+    scale: none !important;
+  }
+}

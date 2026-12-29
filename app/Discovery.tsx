@@ -1,5 +1,6 @@
 "use client";
 import { sampleArt } from "./sampleArt";
+import TripShortlist from "./TripShortlist";
 import { coverFor } from "./cover";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -380,6 +381,7 @@ export default function Discovery({
   const dialog = useRef<HTMLDialogElement>(null);
   const signedIn = !!session.user;
   useEffect(() => {
+    if (dialog.current?.open) setFiltersRequested(true);
     const saved = history.state?.discovery;
     const params = new URLSearchParams(location.search);
     if (saved?.directory === directory) {
@@ -534,10 +536,11 @@ export default function Discovery({
           <div className={s.tools}>
             {search}
             <button
+              data-open-filters=""
               aria-haspopup="dialog"
               onClick={() => {
                 setFiltersRequested(true);
-                dialog.current?.showModal();
+                if (!dialog.current?.open) dialog.current?.showModal();
               }}
             >
               <SlidersHorizontal size={18} /> Filters
@@ -579,6 +582,13 @@ export default function Discovery({
             <path d="M260 31l36 10-38 10 6-10-4-10Z" fill="#18594d" />
           </svg>
         </section>
+      )}
+      {!directory && !hasSearch && !loading && !error && (
+        <TripShortlist
+          entries={matching}
+          directory={false}
+          remember={rememberSearch}
+        />
       )}
       <div className={s.filterRow}>
         <button
@@ -657,6 +667,9 @@ export default function Discovery({
             <button onClick={reset}>Clear filters</button>
           ) : null}
         </div>
+      )}
+      {directory && !inOpen && !loading && !error && (
+        <TripShortlist entries={matching} directory remember={rememberSearch} />
       )}
       {loading ? (
         <div
@@ -744,6 +757,8 @@ export default function Discovery({
       )}
       {directory && (
         <dialog
+          id="trip-filters"
+          suppressHydrationWarning
           ref={dialog}
           className={s.dialog}
           aria-labelledby="filter-title"

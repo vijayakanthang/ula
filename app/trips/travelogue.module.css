@@ -186,3 +186,45 @@
     padding-bottom: calc(24px + env(safe-area-inset-bottom));
   }
 }
+.page .preview {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: none;
+}
+.preview img {
+  display: block;
+}
+.page .launch {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: #fffaf3;
+  color: #174236;
+  border: 0;
+  padding: 8px 15px;
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reading {
+      position: fixed;
+      inset: 0 0 auto;
+      height: 3px;
+      background: #d9480f;
+      z-index: 8;
+      pointer-events: none;
+      transform-origin: left;
+      animation: read linear both;
+      animation-timeline: scroll(root);
+    }
+    @keyframes read {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
+      }
+    }
+  }
+}

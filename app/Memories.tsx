@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import {
   ChevronLeft,
@@ -23,6 +24,7 @@ import { uid, type Props } from "./model";
 import { resize } from "./resize";
 import s from "./memories.module.css";
 
+const Replay = dynamic(() => import("./Replay"));
 type Comment = { id: string; author: string; text: string };
 type Photo = {
   id: string;
@@ -474,6 +476,7 @@ function Album({ trip, me, update, go }: Props) {
         (!day || p.day === day) && (!onlyFavourites || favourites.has(p.id)),
     )
     .sort((a, b) => a.day - b.day);
+  const [replay, setReplay] = useState(false);
   const [privacy, setPrivacy] = useState(false);
   const index = filtered.findIndex((p) => p.id === full);
   useEffect(() => {
@@ -708,6 +711,20 @@ function Album({ trip, me, update, go }: Props) {
             <p>Save a view, a meal or a moment with your group.</p>
           )}
         </div>
+      )}
+      {!!filtered.length && (
+        <button aria-haspopup="dialog" onClick={() => setReplay(true)}>
+          Trip replay · {filtered.length}{" "}
+          {filtered.length === 1 ? "photo" : "photos"}
+        </button>
+      )}
+      {replay && !!filtered.length && (
+        <Replay
+          photos={filtered}
+          start={0}
+          place={trip.place}
+          close={() => setReplay(false)}
+        />
       )}
       <div className={s.gallery}>
         {filtered.map((p) => (

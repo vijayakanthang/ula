@@ -1,4 +1,5 @@
 "use client";
+import Motion from "./Motion";
 
 import { useState, type FormEvent } from "react";
 import {
@@ -470,16 +471,18 @@ function AccountForm({ session, act }: Shared) {
                         })}
                       </div>
                     ))}
-                    {!visibleGroups.length && !showExport && (
-                      <div className={"stack " + s.empty}>
-                        <span role="status">
-                          No settings match your search.
-                        </span>
-                        <button type="button" onClick={() => setQuery("")}>
-                          Clear search
-                        </button>
-                      </div>
-                    )}
+                    {!visibleGroups.length &&
+                      !matches("motion animation device") &&
+                      !showExport && (
+                        <div className={"stack " + s.empty}>
+                          <span role="status">
+                            No settings match your search.
+                          </span>
+                          <button type="button" onClick={() => setQuery("")}>
+                            Clear search
+                          </button>
+                        </div>
+                      )}
                     <div className={s.linked} hidden={!showSignIn}>
                       {user.googleOnly ? (
                         <small>
@@ -490,6 +493,7 @@ function AccountForm({ session, act }: Shared) {
                         <Identity member />
                       )}
                     </div>
+                    {matches("motion animation device") && <Motion />}
                     {showExport && (
                       <div className={s.exportBox}>
                         <h3>Private export</h3>

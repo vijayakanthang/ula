@@ -1,4 +1,5 @@
 "use client";
+import dynamic from "next/dynamic";
 import { sampleArt } from "../sampleArt";
 import { coverFor } from "../cover";
 import HostLink from "../community/HostLink";
@@ -8,6 +9,7 @@ import { ArrowLeft, Share2, LockKeyhole, Flag, X, MapPin } from "lucide-react";
 import type { Session, Listing } from "../contracts";
 import PublicShell from "../PublicShell";
 import s from "./travelogue.module.css";
+const Replay = dynamic(() => import("../Replay"));
 const money = (n: number) =>
   "₹" + (n / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 type Intent = "clone" | "join" | "report";
@@ -37,6 +39,7 @@ export default function Travelogue({
     open = listing?.open,
     item = story || open;
   const illustrations = sampleArt(slug);
+  const [slide, setSlide] = useState<number>();
   const gallery = story?.photos.length ? story.photos : illustrations;
   const user = session?.user;
   const action = kind === "public" ? "clone" : "join";
@@ -184,6 +187,15 @@ export default function Travelogue({
           </section>
         ) : (
           <>
+            {story && <span aria-hidden className={s.reading} />}
+            {story && gallery.length > 0 && slide !== undefined && (
+              <Replay
+                photos={gallery.map((src) => ({ src }))}
+                start={slide}
+                place={listing.place}
+                close={() => setSlide(undefined)}
+              />
+            )}
             <div className={s.hero}>
               <img alt="" src={gallery[0] || coverFor(listing.place)} />
               <div>
@@ -205,6 +217,15 @@ export default function Travelogue({
                   {story?.verified && "· Verified"}
                 </b>
               </div>
+              {story && gallery.length > 0 && (
+                <button
+                  className={s.launch}
+                  onClick={() => setSlide(0)}
+                  aria-haspopup="dialog"
+                >
+                  View photos · {gallery.length}
+                </button>
+              )}
             </div>
             <HostLink key={path} slug={slug} kind={kind} />
             <div className={s.actions}>
@@ -330,13 +351,19 @@ export default function Travelogue({
                   </section>
                 )}
                 {gallery.slice(1).map((src, i) => (
-                  <img
-                    className={s.photo}
-                    key={i}
-                    loading="lazy"
-                    alt={listing.place + " · Trip photo " + (i + 2)}
-                    src={src}
-                  />
+                  <button
+                    className={s.preview}
+                    key={src}
+                    onClick={() => setSlide(i + 1)}
+                    aria-haspopup="dialog"
+                  >
+                    <img
+                      className={s.photo}
+                      loading="lazy"
+                      alt={listing.place + " · Trip photo " + (i + 2)}
+                      src={src}
+                    />
+                  </button>
                 ))}
               </>
             )}
