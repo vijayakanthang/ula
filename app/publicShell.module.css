@@ -210,7 +210,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .shell :is(nav, header) :is(a, button) svg {
-    transition: transform 0.16s ease-out;
+    transition: transform 0.09s ease-out;
   }
   .shell :is(nav, header) :is(a, button):active svg {
     transform: scale(0.88);

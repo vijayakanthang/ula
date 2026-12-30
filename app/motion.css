@@ -76,7 +76,7 @@ html[data-motion="reduce"] *::before {
   }
 }
 ::view-transition-group(.journey) {
-  animation-duration: 0.34s;
+  animation-duration: 0.18s;
   animation-timing-function: cubic-bezier(0.2, 0.75, 0.2, 1);
 }
 html[data-motion="reduce"]::view-transition-group(*) {
@@ -85,5 +85,39 @@ html[data-motion="reduce"]::view-transition-group(*) {
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*) {
     animation-duration: 0s;
+  }
+}
+
+/* The native tap overlay can be rectangular even on circular SVG controls.
+   Inherit through icons and labels, retaining keyboard focus and text selection. */
+:root {
+  -webkit-tap-highlight-color: transparent;
+}
+:is(a[href], button, summary, [role="button"]) {
+  touch-action: manipulation;
+}
+@media (any-pointer: coarse), (max-width: 1023px) {
+  :is(a[href], button:enabled, summary, [role="button"]):active {
+    opacity: 0.75;
+    transition-duration: 0s;
+  }
+  html:not([data-motion="reduce"]) dialog[open] {
+    animation-duration: 0.15s;
+  }
+  html:not([data-motion="reduce"]) :is(button, a)[aria-pressed="true"] svg,
+  html:not([data-motion="reduce"]) .bottom [aria-current] svg {
+    animation-duration: 0.12s;
+  }
+  body nav.bottom.glassDock a:is(:active, [data-pressed]) {
+    background-color: var(--sea-tint);
+    color: var(--sea);
+    opacity: 1;
+  }
+  body
+    nav.bottom.glassDock
+    button.createAction:is(:active, [data-pressed])
+    svg {
+    transition-duration: 0s;
+    transform: scale(0.93);
   }
 }
