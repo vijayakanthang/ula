@@ -85,7 +85,8 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: light-dark(#ffd291, #422f24) url(/hills-mobile.webp) 84% center / cover;
+  background: light-dark(#ffd291, #422f24) url(/hills-mobile.webp) 84% center /
+    cover;
 }
 .group span:last-child {
   min-width: 0;
@@ -818,7 +819,12 @@
 .scenery {
   padding: 18px;
   background:
-    linear-gradient(90deg, light-dark(#ffedc7, #422f24) 8%, light-dark(#ffedc788, #422f2488) 56%, transparent 95%),
+    linear-gradient(
+      90deg,
+      light-dark(#ffedc7, #422f24) 8%,
+      light-dark(#ffedc788, #422f2488) 56%,
+      transparent 95%
+    ),
     url(/hills.webp) center right/cover;
 }
 .scenery h3,
@@ -931,7 +937,12 @@
     padding: 0 12px;
     justify-content: flex-start;
     background:
-      linear-gradient(90deg, light-dark(#ffedc7, #422f24) 35%, light-dark(#ffedc7ed, #422f24ed) 57%, transparent 94%),
+      linear-gradient(
+        90deg,
+        light-dark(#ffedc7, #422f24) 35%,
+        light-dark(#ffedc7ed, #422f24ed) 57%,
+        transparent 94%
+      ),
       url(/hills.webp) right 58% / cover;
   }
   .dayStrip small {
@@ -1049,4 +1060,50 @@
   .chat .dialog {
     max-height: 96dvh;
   }
+}
+.chat .day span {
+  color: var(--tint);
+  background: var(--canvas);
+  border-radius: 18px;
+  padding: 5px 12px;
+}
+.chat .compose {
+  background: var(--night-panel);
+  border-radius: 24px;
+  box-shadow: 0 6px 22px #162d2210;
+  transition: box-shadow 180ms ease;
+}
+.chat .compose:focus-within {
+  box-shadow: 0 0 0 3px var(--bubble);
+}
+.chat .compose .send {
+  border-radius: 50%;
+}
+.chat .mine {
+  background: linear-gradient(105deg, var(--canvas), var(--night-panel));
+  border-left: 3px solid var(--bubble);
+}
+.chat .feed article:last-child {
+  animation: arrive 0.16s ease-out;
+}
+@keyframes arrive {
+  from {
+    opacity: 0.45;
+    translate: 0 5px;
+  }
+}
+.pinLink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--canvas);
+  color: var(--tint);
+  font-weight: 700;
+}
+.pinLink small {
+  display: block;
+  font-weight: 500;
 }

@@ -4,6 +4,7 @@ import "@fontsource-variable/plus-jakarta-sans/index.css";
 import "./styles.css";
 import "./motion.css";
 import "./theme.css";
+import "./glass.css";
 export const metadata = {
   manifest: "/manifest.webmanifest",
   title: "Ula · Travel together",

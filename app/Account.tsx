@@ -3,7 +3,10 @@ import Theme from "./Theme";
 import { passport } from "./passport";
 import Motion from "./Motion";
 
-import { useState, type FormEvent } from "react";
+import { usePathname } from "next/navigation";
+import { covers, type TravellerProfile } from "./community/covers";
+import { Hosted, type Card } from "./community/Hosted";
+import { useState, useEffect, type FormEvent } from "react";
 import {
   Stamp,
   ArrowRight,
@@ -13,7 +16,10 @@ import {
   MonitorSmartphone,
   Download,
   ChevronRight,
-  UsersRound,
+  Bell,
+  Bookmark,
+  Settings,
+  Pencil,
   Lightbulb,
   Compass,
   BadgeCheck,
@@ -221,15 +227,106 @@ function Passport({ trips }: Pick<Shared["session"], "trips">) {
   );
 }
 
+function BlockedTravellers() {
+  const [handles, setHandles] = useState<string[]>([]);
+  const [cursor, next] = useState<number | null>(0);
+  const [busy, lock] = useState(false);
+  const [error, warn] = useState(false);
+  async function load() {
+    if (cursor === null || busy) return;
+    lock(true);
+    warn(false);
+    try {
+      const response = await fetch("/api/community?blocked=" + cursor, {
+        cache: "no-store",
+      });
+      if (!response.ok) throw Error();
+      const data = await response.json();
+      setHandles((old) => [...new Set<string>([...old, ...data.handles])]);
+      next(data.next);
+    } catch {
+      warn(true);
+    } finally {
+      lock(false);
+    }
+  }
+  return (
+    <details
+      className={s.blocked}
+      onToggle={(event) => {
+        if (event.currentTarget.open && cursor === 0) void load();
+      }}
+    >
+      <summary>Blocked travellers</summary>
+      <small>
+        Open a profile to unblock it. Hidden profiles aren’t listed.
+      </small>
+      {handles.map((handle) => (
+        <a key={handle} href={"/u/" + handle}>
+          @{handle}
+          <ChevronRight size={16} aria-hidden />
+        </a>
+      ))}
+      {!handles.length && cursor === null && (
+        <p>No blocked profiles to show.</p>
+      )}
+      {cursor !== null && (cursor > 0 || busy || error) && (
+        <button type="button" disabled={busy} onClick={load}>
+          {busy
+            ? "Loading…"
+            : error
+              ? "Retry loading profiles"
+              : "Show more profiles"}
+        </button>
+      )}
+    </details>
+  );
+}
+
 export default function Account(props: Shared) {
   return <AccountForm key={props.session.user?.id ?? "guest"} {...props} />;
 }
 
 function AccountForm({ session, act }: Shared) {
   const { user, trips } = session;
+  const pathname = usePathname();
   const [query, setQuery] = useState("");
+  const settingsOnly = pathname === "/settings";
+  const profileOnly = pathname === "/profile";
+  const [social, setSocial] = useState<{
+    profile: TravellerProfile;
+    following: string[];
+    featured?: Card[];
+  }>();
+  const [unavailable, setUnavailable] = useState(false);
+  useEffect(() => {
+    if (!user || !profileOnly) return;
+    const abort = new AbortController();
+    fetch("/api/community", { signal: abort.signal, cache: "no-store" })
+      .then(async (r) => {
+        if (!r.ok) throw Error();
+        const data = await r.json();
+        if (data.user?.id === user.id && !abort.signal.aborted) setSocial(data);
+      })
+      .catch(() => {
+        if (!abort.signal.aborted) setUnavailable(true);
+      });
+    return () => abort.abort();
+  }, [user?.id, profileOnly]);
   const term = query.trim().toLowerCase();
   const matches = (value: string) => value.toLowerCase().includes(term);
+  const showBlocked = matches("blocked travellers privacy safety");
+  const extras = [
+    [
+      "/community",
+      "Public profile and visibility",
+      "privacy bio interests following",
+    ],
+    ["/activity", "Notifications", "alerts push"],
+    ["/privacy", "Privacy policy", "legal"],
+    ["/terms", "Terms of use", "legal"],
+    ["/about", "About Ula", "help"],
+  ].filter((item) => matches(item.join(" ")));
   const visibleGroups = groups
     .map(({ label, items }) => ({
       label,
@@ -310,260 +407,328 @@ function AccountForm({ session, act }: Shared) {
 
   return (
     <div className={user ? s.member : s.account}>
-      <div className={user ? s.layout : "card stack"} aria-busy={busy}>
+      <div
+        className={
+          user
+            ? s.layout + (profileOnly || settingsOnly ? " " + s.single : "")
+            : "card stack"
+        }
+        aria-busy={busy}
+      >
         {!user && <div className={s.landscape} aria-hidden="true" />}
         {user ? (
           <>
-            <section className={s.person} aria-label="My profile">
-              <div className={s.cover} aria-hidden="true" />
-              <div className={s.introRow}>
-                <div className={s.avatar} aria-hidden="true">
-                  {user.name
-                    .trim()
-                    .split(/\s+/)
-                    .slice(0, 2)
-                    .map((word) => Array.from(word)[0])
-                    .join("")
-                    .toUpperCase()}
+            {!settingsOnly && (
+              <section className={s.person} aria-label="My profile">
+                <div
+                  className={s.cover}
+                  style={{
+                    backgroundImage:
+                      "url(" + covers[social?.profile.cover || "hills"] + ")",
+                  }}
+                  aria-hidden="true"
+                />
+                <div className={s.introRow}>
+                  <div className={s.avatar} aria-hidden="true">
+                    {user.name
+                      .trim()
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((word) => Array.from(word)[0])
+                      .join("")
+                      .toUpperCase()}
+                  </div>
+                  <div className={s.profile}>
+                    <h2>{user.name}</h2>
+                    {social?.profile.handle && (
+                      <a href={"/u/" + social.profile.handle}>
+                        @{social.profile.handle} ·{" "}
+                      </a>
+                    )}
+                    <a href="/trips">
+                      {trips.length} shared{" "}
+                      {trips.length === 1 ? "trip" : "trips"}
+                    </a>
+                  </div>
                 </div>
-                <div className={s.profile}>
-                  <h2>{user.name}</h2>
-                  <a href="/trips">
-                    {trips.length} shared{" "}
-                    {trips.length === 1 ? "trip" : "trips"}
+                {user.verified ? (
+                  <small className={s.verified}>
+                    <BadgeCheck size={16} aria-hidden />
+                    Email verified
+                  </small>
+                ) : user.emailEnabled ? (
+                  <VerifyEmail />
+                ) : null}
+                {unavailable && (
+                  <small role="status">
+                    Public details unavailable. Refresh to try again.
+                  </small>
+                )}
+                {social?.profile.bio && <p>{social.profile.bio}</p>}
+                {social?.profile.interests && (
+                  <p className={s.interests}>{social.profile.interests}</p>
+                )}
+                <div className={s.profileActions}>
+                  <a href="/community">
+                    <Pencil size={16} aria-hidden /> Edit public profile
+                  </a>
+                  <a href="/settings">
+                    <Settings size={16} aria-hidden /> Settings
                   </a>
                 </div>
-              </div>
-              {user.verified ? (
-                <small className={s.verified}>
-                  <BadgeCheck size={16} aria-hidden />
-                  Email verified
-                </small>
-              ) : user.emailEnabled ? (
-                <VerifyEmail />
-              ) : null}
-              <nav className={s.links} aria-label="Traveller shortcuts">
-                <a href="/community">
-                  <UsersRound size={18} aria-hidden />
-                  Profile & activity
-                </a>
-                <a href="/ideas">
-                  <Lightbulb size={18} aria-hidden />
-                  Trip ideas
-                </a>
-                <a href="/explore">
-                  <Compass size={18} aria-hidden />
-                  Explore
-                </a>
-              </nav>
-              <Passport trips={trips} />
-              <button
-                type="button"
-                disabled={busy}
-                onClick={async () => {
-                  setBusy(true);
-                  setCode("");
-                  setNotice("");
-                  try {
-                    await act("logout");
-                  } catch {
-                    /* Parent shows errors */
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              >
-                <LogOut size={17} aria-hidden />
-                Sign out
-              </button>
-            </section>
-            <section aria-label="Account settings" className={s.panel}>
-              <div role="status" className={s.notice}>
-                {notice}
-                {code && (
-                  <>
-                    <code>{code}</code>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCode("");
-                        setNotice("");
-                      }}
-                    >
-                      I’ve saved my key
-                    </button>
-                  </>
+                <nav className={s.links} aria-label="Traveller shortcuts">
+                  <a href="/activity">
+                    <Bell size={18} aria-hidden />
+                    Activity
+                  </a>
+                  <a href="/ideas">
+                    <Lightbulb size={18} aria-hidden />
+                    Trip ideas
+                  </a>
+                  <a href="/saved">
+                    <Bookmark size={18} aria-hidden />
+                    Saved
+                  </a>
+                </nav>
+                <Passport trips={trips} />
+                {!!social?.following.length && (
+                  <a href="/community#following">
+                    Following {social.following.length} travellers
+                  </a>
                 )}
-              </div>
-              {!code &&
-                (setting ? (
-                  <form key={setting} onSubmit={submit} className="stack">
-                    <h3>{settings[setting][0]}</h3>
-                    <small>{settings[setting][1]}</small>
-                    {setting === "profile" && (
-                      <label>
-                        Name
-                        <input
-                          autoFocus
-                          name="name"
-                          defaultValue={user.name}
-                          maxLength={80}
-                          required
-                          pattern=".*\S.*"
-                          autoComplete="name"
-                        />
-                      </label>
-                    )}
-                    {!user.googleOnly && (
-                      <label>
-                        Current password
-                        <input
-                          autoFocus={setting !== "profile"}
-                          name="current"
-                          type="password"
-                          autoComplete="current-password"
-                          required
-                          maxLength={128}
-                        />
-                      </label>
-                    )}
-                    {setting === "password" && (
-                      <label>
-                        New password
-                        <input
-                          name="password"
-                          type="password"
-                          minLength={10}
-                          maxLength={128}
-                          required
-                          autoComplete="new-password"
-                        />
-                        <small>10–128 characters</small>
-                      </label>
-                    )}
-                    {setting === "deleteAccount" && (
-                      <label className={s.confirm}>
-                        <input
-                          autoFocus={user.googleOnly}
-                          type="checkbox"
-                          required
-                        />
-                        I understand this is permanent
-                      </label>
-                    )}
-                    <button
-                      disabled={busy}
-                      className={
-                        setting === "deleteAccount" ? s.delete : "primary"
-                      }
-                    >
-                      {busy ? "Please wait…" : settings[setting][0]}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => select(undefined)}
-                    >
-                      Cancel
-                    </button>
-                  </form>
-                ) : (
-                  <>
-                    <h2>Settings</h2>
-                    <div className={s.search}>
-                      <Search size={18} aria-hidden />
-                      <input
-                        type="search"
-                        aria-label="Search settings"
-                        placeholder="Search settings"
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                      />
-                    </div>
-                    {user.googleOnly &&
-                      (user.googleVerifiedUntil ?? 0) <= Date.now() && (
-                        <small role="status">
-                          To change your account, sign out and sign in again
-                          with Google.
-                        </small>
+                {social?.featured && (
+                  <Hosted trips={social.featured.filter((t) => t.title)} />
+                )}
+              </section>
+            )}
+            {!profileOnly && (
+              <section aria-label="Account settings" className={s.panel}>
+                {settingsOnly && <a href="/profile">← My profile</a>}
+                <div role="status" className={s.notice}>
+                  {notice}
+                  {code && (
+                    <>
+                      <code>{code}</code>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCode("");
+                          setNotice("");
+                        }}
+                      >
+                        I’ve saved my key
+                      </button>
+                    </>
+                  )}
+                </div>
+                {!code &&
+                  (setting ? (
+                    <form key={setting} onSubmit={submit} className="stack">
+                      <h3>{settings[setting][0]}</h3>
+                      <small>{settings[setting][1]}</small>
+                      {setting === "profile" && (
+                        <label>
+                          Name
+                          <input
+                            autoFocus
+                            name="name"
+                            defaultValue={user.name}
+                            maxLength={80}
+                            required
+                            pattern=".*\S.*"
+                            autoComplete="name"
+                          />
+                        </label>
                       )}
-                    {visibleGroups.map((group) => (
-                      <div key={group.label} className={s.actions}>
-                        <h3>{group.label}</h3>
-                        {group.items.map((k) => {
-                          const Icon = icons[k];
-                          return (
-                            <button
-                              key={k}
-                              disabled={
-                                busy ||
-                                (user.googleOnly &&
-                                  (user.googleVerifiedUntil ?? 0) <= Date.now())
-                              }
-                              className={
-                                k === "deleteAccount" ? s.danger : undefined
-                              }
-                              onClick={() => {
-                                select(k);
-                                setNotice("");
-                              }}
-                            >
-                              <Icon size={18} aria-hidden />
-                              {settings[k][0]}
-                              <ChevronRight size={16} aria-hidden />
-                            </button>
-                          );
-                        })}
+                      {!user.googleOnly && (
+                        <label>
+                          Current password
+                          <input
+                            autoFocus={setting !== "profile"}
+                            name="current"
+                            type="password"
+                            autoComplete="current-password"
+                            required
+                            maxLength={128}
+                          />
+                        </label>
+                      )}
+                      {setting === "password" && (
+                        <label>
+                          New password
+                          <input
+                            name="password"
+                            type="password"
+                            minLength={10}
+                            maxLength={128}
+                            required
+                            autoComplete="new-password"
+                          />
+                          <small>10–128 characters</small>
+                        </label>
+                      )}
+                      {setting === "deleteAccount" && (
+                        <label className={s.confirm}>
+                          <input
+                            autoFocus={user.googleOnly}
+                            type="checkbox"
+                            required
+                          />
+                          I understand this is permanent
+                        </label>
+                      )}
+                      <button
+                        disabled={busy}
+                        className={
+                          setting === "deleteAccount" ? s.delete : "primary"
+                        }
+                      >
+                        {busy ? "Please wait…" : settings[setting][0]}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => select(undefined)}
+                      >
+                        Cancel
+                      </button>
+                    </form>
+                  ) : (
+                    <>
+                      <h2>Settings</h2>
+                      <div className={s.search}>
+                        <Search size={18} aria-hidden />
+                        <input
+                          type="search"
+                          aria-label="Search settings"
+                          placeholder="Search settings"
+                          value={query}
+                          onChange={(e) => setQuery(e.target.value)}
+                        />
                       </div>
-                    ))}
-                    {!visibleGroups.length &&
-                      !matches("motion animation device") &&
-                      !matches(
+                      {user.googleOnly &&
+                        (user.googleVerifiedUntil ?? 0) <= Date.now() && (
+                          <small role="status">
+                            To change your account, sign out and sign in again
+                            with Google.
+                          </small>
+                        )}
+                      {visibleGroups.map((group) => (
+                        <div key={group.label} className={s.actions}>
+                          <h3>{group.label}</h3>
+                          {group.items.map((k) => {
+                            const Icon = icons[k];
+                            return (
+                              <button
+                                key={k}
+                                disabled={
+                                  busy ||
+                                  (user.googleOnly &&
+                                    (user.googleVerifiedUntil ?? 0) <=
+                                      Date.now())
+                                }
+                                className={
+                                  k === "deleteAccount" ? s.danger : undefined
+                                }
+                                onClick={() => {
+                                  select(k);
+                                  setNotice("");
+                                }}
+                              >
+                                <Icon size={18} aria-hidden />
+                                {settings[k][0]}
+                                <ChevronRight size={16} aria-hidden />
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ))}
+                      {showBlocked && <BlockedTravellers />}
+                      {extras.length > 0 && (
+                        <div className={s.actions}>
+                          <h3>Preferences and help</h3>
+                          {extras.map(([href, label]) => (
+                            <a key={href} href={href}>
+                              {label}
+                              <ChevronRight size={16} aria-hidden />
+                            </a>
+                          ))}
+                        </div>
+                      )}
+                      {!matches("sign out logout") &&
+                        !showBlocked &&
+                        !extras.length &&
+                        !showSignIn &&
+                        !visibleGroups.length &&
+                        !matches("motion animation device") &&
+                        !matches(
+                          "colour color theme dark light appearance system",
+                        ) &&
+                        !showExport && (
+                          <div className={"stack " + s.empty}>
+                            <span role="status">
+                              No settings match your search.
+                            </span>
+                            <button type="button" onClick={() => setQuery("")}>
+                              Clear search
+                            </button>
+                          </div>
+                        )}
+                      <div className={s.linked} hidden={!showSignIn}>
+                        {user.googleOnly ? (
+                          <small>
+                            Signed in with Google. Manage your sign-in security
+                            in your Google Account.
+                          </small>
+                        ) : (
+                          <Identity member />
+                        )}
+                      </div>
+                      {matches(
                         "colour color theme dark light appearance system",
-                      ) &&
-                      !showExport && (
-                        <div className={"stack " + s.empty}>
-                          <span role="status">
-                            No settings match your search.
-                          </span>
-                          <button type="button" onClick={() => setQuery("")}>
-                            Clear search
+                      ) && <Theme />}
+                      {matches("motion animation device") && <Motion />}
+                      {showExport && (
+                        <div className={s.exportBox}>
+                          <h3>Private export</h3>
+                          <small>
+                            Download your profile, requests, memberships,
+                            personal expenses, messages, comments and photo
+                            details as JSON. Keep the file private.
+                          </small>
+                          <button
+                            onClick={() => download(session)}
+                            disabled={busy}
+                          >
+                            <Download size={17} aria-hidden /> Download my data
                           </button>
                         </div>
                       )}
-                    <div className={s.linked} hidden={!showSignIn}>
-                      {user.googleOnly ? (
-                        <small>
-                          Signed in with Google. Manage your sign-in security in
-                          your Google Account.
-                        </small>
-                      ) : (
-                        <Identity member />
-                      )}
-                    </div>
-                    {matches(
-                      "colour color theme dark light appearance system",
-                    ) && <Theme />}
-                    {matches("motion animation device") && <Motion />}
-                    {showExport && (
-                      <div className={s.exportBox}>
-                        <h3>Private export</h3>
-                        <small>
-                          Download your profile, requests, memberships, personal
-                          expenses, messages, comments and photo details as
-                          JSON. Keep the file private.
-                        </small>
-                        <button
-                          onClick={() => download(session)}
-                          disabled={busy}
-                        >
-                          <Download size={17} aria-hidden /> Download my data
-                        </button>
-                      </div>
-                    )}
-                  </>
-                ))}
-            </section>
+                    </>
+                  ))}
+                {!setting && !code && matches("sign out logout") && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={async () => {
+                      setBusy(true);
+                      setCode("");
+                      setNotice("");
+                      try {
+                        await act("logout");
+                      } catch {
+                        /* Parent shows errors */
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                  >
+                    <LogOut size={17} aria-hidden />
+                    Sign out
+                  </button>
+                )}
+              </section>
+            )}
           </>
         ) : (
           <Identity

@@ -17,6 +17,8 @@ import {
   X,
   UserRound,
 } from "lucide-react";
+import { usePathname } from "next/navigation";
+import GlassNav from "./GlassNav";
 import Home from "./Home";
 import { recordLedger } from "./ledger";
 import { outbox, canQueue, overlay, type Pending } from "./outbox";
@@ -44,7 +46,7 @@ const pages = {
   Chat: dynamic(() => import("./Chat"), { loading: Opening }),
   Account: dynamic(() => import("./Account")),
 };
-const library = ["Explore", "Trips", "Account"];
+
 const inside = ["Home", "Plan", "Chat", "Money", "Memories", "Members"];
 const protectedPages = [
   "Create",
@@ -98,10 +100,13 @@ async function api(action: string, data?: unknown) {
 export default function App({
   start = "Explore",
   codeFromPath = "",
+  tripFromPath = "",
 }: {
   start?: string;
   codeFromPath?: string;
+  tripFromPath?: string;
 }) {
+  const pathname = usePathname();
   const [session, setSession] = useState<Session>({ trips: [], listings: [] }),
     [sample, setSample] = useState(demo),
     [id, select] = useState("demo");
@@ -150,9 +155,21 @@ export default function App({
     if (mode !== "restore") {
       const state = { tripId, fromTrip: name === "Chat" && inTrip && !chat };
       const base = start === "Explore" ? location.pathname : "/trips";
+      const destination =
+        tripId !== "demo" && inside.includes(name)
+          ? "/trips/" +
+            encodeURIComponent(tripId) +
+            (name === "Home" ? "" : "/" + name.toLowerCase())
+          : name === "Trips"
+            ? "/trips"
+            : name === "Create"
+              ? "/trips/new"
+              : name === "Join"
+                ? "/trips/join"
+                : base + "#" + name;
       if (mode === "replace" || location.hash === "#" + name)
-        history.replaceState(state, "", base + "#" + name);
-      else history.pushState(state, "", base + "#" + name);
+        history.replaceState(state, "", destination);
+      else history.pushState(state, "", destination);
     }
     setMenu(false);
     setPage(name);
@@ -160,6 +177,10 @@ export default function App({
   }
   const [feedVisit, setFeedVisit] = useState(0);
   function go(name: string, intent?: import("./model").Reader) {
+    if (owner && (name === "Account" || name === "Notifications")) {
+      location.assign(name === "Account" ? "/profile" : "/activity");
+      return;
+    }
     if (name === "BackFromChat") {
       if (history.state?.fromTrip) {
         history.back();
@@ -232,12 +253,26 @@ export default function App({
         history.replaceState({}, "", location.pathname + "#Join");
     }
     function restorePage() {
-      const state = history.state?.tripId;
+      const [, root, segment, tool] = location.pathname.split("/");
+      const workspace =
+        root === "trips" &&
+        segment &&
+        !["new", "join", "open", "public"].includes(segment);
+      const state = workspace ? segment : history.state?.tripId;
+      const fallback = workspace
+        ? inside.find((k) => k.toLowerCase() === tool) || "Home"
+        : root !== "trips"
+          ? start
+          : segment === "new"
+            ? "Create"
+            : segment === "join"
+              ? "Join"
+              : "Trips";
       if (state) select(state);
       navigate(
         location.hash === "#Sample"
           ? "Home"
-          : route(location.hash.slice(1) || start),
+          : route(location.hash.slice(1) || fallback),
         "restore",
       );
       const y = history.state?.scrollY;
@@ -249,7 +284,21 @@ export default function App({
     refresh()
       .then((s: Session) => {
         if (!active) return;
+        if (!s.user && (tripFromPath || start === "Account")) {
+          location.replace(
+            "/login?returnTo=" +
+              encodeURIComponent(
+                location.pathname + location.search + location.hash,
+              ),
+          );
+          return;
+        }
+        if (tripFromPath && !s.trips.some((t) => t.id === tripFromPath)) {
+          location.replace("/trips");
+          return;
+        }
         let last =
+          tripFromPath ||
           new URLSearchParams(location.search).get("host") ||
           history.state?.tripId;
         try {
@@ -272,6 +321,14 @@ export default function App({
             s.trips.some((t) => t.id === last) ? last : "demo",
           );
         }
+        if (
+          location.hash !== "#Sample" &&
+          inside.includes(location.hash.slice(1)) &&
+          !s.trips.some((t) => t.id === last) &&
+          history.state?.tripId !== "demo" &&
+          s.user
+        )
+          navigate("Trips", "replace", "demo");
         setReady(true);
       })
       .catch(() => {
@@ -643,15 +700,16 @@ export default function App({
       </button>
     );
   };
-  const sidebarAccount = (
-    <button
-      onClick={() => go("Account")}
-      className={current === "Account" ? "active" : ""}
-    >
-      <UserRound size={20} />
-      {owner ? "My account" : "Sign in"}
-    </button>
-  );
+  const active =
+    current === "Account"
+      ? pathname === "/settings"
+        ? "Settings"
+        : "Profile"
+      : current === "Explore"
+        ? "Explore"
+        : current === "Notifications"
+          ? "Activity"
+          : "My Trips";
   return (
     <div
       className={"app" + (chat ? " chatMode" : "") + (menu ? " menuOpen" : "")}
@@ -677,13 +735,7 @@ export default function App({
             <X />
           </button>
         </div>
-        <nav aria-label="Travel">
-          <button onClick={() => location.assign("/")}>
-            <House aria-hidden />
-            Home
-          </button>
-          {["Explore", "Trips"].map((k) => link(k))}
-        </nav>
+        <GlassNav active={active} signedIn={!!owner} />
         {inTrip && (
           <button className="currentTrip" onClick={() => go("Home")}>
             <House size={18} />
@@ -695,7 +747,6 @@ export default function App({
           {session.user?.staff && (
             <button onClick={() => go("Moderation")}>Moderation</button>
           )}
-          {sidebarAccount}
         </nav>
       </aside>
       <main inert={menu}>
@@ -724,7 +775,9 @@ export default function App({
                 ? "Explore"
                 : current === "Account" && !owner
                   ? "Ula"
-                  : label(current)}
+                  : ["Account", "Notifications"].includes(current)
+                    ? active
+                    : label(current)}
             </b>
           )}
           <div className="spacer" />
@@ -770,7 +823,7 @@ export default function App({
         </header>
         {inTrip && (
           <nav className="tripTools" aria-label="Trip tools">
-            {inside.map((k) => link(k))}
+            {inside.filter((k) => k !== "Members").map((k) => link(k))}
           </nav>
         )}
         {notice && (
@@ -845,10 +898,8 @@ export default function App({
           )}
         </div>
       </main>
-      {!chat && (
-        <nav className="bottom" inert={menu} aria-label="Main navigation">
-          {library.map((k) => link(k))}
-        </nav>
+      {!chat && !["Create", "Join"].includes(page) && (
+        <GlassNav mobile active={active} signedIn={!!owner} inert={menu} />
       )}
     </div>
   );

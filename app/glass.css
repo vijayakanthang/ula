@@ -1,0 +1,396 @@
+:root {
+  --glass: var(--night-panel);
+  --glass-edge: light-dark(#ffffffef, #ffffff29);
+  --sea: light-dark(#075f58, #89eedb);
+  --sea-tint: light-dark(#d8f4ee, #214b44);
+  --ember: light-dark(#a43912, #ffaf83);
+  --lift: 0 10px 32px #132f2921, 0 2px 7px #132f2910;
+  --spring: cubic-bezier(0.22, 1.32, 0.38, 1);
+}
+@supports (backdrop-filter: blur(10px)) or (-webkit-backdrop-filter: blur(10px)) {
+  :root {
+    --glass: light-dark(#fffefaed, #16241fef);
+  }
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+.publicFrame > header,
+.createSheet[open],
+.app > .side,
+.publicFrame > aside,
+nav.bottom.glassDock {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+  backdrop-filter: blur(24px) saturate(145%);
+}
+nav.bottom.glassDock {
+  display: none;
+}
+aside nav.glassRail {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1;
+}
+aside nav.glassRail :is(a, button) {
+  color: inherit;
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  text-decoration: none;
+  min-height: 52px;
+  padding: 10px 16px;
+  border-radius: 17px;
+  font-weight: 680;
+  font-size: 16px;
+  border: none;
+}
+aside nav.glassRail a:last-child {
+  margin-top: auto;
+}
+aside nav.glassRail :is(a, button):hover {
+  background: var(--sea-tint);
+  color: var(--sea);
+}
+aside nav.glassRail a[aria-current] {
+  background: light-dark(#ffebe1, #422f24);
+  color: var(--ember);
+}
+aside nav.glassRail button.createAction svg {
+  background: linear-gradient(145deg, #ed5a24, #ae330c);
+  border-radius: 10px;
+  color: white;
+  width: 30px;
+  height: 30px;
+  padding: 4px;
+  margin-inline: -3px;
+}
+aside nav.glassRail svg {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+.app > .side .sideFoot:not(:has(button)) {
+  display: none;
+}
+.app .top button[aria-label="Trip members"] {
+  display: flex;
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+}
+:is(.glassRail, .glassDock, .createSheet) :focus-visible {
+  outline: 3px solid var(--sea);
+  outline-offset: 2px;
+}
+@media (min-width: 1024px) and (max-width: 1199px) {
+  body .publicFrame {
+    padding-left: 76px;
+  }
+  body .publicFrame > aside,
+  .app > .side {
+    width: 76px;
+    padding-inline: 8px;
+  }
+  .app > main {
+    margin-left: 76px;
+  }
+  body .publicFrame > aside nav.glassRail a,
+  aside nav.glassRail :is(a, button),
+  .app .side .brand {
+    padding: 0;
+    justify-content: center;
+  }
+  .glassRail span,
+  .side .currentTrip {
+    display: none;
+  }
+  .publicFrame .themeBrand,
+  .side .brandRow {
+    flex-direction: column;
+    gap: 8px;
+  }
+  body .publicFrame .themeBrand a,
+  .app .side .brand {
+    font-size: 0;
+    padding: 0;
+    gap: 0;
+  }
+}
+@media (min-width: 961px) and (max-width: 1023px) {
+  .app > main {
+    margin-left: 0;
+  }
+  .app > .side:not(.visible) {
+    display: none;
+  }
+  .app .top .mobile,
+  .side.visible .closeMenu {
+    display: flex;
+  }
+  .app .veil {
+    position: fixed;
+    inset: 0;
+    background: #13231777;
+    z-index: 8;
+  }
+}
+@media (max-width: 1023px) {
+  html {
+    scroll-padding-bottom: calc(104px + env(safe-area-inset-bottom));
+  }
+  .app:not(.chatMode) .content {
+    padding-bottom: calc(110px + env(safe-area-inset-bottom));
+  }
+  nav.bottom.glassDock {
+    position: fixed;
+    z-index: 6;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    gap: 0;
+    width: min(calc(100% - 32px), 440px);
+    padding: 5px;
+    border-radius: 40px;
+    border: 1px solid var(--glass-edge);
+    box-shadow:
+      var(--lift),
+      inset 0 1px 0 var(--glass-edge),
+      0 0 0 1px #33594816;
+  }
+  body nav.bottom.glassDock :is(a, button) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    gap: 3px;
+    font:
+      720 11px/1.25 "Plus Jakarta Sans Variable",
+      sans-serif;
+    letter-spacing: -0.025em;
+    padding: 0;
+    min-width: 0;
+    min-height: 56px;
+    white-space: nowrap;
+    text-decoration: none;
+    color: light-dark(#394f47, #e5f1eb);
+    background: none;
+    border: 0;
+    border-radius: 30px;
+  }
+  .glassDock svg {
+    width: 22px;
+    height: 22px;
+    stroke-width: 1.9;
+  }
+  body nav.glassDock a[aria-current] {
+    color: var(--sea);
+  }
+  .glassDock a[aria-current] svg {
+    stroke-width: 2.5;
+  }
+  .glassDock:has([aria-current])::before {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: 5px;
+    bottom: 5px;
+    width: calc((100% - 10px) / 5);
+    border-radius: 30px;
+    background: var(--sea-tint);
+    transform: translateX(var(--tab, 0%));
+    transition: transform 0.24s var(--spring);
+  }
+  .glassDock:has(:nth-child(2)[aria-current]) {
+    --tab: 100%;
+  }
+  .glassDock:has(:nth-child(4)[aria-current]) {
+    --tab: 300%;
+  }
+  .glassDock:has(:nth-child(5)[aria-current]) {
+    --tab: 400%;
+  }
+  nav.glassDock button.createAction svg {
+    width: 42px;
+    height: 42px;
+    padding: 8px;
+    border-radius: 50%;
+    color: #fff;
+    stroke-width: 2.5;
+    background: linear-gradient(145deg, #f3612d, #af3009);
+    box-shadow:
+      inset 0 1px 2px #ffffff80,
+      0 4px 12px #c843193b;
+    margin-top: -19px;
+    border: 2px solid var(--night-panel);
+    transition: transform 0.24s var(--spring);
+  }
+  nav.glassDock button.createAction:active svg {
+    transform: rotate(45deg) scale(0.91);
+  }
+}
+dialog.createSheet {
+  color: var(--ink);
+  padding: 0;
+  border: 1px solid var(--glass-edge);
+  border-radius: 30px;
+  width: min(calc(100% - 24px), 440px);
+  box-shadow: var(--lift);
+  max-height: 88dvh;
+}
+.createSheet::backdrop {
+  background: #0a211e70;
+}
+.createSheet section {
+  padding: 16px;
+}
+.createSheet header,
+.createSheet a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+.createSheet header {
+  margin: 0 0 14px 6px;
+}
+.createSheet h2 {
+  font-size: clamp(20px, 5vw, 26px);
+}
+.createSheet header button {
+  padding: 0;
+  border-radius: 50%;
+  width: 44px;
+  min-height: 44px;
+  flex: none;
+}
+.createSheet a {
+  margin-top: 8px;
+  border-radius: 20px;
+  background: var(--night-panel);
+  border: 1px solid var(--line);
+  padding: 14px 10px;
+  text-decoration: none;
+}
+.createSheet a:hover {
+  border-color: var(--sea);
+}
+.createSheet a svg:first-child {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  padding: 10px;
+  border-radius: 15px;
+  background: var(--sea-tint);
+  color: var(--sea);
+}
+.createSheet a:nth-child(2n) svg:first-child {
+  background: light-dark(#ffebdc, #422f24);
+  color: var(--ember);
+}
+.createSheet a span {
+  flex: 1;
+  font-size: 12px;
+  color: light-dark(#495a54, #bfcfc8);
+}
+.createSheet strong {
+  display: block;
+  font-size: 16px;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+@media (max-width: 767px) {
+  dialog.createSheet {
+    margin: auto auto max(12px, env(safe-area-inset-bottom));
+  }
+  .createSheet section::before {
+    content: "";
+    display: block;
+    margin: -5px auto 12px;
+    width: 40px;
+    height: 4px;
+    border-radius: 4px;
+    background: var(--line);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :root {
+    --glass: var(--night-panel);
+  }
+  :is(nav.glassDock, dialog.createSheet, .publicFrame > header, aside) {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+.regionMap {
+  margin: 16px 0;
+  color: var(--sea);
+}
+.regionMap summary {
+  padding: 12px 0;
+  cursor: pointer;
+  font-weight: 700;
+  min-height: 44px;
+}
+.regionMap p {
+  font-size: 13px;
+  color: var(--ink);
+}
+.regionMap div {
+  display: flex;
+  gap: 8px;
+  overflow: auto;
+  padding: 10px 2px;
+}
+.regionMap :is(button, a) {
+  white-space: nowrap;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding-inline: 14px;
+  border-radius: 24px;
+}
+.regionMap button[aria-pressed="true"] {
+  background: var(--sea-tint);
+}
+.regionMap iframe {
+  width: 100%;
+  height: clamp(210px, 36vh, 420px);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  .glassDock:has([aria-current])::before {
+    view-transition-name: ula-selection;
+  }
+  ::view-transition-group(ula-selection) {
+    animation-duration: 0.24s;
+    animation-timing-function: var(--spring);
+  }
+  ::view-transition-group(root) {
+    animation-duration: 0.16s;
+  }
+}
+html[data-motion="reduce"]::view-transition-group(ula-selection),
+html[data-motion="reduce"]::view-transition-group(root) {
+  animation-duration: 0s;
+}
+.app .tripTools button[aria-current] {
+  animation: ula-rise 0.18s ease-out;
+}
+.app [role="log"] article:last-of-type {
+  animation: ula-rise 0.16s ease-out;
+}
+html:not([data-motion="reduce"]) dialog.createSheet[open] {
+  animation: ula-sheet 0.28s var(--spring);
+}

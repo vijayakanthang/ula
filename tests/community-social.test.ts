@@ -55,9 +55,22 @@ test("profile consent, private notifications, follows and blocking", async (t) =
   }
   const a = await signup("Anu"),
     b = await signup("Ravi");
-  const profile = { handle: "wander", name: "Sunny", bio: "Beach walks" };
+  const profile = {
+    handle: "wander",
+    name: "Sunny",
+    bio: "Beach walks",
+    interests: "Food, hikes",
+    cover: "coast",
+  };
   const query = "?handle=wander";
   await run("", GET, undefined, query, 404);
+  await run(
+    a,
+    POST,
+    { action: "publish", ...profile, cover: "https://invalid.example" },
+    "",
+    400,
+  );
   await run(a, POST, { action: "publish", ...profile });
   const anon = await run("", GET, undefined, query);
   assert.deepEqual(anon.profile, profile);
@@ -115,7 +128,10 @@ test("profile consent, private notifications, follows and blocking", async (t) =
   const thread = "?thread=" + post.created + "-" + post.id;
   await run(b, discuss, { action: "interest" }, thread);
   await run(b, discuss, { action: "reply", text: "Count me in" }, thread);
-  assert.equal((await run(a, GET)).inbox.length, 2);
+  const inbox = await run(a, GET, undefined, "?inbox=1");
+  assert.equal(inbox.inbox.length, 2);
+  assert.deepEqual(Object.keys(inbox).sort(), ["inbox", "seen"]);
+  assert.equal(inbox.inbox[0].by, undefined);
   assert.equal((await run(b, GET)).inbox.length, 0);
   const count = (cookie: string) => run(cookie, GET, undefined, "?summary=1");
   await run("", GET, undefined, "?summary=1", 401);
@@ -129,7 +145,12 @@ test("profile consent, private notifications, follows and blocking", async (t) =
   assert.equal((await run(b, ideas)).posts.length, 0);
   await run(b, discuss, { action: "reply", text: "Hi" }, thread, 403);
   assert.deepEqual(await run(b, GET, undefined, hostQuery), {});
+  await run("", GET, undefined, "?blocked=0", 401);
+  assert.deepEqual((await run(b, GET, undefined, "?blocked=0")).handles, [
+    "wander",
+  ]);
   await run(a, POST, { action: "hide" });
+  assert.deepEqual((await run(b, GET, undefined, "?blocked=0")).handles, []);
   assert.deepEqual(await run("", GET, undefined, hostQuery), {});
   await run("", GET, undefined, query, 404);
   assert.equal((await run("", ideas)).posts[0].handle, undefined);

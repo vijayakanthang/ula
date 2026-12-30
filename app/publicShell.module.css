@@ -112,38 +112,6 @@
     border-radius: 30px;
     font-size: 14px;
   }
-  .shell .island {
-    display: flex;
-    position: fixed;
-    left: 50%;
-    transform: translateX(-50%);
-    bottom: max(13px, env(safe-area-inset-bottom));
-    width: min(92vw, 370px);
-    border-radius: 36px;
-    background: var(--night-panel);
-    color: light-dark(#34453f, #f7f4ea);
-    box-shadow: 0 5px 24px #20231b26;
-    z-index: 4;
-    padding: 6px;
-    border: 1px solid light-dark(#eae0d0, #445751);
-  }
-  .shell .island a {
-    flex: 1;
-    flex-direction: column;
-    justify-content: center;
-    gap: 2px;
-    font-size: 12px;
-    font-weight: 700;
-    min-height: 54px;
-    border-radius: 30px;
-  }
-  .shell .island a[aria-current] {
-    background: light-dark(#ddf6f2, #193e39);
-    color: light-dark(#07665e, #83e3d4);
-  }
-  .shell .island a[aria-current] svg {
-    color: light-dark(#0d857b, #83e3d4);
-  }
 }
 .resources {
   display: flex;
@@ -238,11 +206,6 @@
     border: 2px solid light-dark(#fffbf5, #445751);
     height: 22px;
     min-width: 22px;
-  }
-  .shell .island {
-    background: light-dark(#fffffff5, #1a2522f5);
-    backdrop-filter: blur(16px);
-    box-shadow: 0 6px 30px #2235291f;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

@@ -85,3 +85,20 @@ for (const width of [320, 1366]) {
     });
   });
 }
+
+test("private trip URLs enforce login and membership", async ({ page }) => {
+  await page.goto("/trips/unavailable/chat");
+  await expect(page).toHaveURL("/login?returnTo=%2Ftrips%2Funavailable%2Fchat");
+  await page.route("**/api", (r) =>
+    r.fulfill({
+      json: {
+        user: { id: "visitor", name: "Visitor" },
+        trips: [],
+        listings: [],
+      },
+    }),
+  );
+  await page.goto("/trips/unavailable/chat");
+  await expect(page).toHaveURL("/trips");
+  await expect(page.getByRole("log")).toHaveCount(0);
+});

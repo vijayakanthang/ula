@@ -59,7 +59,11 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 6px;
-  background: linear-gradient(120deg, light-dark(#fff2d7, #422f24), light-dark(#fff9ef, #1a2522));
+  background: linear-gradient(
+    120deg,
+    light-dark(#fff2d7, #422f24),
+    light-dark(#fff9ef, #1a2522)
+  );
   color: light-dark(#193b32, #83e3d4);
   padding: 16px;
   border: 1px solid light-dark(#ead6b4, #445751);
@@ -142,7 +146,11 @@ button.trip {
   flex-wrap: wrap;
   padding: clamp(18px, 4vw, 40px);
   border-radius: 24px;
-  background: linear-gradient(115deg, light-dark(#ffedcb, #422f24), light-dark(#ffdcc5, #422f24));
+  background: linear-gradient(
+    115deg,
+    light-dark(#ffedcb, #422f24),
+    light-dark(#ffdcc5, #422f24)
+  );
 }
 .libraryHead h2 {
   font-size: clamp(28px, 4vw, 40px);
@@ -256,3 +264,119 @@ button.trip {
   padding: 5px 9px;
   color: light-dark(#105d4e, #83e3d4);
 }
+.libraryHead {
+  background:
+    linear-gradient(
+      95deg,
+      light-dark(#ffefcf, #2a3734) 8%,
+      light-dark(#ffefcfe8, #2a3734ef) 45%,
+      transparent 100%
+    ),
+    url(/hills.webp) right center/cover;
+}
+.libraryHead .actions {
+  padding: 6px;
+  border-radius: 24px;
+  background: light-dark(#fffefaeb, #10251ceb);
+  box-shadow: 0 6px 20px #1c211714;
+}
+.libraryHead .actions button {
+  border-radius: 20px;
+  white-space: normal;
+}
+.libraryHead p {
+  max-width: 23ch;
+}
+.crew,
+.crew > span,
+.filters,
+.hostMode label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.crew {
+  width: 100%;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.crew > span {
+  gap: 0;
+  padding-left: 8px;
+}
+.crew :global(.face) {
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+  margin-left: -8px;
+  border: 2px solid var(--night-panel);
+  background-color: light-dark(#e2f3ee, #214239);
+  color: light-dark(#15584d, #90e5cd);
+}
+.filters {
+  padding: 5px;
+  overflow-x: auto;
+  width: fit-content;
+  max-width: 100%;
+  background: light-dark(#efede6, #1a2926);
+  border-radius: 28px;
+}
+.filters button {
+  border-radius: 24px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 10px 16px;
+}
+.filters button[aria-pressed="true"] {
+  background: var(--night-panel);
+  box-shadow: 0 3px 10px #13261c14;
+}
+.group button.trip {
+  border-radius: 22px;
+  box-shadow: 0 5px 18px #192f2310;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+.requests {
+  font-size: 13px;
+  color: light-dark(#913609, #ffd4ae);
+}
+.hostMode {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 16px;
+  background: light-dark(#e4f6f1, #183a32);
+}
+.hostMode label {
+  flex-direction: row;
+  cursor: pointer;
+}
+.hostMode input[type="checkbox"] {
+  min-height: 20px;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: #096e65;
+}
+@media (max-width: 650px) {
+  .libraryHead {
+    padding: 16px;
+    gap: 12px;
+    background:
+      linear-gradient(
+        90deg,
+        light-dark(#ffefcf, #2a3734) 14%,
+        light-dark(#ffefcfee, #2a3734ee) 47%,
+        transparent 82%
+      ),
+      url(/hills-mobile.webp) right top/auto 100% no-repeat,
+      light-dark(#ffefcf, #2a3734);
+  }
+  .libraryHead p {
+    max-width: 16ch;
+  }
+}
+.wizard .actions button { white-space: normal; }

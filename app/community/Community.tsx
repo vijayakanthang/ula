@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Hosted, Following, type Card } from "./Hosted";
+import { covers, type TravellerProfile } from "./covers";
+import a from "../account.module.css";
 import PublicShell from "../PublicShell";
 import s from "../ideas/ideas.module.css";
 type Data = {
@@ -8,7 +10,7 @@ type Data = {
   featured?: Card[];
   reserved?: string;
   user?: { id: string; name: string };
-  profile: { handle?: string; name?: string; bio?: string };
+  profile: TravellerProfile;
   blocked?: boolean;
   own?: boolean;
   following: boolean | string[];
@@ -94,7 +96,11 @@ export default function Community({ handle }: { handle?: string }) {
   return (
     <PublicShell user={data?.user} directory>
       <section className={s.board} aria-busy={busy}>
-        <a href="/ideas">← Trip ideas</a>
+        {handle ? (
+          <a href="/ideas">← Trip ideas</a>
+        ) : (
+          <a href="/profile">← My profile</a>
+        )}
         {error && <p role="alert">{error}</p>}
         {status && <p role="status">{status}</p>}
         {guest && signIn}
@@ -103,9 +109,22 @@ export default function Community({ handle }: { handle?: string }) {
           profile &&
           (handle ? (
             <article>
+              {!data.blocked && (
+                <div
+                  className={a.publicCover}
+                  style={{
+                    backgroundImage:
+                      "url(" + covers[profile.cover || "hills"] + ")",
+                  }}
+                  aria-hidden="true"
+                />
+              )}
               <h1>{profile.name || "Blocked traveller"}</h1>
               <strong>@{profile.handle}</strong>
               <p>{profile.bio}</p>
+              {profile.interests && (
+                <p className={a.interests}>{profile.interests}</p>
+              )}
               <Hosted trips={data.trips ?? []} />
               {!data.user ? (
                 signIn
@@ -145,39 +164,8 @@ export default function Community({ handle }: { handle?: string }) {
             </article>
           ) : (
             <>
-              <h1>Community activity</h1>
-              <article>
-                <h2>Inbox</h2>
-                {!data.inbox.length && (
-                  <p>
-                    Replies, interest in your ideas and questions about trips
-                    you host will appear here.
-                  </p>
-                )}
-                {data.inbox.some((a) => a.time > data.seen) && (
-                  <button disabled={busy} onClick={() => act("seen")}>
-                    Mark all as read
-                  </button>
-                )}
-                {data.inbox.map((a, i) => (
-                  <a
-                    key={i}
-                    href={
-                      a.kind === "question"
-                        ? "/trips/open/" + a.thread + "#questions"
-                        : "/ideas#idea-" + a.thread
-                    }
-                  >
-                    {a.time > data.seen ? "New · " : ""}
-                    {a.kind === "interest"
-                      ? "Someone is interested in your idea"
-                      : a.kind === "reply"
-                        ? "A traveller replied to your idea"
-                        : "New question on your open trip"}{" "}
-                    · {new Date(a.time).toLocaleDateString("en-IN")}
-                  </a>
-                ))}
-              </article>
+              <h1>Edit public profile</h1>
+              <a href="/activity">See your activity →</a>
               <form
                 key={profile.handle || "hidden"}
                 onSubmit={(e) => {
@@ -225,6 +213,30 @@ export default function Community({ handle }: { handle?: string }) {
                     placeholder="Slow rail journeys and coastal walks"
                   />
                 </label>
+                <label>
+                  Travel interests
+                  <input
+                    name="interests"
+                    defaultValue={profile.interests}
+                    maxLength={80}
+                    placeholder="Hiking, train journeys, local food"
+                  />
+                </label>
+                <fieldset className={a.coverChoices}>
+                  <legend>Profile cover</legend>
+                  {Object.entries(covers).map(([key, url]) => (
+                    <label key={key}>
+                      <input
+                        type="radio"
+                        name="cover"
+                        value={key}
+                        defaultChecked={(profile.cover || "hills") === key}
+                      />
+                      <span style={{ backgroundImage: "url(" + url + ")" }} />
+                      {key}
+                    </label>
+                  ))}
+                </fieldset>
                 <button disabled={busy} className={s.primary}>
                   {profile.handle ? "Update profile" : "Publish profile"}
                 </button>
@@ -270,7 +282,7 @@ export default function Community({ handle }: { handle?: string }) {
                 </article>
               )}
               <article>
-                <h2>Following</h2>
+                <h2 id="following">Following</h2>
                 {Array.isArray(data.following) && data.following.length > 0 && (
                   <Following key={data.following.join(",")} />
                 )}

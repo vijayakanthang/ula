@@ -1,5 +1,5 @@
 // Cache the public shell only. Never store account responses or invite URLs.
-const version = "ula-shell-v3";
+const version = "ula-shell-v4";
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches.open(version).then(async (c) => {

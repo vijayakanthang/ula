@@ -316,7 +316,11 @@
   place-items: center;
   border-radius: 50%;
   border: 3px solid light-dark(white, #445751);
-  background: linear-gradient(light-dark(#ffe1c4, #422f24), light-dark(#ffeedb, #422f24)) padding-box;
+  background: linear-gradient(
+      light-dark(#ffe1c4, #422f24),
+      light-dark(#ffeedb, #422f24)
+    )
+    padding-box;
   box-shadow: 0 0 0 3px #d45321;
   font-size: 24px;
   font-weight: 800;
@@ -547,4 +551,115 @@
   70% {
     transform: scale(0.97);
   }
+}
+.layout.single {
+  max-width: 700px;
+  margin: auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+.single .cover {
+  height: clamp(112px, 25cqw, 180px);
+}
+.publicCover {
+  min-height: 154px;
+  background: center/cover;
+  border-radius: 18px;
+}
+.single .person {
+  gap: 18px;
+}
+.single .links {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.single .links a {
+  justify-content: center;
+}
+.person p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+.profileActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.profileActions a,
+.actions a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 46px;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 650;
+  color: inherit;
+}
+.profileActions a {
+  justify-content: center;
+  padding: 10px;
+  flex: auto;
+  background: light-dark(#f4f6f5, #253632);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.profileActions a:hover,
+.actions a:hover {
+  text-decoration: underline;
+}
+.interests {
+  color: light-dark(#05655b, #83e3d4);
+  font-weight: 650;
+}
+.coverChoices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 8px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.coverChoices label {
+  position: relative;
+  cursor: pointer;
+  text-transform: capitalize;
+  font-size: 14px;
+}
+.coverChoices span {
+  display: block;
+  height: 84px;
+  background: center/cover;
+  border-radius: 12px;
+  margin: 8px 0;
+}
+.coverChoices label:has(:checked) span {
+  outline: 3px solid light-dark(#08756c, #66ddca);
+}
+.coverChoices label:has(:focus-visible) span {
+  outline: 3px dashed currentColor;
+}
+.coverChoices label input[type="radio"] {
+  position: absolute;
+  inset: 10px auto auto 6px;
+  width: 20px;
+  min-height: 20px;
+  accent-color: #08756c;
+}
+.blocked summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding: 14px 0;
+}
+.blocked a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.blocked button {
+  display: block;
+  margin-top: 12px;
 }

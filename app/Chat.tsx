@@ -14,6 +14,7 @@ import {
   Ellipsis,
   ImagePlus,
   MessagesSquare,
+  MapPin,
   Pin,
   Reply,
   Search,
@@ -53,7 +54,7 @@ const price = new Intl.NumberFormat("en-IN", {
 type Attachment = { photo: string; src?: string } | { expense: string };
 type Panel =
   | { type: "photo"; id: string }
-  | { type: "attach" | "photos" | "expenses" | "itinerary" }
+  | { type: "attach" | "pin" | "photos" | "expenses" | "itinerary" }
   | { type: "settings" | "pins" | "search" }
   | { type: "message"; id: string };
 const dateLabel = (stamp: string) => {
@@ -68,6 +69,110 @@ const dateLabel = (stamp: string) => {
     year: "numeric",
   });
 };
+
+function LocationPin({
+  send,
+  cancel,
+}: {
+  send: (url: string) => void;
+  cancel: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [pin, setPin] = useState<{
+    lat: string;
+    lng: string;
+    accuracy: number;
+  }>();
+  function getPin() {
+    if (!navigator.geolocation)
+      return setError("Location is unavailable on this device.");
+    setError("");
+    setBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setBusy(false);
+        setPin({
+          lat: coords.latitude.toFixed(5),
+          lng: coords.longitude.toFixed(5),
+          accuracy: Math.ceil(coords.accuracy),
+        });
+      },
+      (e) => {
+        setBusy(false);
+        setError(
+          e.code === 1
+            ? "Location access was denied. Check this site's location permission or cancel."
+            : "Couldn’t get a location. Try again or cancel.",
+        );
+      },
+      { timeout: 12000, maximumAge: 0 },
+    );
+  }
+  return (
+    <div className="stack">
+      <p>
+        Get a single location reading. If you share it, the pin stays in this
+        trip’s chat. No live tracking.
+      </p>
+      <div role="status">
+        {error ||
+          (busy
+            ? "Getting location…"
+            : pin && (
+                <span>
+                  {pin.lat}, {pin.lng} · within about {pin.accuracy} m
+                </span>
+              ))}
+      </div>
+      {pin ? (
+        <button
+          className="primary"
+          onClick={() =>
+            send(
+              "https://www.openstreetmap.org/?mlat=" +
+                pin.lat +
+                "&mlon=" +
+                pin.lng,
+            )
+          }
+        >
+          Share pin with group
+        </button>
+      ) : (
+        <button className="primary" disabled={busy} onClick={getPin}>
+          Get location once
+        </button>
+      )}
+      <button onClick={cancel}>Cancel</button>
+    </div>
+  );
+}
+function MessageText({ text }: { text: string }) {
+  // Render a link only for our fixed, numeric pin format. Never load a map automatically.
+  const pin =
+    /^https:\/\/www\.openstreetmap\.org\/\?mlat=(-?\d{1,2}\.\d{5})&mlon=(-?\d{1,3}\.\d{5})$/.exec(
+      text,
+    );
+  if (!pin || Math.abs(Number(pin[1])) > 90 || Math.abs(Number(pin[2])) > 180)
+    return text;
+  return (
+    <a
+      href={text}
+      className={s.pinLink}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <MapPin size={20} />
+      <span>
+        View pin on OpenStreetMap
+        <small>
+          {pin[1]}, {pin[2]}
+        </small>
+      </span>
+    </a>
+  );
+}
 
 export default function Chat({ trip, me, update, go }: Props) {
   const messages: Message[] = trip.messages;
@@ -105,7 +210,22 @@ export default function Chat({ trip, me, update, go }: Props) {
   const [reply, setReply] = useState<Message>();
   const [panel, setPanel] = useState<Panel>();
   const [query, setQuery] = useState("");
-  const [draft, setDraft] = useState("");
+  const draftKey = "ula-chat-draft:" + trip.id + ":" + me.id;
+  const [draft, setDraft] = useState(() => {
+    try {
+      return sessionStorage.getItem(draftKey) ?? "";
+    } catch {
+      return "";
+    }
+  });
+  useEffect(() => {
+    try {
+      if (draft) sessionStorage.setItem(draftKey, draft);
+      else sessionStorage.removeItem(draftKey);
+    } catch {
+      /* The composer still works when storage is disabled. */
+    }
+  }, [draft, draftKey]);
   const [poll, setPoll] = useState(false);
   const [attachment, setAttachment] = useState<Attachment>();
   const [reading, setReading] = useState(false);
@@ -117,6 +237,8 @@ export default function Chat({ trip, me, update, go }: Props) {
   const [save, setSave] = useState<Message>();
   const [kind, setKind] = useState<(typeof destinations)[number]>("Packing");
   const [status, setStatus] = useState("");
+  const [firstUnread, setFirstUnread] = useState<string>();
+  const latestMessage = useRef(messages.at(-1)?.id);
   const [above, setAbove] = useState(false);
   const themeKey = "ula-chat-theme:" + trip.id + ":" + me.id;
   const [theme, setTheme] = useState<string>(() => {
@@ -153,10 +275,17 @@ export default function Chat({ trip, me, update, go }: Props) {
   function bottom() {
     follow.current = true;
     setAbove(false);
+    setFirstUnread(undefined);
     if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
   }
   useEffect(() => {
+    const previous = latestMessage.current;
+    latestMessage.current = messages.at(-1)?.id;
     if (follow.current) bottom();
+    else if (previous && previous !== latestMessage.current) {
+      const index = messages.findIndex((m) => m.id === previous);
+      if (index >= 0) setFirstUnread((old) => old ?? messages[index + 1]?.id);
+    }
   }, [messages.length, reply, poll, pinned.length]);
   useEffect(() => {
     if (!feed.current) return;
@@ -281,23 +410,25 @@ export default function Chat({ trip, me, update, go }: Props) {
     </section>
   );
   const panelTitle =
-    panel?.type === "itinerary"
-      ? "Trip itinerary"
-      : panel?.type === "attach"
-        ? "Add to message"
-        : panel?.type === "photos"
-          ? "Share a photo"
-          : panel?.type === "expenses"
-            ? "Share an expense"
-            : panel?.type === "photo"
-              ? "Trip photo"
-              : panel?.type === "settings"
-                ? "Chat settings"
-                : panel?.type === "pins"
-                  ? "Pinned messages"
-                  : panel?.type === "search"
-                    ? "Search messages"
-                    : "Message actions";
+    panel?.type === "pin"
+      ? "Share a location pin"
+      : panel?.type === "itinerary"
+        ? "Trip itinerary"
+        : panel?.type === "attach"
+          ? "Add to message"
+          : panel?.type === "photos"
+            ? "Share a photo"
+            : panel?.type === "expenses"
+              ? "Share an expense"
+              : panel?.type === "photo"
+                ? "Trip photo"
+                : panel?.type === "settings"
+                  ? "Chat settings"
+                  : panel?.type === "pins"
+                    ? "Pinned messages"
+                    : panel?.type === "search"
+                      ? "Search messages"
+                      : "Message actions";
   return (
     <section className={s.chat} data-theme={theme} aria-label="Trip chat">
       <div className={s.conversation}>
@@ -379,6 +510,7 @@ export default function Chat({ trip, me, update, go }: Props) {
               follow.current =
                 el.scrollHeight - el.clientHeight - el.scrollTop < 75;
               setAbove(!follow.current);
+              if (follow.current) setFirstUnread(undefined);
             }}
           >
             {!messages.length && (
@@ -444,7 +576,22 @@ export default function Chat({ trip, me, update, go }: Props) {
                       <span>{date}</span>
                     </div>
                   )}
+                  {m.id === firstUnread && (
+                    <div className={s.day}>
+                      <span>New messages</span>
+                    </div>
+                  )}
                   <article
+                    onContextMenu={(e) => {
+                      if (
+                        (e.target as Element).closest("a, button") ||
+                        window.getSelection()?.toString()
+                      )
+                        return;
+                      e.preventDefault();
+                      swipe.current = null;
+                      setPanel({ type: "message", id: m.id });
+                    }}
                     id={"chat-" + m.id}
                     tabIndex={-1}
                     onTouchStart={(e) => {
@@ -552,7 +699,9 @@ export default function Chat({ trip, me, update, go }: Props) {
                         {((!m.photo && !m.expense) ||
                           m.text !==
                             (m.photo ? "Photo" : "Shared expense")) && (
-                          <div className={s.text}>{m.text}</div>
+                          <div className={s.text}>
+                            <MessageText text={m.text} />
+                          </div>
                         )}
                         {m.options?.map((option, i) => {
                           const total = counts.filter((v) => v === i).length;
@@ -868,6 +1017,26 @@ export default function Chat({ trip, me, update, go }: Props) {
           </button>
         </div>
         {panel?.type === "itinerary" && schedule}
+        {panel?.type === "pin" && (
+          <LocationPin
+            cancel={dismiss}
+            send={(text) => {
+              dismiss();
+              follow.current = true;
+              update({
+                messages: [
+                  ...messages,
+                  {
+                    id: uid(),
+                    time: new Date().toISOString(),
+                    author: me.id,
+                    text,
+                  },
+                ],
+              });
+            }}
+          />
+        )}
         {panel?.type === "attach" && (
           <>
             <button
@@ -892,6 +1061,9 @@ export default function Chat({ trip, me, update, go }: Props) {
             >
               <Wallet size={21} />
               Expense card
+            </button>
+            <button className={s.row} onClick={() => setPanel({ type: "pin" })}>
+              <MapPin size={21} /> Location pin
             </button>
             <button
               className={s.row}

@@ -25,6 +25,8 @@ const input = z.discriminatedUnion("action", [
     handle,
     name: z.string().trim().min(1).max(60),
     bio: z.string().trim().max(200),
+    cover: z.enum(["hills", "coast", "journey", "getaway"]).optional(),
+    interests: z.string().trim().max(80).optional(),
   }),
   z.object({
     action: z.enum(["follow", "unfollow", "block", "unblock", "report"]),
@@ -78,7 +80,13 @@ export async function GET(req: NextRequest) {
     if (!target || target.current.blocked.includes(user?.id))
       return fail("Profile unavailable.", 404);
     const blocked = mine.blocked.includes(target.uid);
-    const { name: display, bio, handle: slug } = target.current;
+    const {
+      name: display,
+      bio,
+      handle: slug,
+      cover,
+      interests,
+    } = target.current;
     return json({
       user: viewer,
       trips: blocked ? [] : await hosted(target.uid, target.current, user?.id),
@@ -87,10 +95,28 @@ export async function GET(req: NextRequest) {
       following: mine.following.includes(slug!),
       profile: blocked
         ? { handle: slug }
-        : { name: display, bio, handle: slug },
+        : { name: display, bio, handle: slug, cover, interests },
     });
   }
   if (!user) return fail("Sign in to see your community activity.", 401);
+  if (params.has("blocked")) {
+    const result = z.coerce
+      .number()
+      .int()
+      .nonnegative()
+      .safeParse(params.get("blocked"));
+    if (!result.success) return fail("Invalid page");
+    const offset = result.data;
+    const slice = mine.blocked.slice(offset, offset + 12);
+    const people = await Promise.all(
+      slice.map(async (uid) => (await social(uid)).handle),
+    );
+    const next = offset + slice.length;
+    return json({
+      handles: people.filter(Boolean),
+      next: next < mine.blocked.length ? next : null,
+    });
+  }
   if (params.has("following")) {
     const offset = z.coerce
       .number()
@@ -123,6 +149,7 @@ export async function GET(req: NextRequest) {
     thread,
     time,
   }));
+  if (params.has("inbox")) return json({ inbox, seen: mine.seen });
   const reports = user.staff
     ? (await keys("profile-report-")).map((k) => k.slice(15))
     : [];
@@ -130,7 +157,13 @@ export async function GET(req: NextRequest) {
   return json({
     user: viewer,
     reserved: mine.handle ?? (await read("alias-" + user.id))?.data.handle,
-    profile: { name: mine.name, bio: mine.bio, handle: mine.handle },
+    profile: {
+      name: mine.name,
+      bio: mine.bio,
+      handle: mine.handle,
+      cover: mine.cover,
+      interests: mine.interests,
+    },
     inbox,
     featured: mine.hosted?.map(
       (t) => active.find((a) => a.id === t.id && a.kind === t.kind) ?? t,
@@ -173,11 +206,15 @@ export async function POST(req: NextRequest) {
       name: data.name,
       handle: data.handle,
       bio: data.bio,
+      cover: data.cover ?? mine.cover,
+      interests: data.interests ?? mine.interests,
     });
   } else if (data.action === "hide") {
     delete mine.handle;
     delete mine.name;
     delete mine.bio;
+    delete mine.cover;
+    delete mine.interests;
     delete mine.hosted;
   } else if (data.action === "feature" || data.action === "unfeature") {
     const rest = (mine.hosted ?? []).filter(

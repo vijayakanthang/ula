@@ -132,6 +132,9 @@ export default function Plan({
   const stops: Stop[] = trip.stops;
   const notes: Note[] = trip.notes;
   const items: Item[] = personal ?? trip.items;
+  const dailyCounts = new Map<number, number>();
+  for (const stop of stops)
+    dailyCounts.set(stop.day, (dailyCounts.get(stop.day) ?? 0) + 1);
   const warnings = stayWarnings(stops, start);
   const editing = draft && "text" in draft ? draft : undefined;
   const latest = notes.find((note) => note.id === editing?.id);
@@ -372,7 +375,14 @@ export default function Plan({
               }}
             >
               Day {number}
-              <span>{dayLabel(number)}</span>
+              {dayLabel(number) && <span>{dayLabel(number)}</span>}
+              <span className={s.dayCount} aria-hidden="true">
+                {dailyCounts.has(number)
+                  ? dailyCounts.get(number) +
+                    " " +
+                    (dailyCounts.get(number) === 1 ? "stop" : "stops")
+                  : "Open day"}
+              </span>
             </button>
           ))}
         </div>
@@ -472,7 +482,7 @@ export default function Plan({
       )}
 
       {(tab === "Days" || stays) && (
-        <div className={s.timeline}>
+        <div className={s.timeline} key={tab + day}>
           {visible.map((stop, index) => {
             const src = mapUrl(stop);
             const Icon =

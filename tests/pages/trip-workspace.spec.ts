@@ -11,10 +11,12 @@ for (const width of [390, 1366]) {
       page.getByRole("button", { name, exact: true });
     const tools = page.locator(".tripTools");
     await expect(tools.locator("svg")).toHaveCount(0);
-    await expect(page.locator(".bottom button")).toHaveText([
+    await expect(page.locator(".bottom :is(button,a)")).toHaveText([
+      "Home",
       "Explore",
-      "My trips",
-      "Account",
+      "Create",
+      "My Trips",
+      "Profile",
     ]);
     await tools.getByText("Money").click();
     await button("Filters").click();

@@ -13,7 +13,7 @@
 }
 .board h1,
 .board h2 {
-  font-family: Georgia, serif;
+  font-family: var(--title);
 }
 .board h1 {
   font-size: clamp(32px, 5vw, 48px);
@@ -96,3 +96,8 @@
   color: light-dark(#842606, #ffb285);
   padding: 12px;
 }
+
+.board > form {background:linear-gradient(140deg,light-dark(#ffebce,#422f24),var(--night-panel) 75%);box-shadow:0 8px 28px #3422050c;}
+.board > article {box-shadow:0 6px 22px #2033200a;}
+.board > input[type="search"] {border-radius:28px;padding-inline:20px;}
+.board input[id="idea-destination"] {scroll-margin-top:110px;}

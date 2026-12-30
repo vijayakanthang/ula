@@ -48,10 +48,6 @@ html:not([data-motion="reduce"]) {
   :is(button, a):active {
     scale: 0.98;
   }
-  main :is(h1, h2),
-  main form.stack {
-    animation: ula-rise 0.2s ease-out;
-  }
   main svg path[stroke-dasharray] {
     animation: ula-route 0.85s ease-out;
   }

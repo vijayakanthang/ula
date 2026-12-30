@@ -8,7 +8,7 @@
   font-variant-numeric: tabular-nums;
 }
 .page :is(h1, h2) {
-  font-family: Georgia, serif;
+  font-family: var(--title);
   letter-spacing: -0.035em;
 }
 .page h2 {
@@ -228,3 +228,25 @@
     }
   }
 }
+
+.actions {
+  background:var(--night-panel);
+  border:1px solid var(--line);
+  border-radius:28px;
+  padding:6px;
+  box-shadow:0 8px 24px #142e2612;
+  flex-wrap:wrap;
+}
+.actions button {justify-content:center;}
+@supports (backdrop-filter:blur(1px)) {
+  .actions {
+    background:light-dark(#fffcf5e8,#19271fe8);
+    backdrop-filter:blur(20px) saturate(135%);
+  }
+}
+@media (prefers-reduced-transparency:reduce) {
+  .actions {backdrop-filter:none;background:var(--night-panel);}
+}
+.hero b {border-radius:20px;}
+.panel {box-shadow:0 6px 22px #20332009;}
+.page section {scroll-margin-top:135px;}

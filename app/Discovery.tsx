@@ -1,4 +1,7 @@
 "use client";
+import { readDetails } from "./open-listing";
+import RegionMap from "./RegionMap";
+import DiscoveryShortcut from "./DiscoveryShortcut";
 import Link from "next/link";
 import { ViewTransition } from "react";
 import { sampleArt } from "./sampleArt";
@@ -11,6 +14,7 @@ import {
   BadgeCheck,
   Bookmark,
   Lightbulb,
+  Sparkles,
   Grid2X2,
   Rows2,
   Share2,
@@ -56,6 +60,9 @@ const vibes = [
 ];
 export type DiscoverySettings = typeof defaults;
 const defaults = {
+  month: "",
+  departure: "",
+  seats: 0,
   duration: 0,
   group: 0,
   low: 0,
@@ -424,6 +431,7 @@ export default function Discovery({
       setPersonal(!!saved.personal);
     } else if (directory) {
       setOpen(params.get("mode") === "open");
+      setSavedOnly(params.get("saved") === "1");
     }
     if (directory && params.get("search") === "1")
       document.getElementById("discovery-search")?.focus();
@@ -449,6 +457,9 @@ export default function Discovery({
   const activeCount = [
     vibe,
     filters.type,
+    filters.seats,
+    filters.month,
+    filters.departure,
     filters.duration,
     filters.group,
     filters.low || filters.high !== defaults.high,
@@ -463,6 +474,10 @@ export default function Discovery({
       ),
     [session.listings, inOpen, directory],
   );
+  const openTrips =
+    !directory && !hasSearch
+      ? session.listings.flatMap((l) => summary(l, true)).slice(0, 6)
+      : [];
   const interests = useMemo(() => {
     const seeds = list.filter(
       (e) => bookmarks.has(e.path) || recent.includes(e.path),
@@ -484,7 +499,25 @@ export default function Discovery({
     );
   }, [list, bookmarks, recent]);
   const matching = list
-    .filter(({ words, daily, days, story, path }) => {
+    .filter(({ words, daily, days, story, path, preview }) => {
+      if (filters.month || filters.departure) {
+        const details = readDetails(preview?.details);
+        if (
+          filters.month &&
+          !details.Month?.toLowerCase().includes(
+            filters.month.slice(0, 3).toLowerCase(),
+          )
+        )
+          return false;
+        if (
+          filters.departure &&
+          !details["Departure city"]
+            ?.toLowerCase()
+            .includes(filters.departure.trim().toLowerCase())
+        )
+          return false;
+      }
+      if (filters.seats && (preview?.seats ?? 0) < filters.seats) return false;
       if (personal && !interests.has(path)) return false;
       if (savedOnly && !bookmarks.has(path)) return false;
       if (!words.includes(needle)) return false;
@@ -520,6 +553,7 @@ export default function Discovery({
         return (a.daily ?? a.item.cost) - (b.daily ?? b.item.cost);
       return (b.story?.publishedAt ?? 0) - (a.story?.publishedAt ?? 0);
     });
+  const showRail = openTrips.length > 0 && matching.some((e) => e.story);
   // Search and filters cover the entire directory, including matches on later pages.
   const needMore =
     !!hasSearch ||
@@ -552,7 +586,16 @@ export default function Discovery({
               aria-pressed={vibe === i}
               onClick={() => setVibe(i)}
             >
-              {label}
+              {!directory && !panel ? (
+                <>
+                  <span aria-hidden="true">
+                    {i === 0 ? <Sparkles size={21} /> : label.split(" ")[0]}
+                  </span>
+                  {i === 0 ? label : label.slice(label.indexOf(" ") + 1)}
+                </>
+              ) : (
+                label
+              )}
             </button>
           ),
       )}
@@ -615,7 +658,7 @@ export default function Discovery({
           <h1>
             Where’s your next <em>ula?</em>
           </h1>
-          <p>Find travel buddies, compare costs and plan together.</p>
+          <p>Find travel buddies, share costs and plan together.</p>
           {search}
           <div className={s.cta}>
             <a href={gate("/trips/new", signedIn)}>
@@ -625,12 +668,6 @@ export default function Discovery({
             <a href={gate("/trips/join", signedIn)}>
               <Ticket size={18} />
               Join with code
-            </a>
-            <a href="/explore?mode=open" onClick={rememberSearch}>
-              <Users size={18} /> Find travel buddies
-            </a>
-            <a href="/ideas" onClick={rememberSearch}>
-              <Lightbulb size={18} /> Share an idea
             </a>
           </div>
           <svg aria-hidden="true" viewBox="0 0 300 85" fill="none">
@@ -644,6 +681,27 @@ export default function Discovery({
             <path d="M260 31l36 10-38 10 6-10-4-10Z" fill="#18594d" />
           </svg>
         </section>
+      )}
+      {needle && (
+        <div className={s.suggestions}>
+          {Array.from(new Set(list.map((e) => e.place)))
+            .filter(
+              (p) =>
+                p.toLowerCase().startsWith(needle) &&
+                p.toLowerCase() !== needle,
+            )
+            .slice(0, 4)
+            .map((p) => (
+              <button key={p} onClick={() => setQuery(p)}>
+                <MapPin size={16} />
+                {p}
+              </button>
+            ))}
+        </div>
+      )}
+      {!directory && <div className={s.categories}>{chips()}</div>}
+      {!directory && session.user && !hasSearch && (
+        <DiscoveryShortcut key={session.user.id} />
       )}
       {!directory && !hasSearch && !loading && !error && (
         <TripShortlist
@@ -677,7 +735,23 @@ export default function Discovery({
             For you
           </button>
         )}
-        {chips()}
+        {directory ? (
+          chips()
+        ) : (
+          <>
+            <a
+              className={s.saved}
+              href="/explore?mode=open"
+              onClick={rememberSearch}
+            >
+              <Users size={16} /> Find travel buddies
+            </a>
+            <a className={s.saved} href="/ideas" onClick={rememberSearch}>
+              <Lightbulb size={16} />
+              Trip ideas
+            </a>
+          </>
+        )}
       </div>
       {personal && (
         <p role="status">
@@ -721,13 +795,37 @@ export default function Discovery({
             : "Couldn’t update saved trips. Check your browser’s storage permissions."}
         </p>
       )}
+      {showRail && (
+        <section className={s.buddies}>
+          <div className={s.heading}>
+            <h2>Open to join</h2>
+            <a href="/explore?mode=open" onClick={rememberSearch}>
+              See all <ArrowRight size={16} />
+            </a>
+          </div>
+          <div className={s.rail}>
+            {openTrips.map(({ path, place, preview, item }) => (
+              <a key={path} href={path} onClick={rememberSearch}>
+                <img alt="" src={coverFor(place)} loading="lazy" />
+                <strong>{place}</strong>
+                <span>
+                  {preview!.seats} {preview!.seats === 1 ? "seat" : "seats"} ·{" "}
+                  {rupees(item.cost)}
+                </span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
       <div className={s.heading}>
         <h2>
           {inOpen
             ? "Open trips"
             : directory
               ? "Travelogues"
-              : "Community trips"}
+              : showRail
+                ? "Travel stories"
+                : "Community trips"}
         </h2>
         <div className={s.viewTools}>
           {!directory && (
@@ -780,6 +878,9 @@ export default function Discovery({
           ) : null}
         </div>
       )}
+      {directory && matching.length > 0 && (
+        <RegionMap places={Array.from(new Set(matching.map((e) => e.place)))} />
+      )}
       {directory && !inOpen && !loading && !error && (
         <TripShortlist entries={matching} directory remember={rememberSearch} />
       )}
@@ -820,17 +921,21 @@ export default function Discovery({
             }
           }}
         >
-          {matching.map((entry, index) => (
-            <Card
-              priority={index === 0}
-              key={entry.path}
-              entry={entry}
-              signedIn={signedIn}
-              saved={bookmarks.has(entry.path)}
-              saving={saving}
-              toggle={toggleBookmark}
-            />
-          ))}
+          {matching
+            .filter(
+              (e) => !showRail || !openTrips.some((o) => o.path === e.path),
+            )
+            .map((entry, index) => (
+              <Card
+                priority={index === 0}
+                key={entry.path}
+                entry={entry}
+                signedIn={signedIn}
+                saved={bookmarks.has(entry.path)}
+                saving={saving}
+                toggle={toggleBookmark}
+              />
+            ))}
         </div>
       ) : loadMore ? null : (
         <div className={s.empty} role="status">

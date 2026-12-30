@@ -481,6 +481,10 @@ export default function Money(props: Props & { initial?: string }) {
     });
   const [upi, setUpi] = useState(me.upi ?? "");
   const total = expenses.reduce((a, e) => a + e.amount, 0);
+  const contributed = expenses.reduce(
+    (sum, e) => sum + (e.paid[me.id] ?? 0),
+    0,
+  );
   const net = balances(trip);
   const voters = members.filter(
     (m) => m.role !== "Guest" && !trip.departed?.includes(m.id),
@@ -588,8 +592,11 @@ export default function Money(props: Props & { initial?: string }) {
       {editing === undefined && (
         <>
           <div className={"card " + s.stats}>
+            <div className={s.total}>
+              Trip spend<strong key={total}>{money(total)}</strong>
+            </div>
             <div>
-              Trip spend<strong>{money(total)}</strong>
+              You paid<strong>{money(contributed)}</strong>
             </div>
             <div>
               Outstanding<strong>{money(outstanding(trip))}</strong>

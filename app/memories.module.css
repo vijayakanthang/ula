@@ -418,3 +418,59 @@ button.cover {
     font-size: 14px;
   }
 }
+.album .play {
+  min-height: 46px;
+  border-radius: 20px;
+  color: light-dark(#4e3082, #dfcbff);
+  background: linear-gradient(
+    115deg,
+    light-dark(#ede1ff, #35274c),
+    light-dark(#ffe6dc, #422f24)
+  );
+  border: none;
+}
+.gallery {
+  gap: 5px;
+  animation: albumIn 200ms ease-out;
+}
+@keyframes albumIn {
+  from {
+    opacity: 0.5;
+    translate: 0 6px;
+  }
+}
+.album .cover {
+  border-radius: 9px;
+}
+.cover img {
+  transition: scale 0.26s ease;
+}
+@media (hover: hover) {
+  .cover:hover img {
+    scale: 1.04;
+  }
+}
+.canvas {
+  animation: frameIn 0.28s ease-out;
+}
+@keyframes frameIn {
+  from {
+    opacity: 0.5;
+    scale: 0.98;
+  }
+}
+@media (max-width: 600px) {
+  .gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .album .cover {
+    border-radius: 5px;
+  }
+  .cover span {
+    font-size: 10px;
+    left: 4px;
+    top: 4px;
+    padding: 3px 5px;
+  }
+}
