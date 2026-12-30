@@ -3,7 +3,7 @@
   margin: 0 auto;
   display: grid;
   gap: 16px;
-  color: #18352e;
+  color: light-dark(#18352e, #83e3d4);
   overflow-wrap: anywhere;
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);
@@ -24,24 +24,24 @@
 }
 .board small {
   font-size: 14px;
-  color: #53605b;
+  color: light-dark(#53605b, #bccac4);
 }
 .board :is(article, form) {
   padding: clamp(14px, 3vw, 24px);
-  border: 1px solid #eae0d0;
-  background: white;
+  border: 1px solid light-dark(#eae0d0, #445751);
+  background: var(--night-panel);
   border-radius: 22px;
   display: grid;
   gap: 12px;
   grid-template-columns: minmax(0, 1fr);
 }
 .board > form {
-  background: linear-gradient(130deg, #fff0d2, #fffbf5);
+  background: linear-gradient(130deg, light-dark(#fff0d2, #422f24), var(--night-page));
 }
 .board article form,
 .board article section {
   border: 0;
-  border-top: 1px solid #eae0d0;
+  border-top: 1px solid light-dark(#eae0d0, #445751);
   padding: 14px 0 0;
   border-radius: 0;
 }
@@ -52,13 +52,13 @@
 }
 .board :is(input, textarea) {
   box-sizing: border-box;
-  background: white;
+  background: var(--night-panel);
   font: inherit;
   font-size: 16px;
-  color: #18352e;
+  color: light-dark(#18352e, #83e3d4);
   width: 100%;
   padding: 12px;
-  border: 1px solid #b8c4bf;
+  border: 1px solid light-dark(#b8c4bf, #445751);
   border-radius: 12px;
   margin-top: 5px;
   min-height: 48px;
@@ -67,7 +67,7 @@
   justify-self: start;
   display: inline-flex;
   align-items: center;
-  color: #165b50;
+  color: light-dark(#165b50, #83e3d4);
   min-height: 44px;
   font-weight: 650;
 }
@@ -75,7 +75,7 @@
 .board a.primary {
   border-radius: 30px;
   padding: 10px 16px;
-  background: #ebf5ef;
+  background: light-dark(#ebf5ef, #203e31);
   border: none;
   cursor: pointer;
 }
@@ -92,7 +92,7 @@
 .board [role="alert"] {
   position: sticky;
   top: 60px;
-  background: #ffead7;
-  color: #842606;
+  background: light-dark(#ffead7, #422f24);
+  color: light-dark(#842606, #ffb285);
   padding: 12px;
 }

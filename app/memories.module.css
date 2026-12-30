@@ -12,7 +12,7 @@
   overflow-wrap: anywhere;
 }
 .banner {
-  background: #f2ecde;
+  background: light-dark(#f2ecde, #422f24);
   padding: 18px;
   border-radius: 16px;
   font-size: 14px;
@@ -58,7 +58,7 @@ label.check {
   position: relative;
 }
 .thumbs button[aria-pressed="true"] {
-  outline: 3px solid #c2410c;
+  outline: 3px solid light-dark(#c2410c, #ffb285);
 }
 .thumbs svg {
   position: absolute;
@@ -83,12 +83,12 @@ label.check {
 .empty {
   text-align: center;
   padding: 60px 20px;
-  border: 1px dashed #c8c2b4;
+  border: 1px dashed light-dark(#c8c2b4, #445751);
   border-radius: 20px;
-  color: #635e56;
+  color: light-dark(#635e56, #bccac4);
 }
 .empty svg {
-  color: #c2410c;
+  color: light-dark(#c2410c, #ffb285);
   margin-bottom: 12px;
 }
 
@@ -102,8 +102,8 @@ label.check {
 .privacy summary strong {
   float: right;
   font-size: 12px;
-  color: #255446;
-  background: #def2e9;
+  color: light-dark(#255446, #83e3d4);
+  background: light-dark(#def2e9, #203e31);
   border-radius: 14px;
   padding: 0 10px;
 }
@@ -175,7 +175,7 @@ button.cover {
   width: min(96vw, 1050px);
   max-width: 100%;
   max-height: 94dvh;
-  background: white;
+  background: var(--night-panel);
   overscroll-behavior: contain;
   border-radius: 18px;
 }
@@ -247,7 +247,7 @@ button.cover {
   padding: 18px;
   border-radius: 16px;
   border: 1px solid var(--line);
-  background: white;
+  background: var(--night-panel);
   font-size: 14px;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -309,8 +309,8 @@ button.cover {
     min-width: 44px;
   }
   .privacy summary {
-    background: #f3edff;
-    color: #52338f;
+    background: light-dark(#f3edff, #362d4d);
+    color: light-dark(#52338f, #d6bcff);
     border-radius: 14px;
     padding: 12px;
   }
@@ -319,15 +319,15 @@ button.cover {
   }
   .days button[aria-pressed="true"] {
     background: #6941ad;
-    border-color: #6941ad;
+    border-color: light-dark(#6941ad, #79968b);
   }
   .empty {
     padding: 36px 18px;
-    background: #faf7ff;
-    border-color: #ccbadf;
+    background: light-dark(#faf7ff, #1a2522);
+    border-color: light-dark(#ccbadf, #445751);
   }
   .empty svg {
-    color: #6941ad;
+    color: light-dark(#6941ad, #d6bcff);
   }
   .empty h3 {
     margin-bottom: 8px;
@@ -362,7 +362,7 @@ button.cover {
   .upload .check,
   .details .check {
     padding: 10px;
-    background: #f5f0ff;
+    background: light-dark(#f5f0ff, #1a2522);
     border-radius: 12px;
   }
   .view img {

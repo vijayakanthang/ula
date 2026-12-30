@@ -1,4 +1,5 @@
 "use client";
+import Theme from "./Theme";
 import { passport } from "./passport";
 import Motion from "./Motion";
 
@@ -517,6 +518,9 @@ function AccountForm({ session, act }: Shared) {
                     ))}
                     {!visibleGroups.length &&
                       !matches("motion animation device") &&
+                      !matches(
+                        "colour color theme dark light appearance system",
+                      ) &&
                       !showExport && (
                         <div className={"stack " + s.empty}>
                           <span role="status">
@@ -537,6 +541,9 @@ function AccountForm({ session, act }: Shared) {
                         <Identity member />
                       )}
                     </div>
+                    {matches(
+                      "colour color theme dark light appearance system",
+                    ) && <Theme />}
                     {matches("motion animation device") && <Motion />}
                     {showExport && (
                       <div className={s.exportBox}>

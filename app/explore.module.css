@@ -3,10 +3,10 @@
   gap: 22px;
 }
 .hero {
-  background: #ffefcc url(/hills.webp) right center / 100% 100% no-repeat;
+  background: light-dark(#ffefcc, #422f24) url(/hills.webp) right center / 100% 100% no-repeat;
   border-radius: 26px;
   padding: clamp(28px, 4cqw, 55px);
-  color: #16372e;
+  color: light-dark(#16372e, #83e3d4);
 }
 .hero h1 {
   font-size: clamp(38px, 5.7cqw, 70px);
@@ -15,7 +15,7 @@
   font-weight: 800;
 }
 .hero em {
-  color: #b5400c;
+  color: light-dark(#b5400c, #ffb285);
   font-style: normal;
 }
 .hero p {
@@ -36,8 +36,8 @@
   box-shadow: 0 3px 5px #533b1009;
 }
 .buttons button:not(:global(.primary)) {
-  color: #16372e;
-  border-color: #9a754849;
+  color: light-dark(#16372e, #83e3d4);
+  border-color: light-dark(#9a754849, #79968b49);
 }
 .filters,
 .dates,
@@ -69,11 +69,11 @@
   gap: 5px;
   padding: 4px;
   border-radius: 18px;
-  border: 1px solid #e2dfd5;
-  background: #eeece5;
+  border: 1px solid light-dark(#e2dfd5, #445751);
+  background: light-dark(#eeece5, #422f24);
 }
 .tabs button {
-  color: #575c52;
+  color: light-dark(#575c52, #bccac4);
   background: transparent;
   border: 0;
   box-shadow: none;
@@ -82,7 +82,7 @@
   padding: 10px 18px;
 }
 .tabs button:hover {
-  background: #ffffff75;
+  background: light-dark(#ffffff75, #1a252275);
 }
 .tabs button[aria-pressed="true"] {
   background: #173e35;
@@ -103,7 +103,7 @@
   left: 14px;
   top: 50%;
   transform: translateY(-50%);
-  color: #6e7167;
+  color: light-dark(#6e7167, #bccac4);
 }
 .search label input[type="search"] {
   margin: 0;
@@ -120,15 +120,15 @@
 }
 .search .used,
 .search button[aria-expanded="true"] {
-  background: #ffedcf;
-  border-color: #f5bd87;
-  color: #91400c;
+  background: light-dark(#ffedcf, #422f24);
+  border-color: light-dark(#f5bd87, #445751);
+  color: light-dark(#91400c, #ffb285);
 }
 .refine {
   align-items: end;
   border-radius: 18px;
   padding: 18px;
-  background: #fff;
+  background: var(--night-panel);
   border: 1px solid var(--line);
 }
 .refine label,
@@ -176,7 +176,7 @@
   overflow-wrap: anywhere;
 }
 .title:hover {
-  color: var(--orange);
+  color: light-dark(var(--orange), #ffad80);
 }
 .cards .entry h3 {
   font-size: 24px;
@@ -222,11 +222,11 @@
 }
 .postcard,
 .postcard:hover {
-  color: #20583e;
+  color: light-dark(#20583e, #93e5c3);
   background:
     radial-gradient(90% 110% at 90% 140%, #7abf92 65%, transparent 66%),
-    radial-gradient(110% 95% at 10% 133%, #aedba2 70%, transparent 71%),
-    radial-gradient(circle at 80% 24%, #ffe297 9%, transparent 9.3%), #ccf2ee;
+    radial-gradient(110% 95% at 10% 133%, light-dark(#aedba2, #203e31) 70%, transparent 71%),
+    radial-gradient(circle at 80% 24%, light-dark(#ffe297, #422f24) 9%, transparent 9.3%), light-dark(#ccf2ee, #193e39);
   flex-direction: column;
 }
 .entry:nth-child(3n + 2) .postcard {
@@ -251,56 +251,56 @@
   font-weight: 650;
 }
 .pin {
-  color: #b44011;
+  color: light-dark(#b44011, #ffb285);
   min-width: 0;
 }
 .seats {
-  color: #1f6f43;
-  background: #e4f6ea;
+  color: light-dark(#1f6f43, #93e5c3);
+  background: light-dark(#e4f6ea, #203e31);
   padding: 6px 10px;
   border-radius: 10px;
 }
 .save {
   margin-left: auto;
   flex: none;
-  background: #f8f7f4;
+  background: light-dark(#f8f7f4, #422f24);
   border: 0;
   font-size: 12px;
   padding: 8px 11px;
   min-height: 38px;
 }
 .save[aria-pressed="true"] {
-  color: #b43e0a;
-  background: #fff1df;
+  color: light-dark(#b43e0a, #ffb285);
+  background: light-dark(#fff1df, #422f24);
 }
 .meta span {
   display: flex;
   align-items: center;
-  color: #65665f;
+  color: light-dark(#65665f, #bccac4);
 }
 .meta strong {
   font-size: 17px;
-  color: #1a453b;
+  color: light-dark(#1a453b, #83e3d4);
 }
 .description {
   white-space: pre-wrap;
   line-height: 1.65;
 }
 .cards .description {
-  color: #575c54;
+  color: light-dark(#575c54, #bccac4);
   font-size: 14px;
 }
 .read,
 .back,
 .switch {
-  color: #1c5146;
-  background: #e4f4ec;
+  color: light-dark(#1c5146, #83e3d4);
+  background: light-dark(#e4f4ec, #203e31);
   border: 0;
 }
 .read:hover,
 .back:hover,
 .switch:hover {
-  background: #d0eddf;
+  background: light-dark(#d0eddf, #203e31);
 }
 .reader {
   max-width: 800px;
@@ -321,7 +321,7 @@
   grid-template-columns: auto 1fr;
   gap: 16px;
   padding: 12px 0;
-  border-bottom: 1px solid #1718141a;
+  border-bottom: 1px solid light-dark(#1718141a, #79968b1a);
 }
 .photos {
   display: flex;
@@ -334,7 +334,7 @@
   flex: none;
   aspect-ratio: 1.75;
   object-fit: contain;
-  background: #f6f4ed;
+  background: light-dark(#f6f4ed, #422f24);
   border-radius: 14px;
   scroll-snap-align: start;
 }
@@ -355,7 +355,7 @@
   border-radius: 22px;
 }
 .empty {
-  background: white;
+  background: var(--night-panel);
   border: 1px solid var(--line);
 }
 .emptyCopy {
@@ -368,8 +368,8 @@
   width: 60px;
   height: 60px;
   border-radius: 44% 56% 46% 54%;
-  background: #e9e6ff;
-  color: #5546a3;
+  background: light-dark(#e9e6ff, #362d4d);
+  color: light-dark(#5546a3, #d6bcff);
   transform: rotate(-8deg);
 }
 .empty p,
@@ -377,17 +377,17 @@
   margin-top: 6px;
   max-width: 52ch;
   font-size: 14px;
-  color: #5f635d;
+  color: light-dark(#5f635d, #bccac4);
   line-height: 1.6;
 }
 .sample {
-  background: #d9efe9;
-  color: #144438;
+  background: light-dark(#d9efe9, #193e39);
+  color: light-dark(#144438, #83e3d4);
   overflow: hidden;
   position: relative;
 }
 .sample p {
-  color: #31584c;
+  color: light-dark(#31584c, #f7f4ea);
 }
 .sample h3 {
   font-size: clamp(23px, 2.6cqw, 30px);
@@ -395,8 +395,8 @@
 .badge {
   display: inline-flex;
   padding: 4px 10px;
-  color: #664514;
-  background: #fff1b1;
+  color: light-dark(#664514, #ffb285);
+  background: light-dark(#fff1b1, #422f24);
   border-radius: 8px;
   font-size: 12px;
   margin-bottom: 10px;
@@ -405,13 +405,13 @@
   flex: 1;
   max-width: 220px;
   gap: 8px;
-  color: #246d60;
+  color: light-dark(#246d60, #83e3d4);
   transform: rotate(-6deg);
 }
 .route span {
   height: 32px;
   flex: 1;
-  border-top: 2px dashed #63a696;
+  border-top: 2px dashed light-dark(#63a696, #79968b);
   border-radius: 50%;
   align-self: end;
   transform: translateY(16px);
@@ -452,7 +452,7 @@
   .hero {
     padding: 24px;
     background-image:
-      linear-gradient(90deg, #ffefcc 0%, #ffefccdf 22%, #ffefcc00 75%),
+      linear-gradient(90deg, light-dark(#ffefcc, #422f24) 0%, light-dark(#ffefccdf, #422f24df) 22%, #ffefcc00 75%),
       url(/hills-mobile.webp);
     background-size: cover;
     background-position: 68% center;
@@ -507,7 +507,7 @@
     border-radius: 21px;
     background-position: 69% center;
     background-image:
-      linear-gradient(90deg, #ffefcc 0%, #ffefccee 33%, #ffefcc00 77%),
+      linear-gradient(90deg, light-dark(#ffefcc, #422f24) 0%, light-dark(#ffefccee, #422f24ee) 33%, #ffefcc00 77%),
       url(/hills-mobile.webp);
   }
   .buttons {

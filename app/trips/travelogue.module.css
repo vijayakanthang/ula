@@ -24,7 +24,7 @@
 }
 .back {
   width: fit-content;
-  color: #0c6455;
+  color: light-dark(#0c6455, #83e3d4);
   text-decoration: none;
   font-weight: 700;
 }
@@ -54,8 +54,8 @@
 }
 .hero b {
   display: inline-block;
-  color: #164438;
-  background: #e0ffec;
+  color: light-dark(#164438, #83e3d4);
+  background: light-dark(#e0ffec, #203e31);
   border-radius: 14px;
   padding: 10px 14px;
   margin-top: 18px;
@@ -63,7 +63,7 @@
 .actions {
   position: sticky;
   top: 8px;
-  background: #fffaf3fa;
+  background: light-dark(#fffaf3fa, #1a2522fa);
   display: flex;
   gap: 8px;
   padding-block: 6px;
@@ -76,8 +76,8 @@
 }
 .panel,
 .dialog {
-  background: white;
-  border: 1px solid #eae0d0;
+  background: var(--night-panel);
+  border: 1px solid light-dark(#eae0d0, #445751);
   padding: clamp(18px, 3vw, 32px);
   border-radius: 24px;
   display: grid;
@@ -98,8 +98,8 @@
 .route,
 .privacy {
   list-style: none;
-  background: #e2f4ef;
-  color: #135347;
+  background: light-dark(#e2f4ef, #193e39);
+  color: light-dark(#135347, #83e3d4);
   padding: 18px;
   border-radius: 18px;
 }
@@ -110,12 +110,12 @@
   content: "→";
 }
 .day {
-  border-top: 1px solid #eee0d0;
+  border-top: 1px solid light-dark(#eee0d0, #445751);
   padding-top: 12px;
   align-items: baseline;
 }
 .day strong {
-  color: #a5300d;
+  color: light-dark(#a5300d, #ffb285);
   min-width: 60px;
 }
 .photo {
@@ -149,7 +149,7 @@
 }
 .shimmer {
   height: 45vh;
-  background: linear-gradient(100deg, #fff4de, #fff, #ffe6ce);
+  background: linear-gradient(100deg, light-dark(#fff4de, #422f24), var(--night-panel), light-dark(#ffe6ce, #422f24));
   background-size: 200%;
   animation: glow 1.5s infinite alternate;
 }
@@ -200,8 +200,8 @@
   position: absolute;
   top: 14px;
   right: 14px;
-  background: #fffaf3;
-  color: #174236;
+  background: light-dark(#fffaf3, #1a2522);
+  color: light-dark(#174236, #83e3d4);
   border: 0;
   padding: 8px 15px;
 }

@@ -5,12 +5,12 @@
   width: 100%;
   align-items: center;
   gap: 12px;
-  border: 1px solid #d4e9dc;
+  border: 1px solid light-dark(#d4e9dc, #445751);
   border-radius: 16px;
   padding: 14px;
   margin-top: 14px;
-  background: #effbf4;
-  color: #095f58;
+  background: light-dark(#effbf4, #203e31);
+  color: light-dark(#095f58, #83e3d4);
   white-space: normal;
 }
 .host small {
@@ -23,7 +23,7 @@
 .overview .banner {
   padding: 22px 30px;
   background-image:
-    linear-gradient(90deg, #ffefcb 27%, #ffefcbcc 52%, transparent 67%),
+    linear-gradient(90deg, light-dark(#ffefcb, #422f24) 27%, light-dark(#ffefcbcc, #422f24e6) 52%, transparent 67%),
     url(/hills.webp);
   background-size: cover;
   background-position: right center;
@@ -44,16 +44,16 @@
 }
 .overview :global(.round) {
   width: 44px;
-  color: #065e46;
-  background: #d7f6e8;
+  color: light-dark(#065e46, #83e3d4);
+  background: light-dark(#d7f6e8, #203e31);
 }
 .overview :global(.day span) {
-  color: #095f58;
-  background: #d9f6ee;
+  color: light-dark(#095f58, #83e3d4);
+  background: light-dark(#d9f6ee, #193e39);
 }
 .overview :global(.finances) {
-  background: linear-gradient(135deg, #effbf4, #fff 78%);
-  border-color: #d4e9dc;
+  background: linear-gradient(135deg, light-dark(#effbf4, #203e31), var(--night-panel) 78%);
+  border-color: light-dark(#d4e9dc, #445751);
 }
 .overview :global(.meter div) {
   background: #05805c;
@@ -76,22 +76,22 @@
   margin-top: 16px;
 }
 .overview .shortcuts button {
-  background: #d9f6ee;
-  color: #095f58;
+  background: light-dark(#d9f6ee, #193e39);
+  color: light-dark(#095f58, #83e3d4);
   padding: 14px 4px;
   border-radius: 16px;
 }
 .overview .shortcuts .expense {
-  background: #e3f4e3;
-  color: #165e39;
+  background: light-dark(#e3f4e3, #203e31);
+  color: light-dark(#165e39, #93e5c3);
 }
 .overview .shortcuts .chat {
-  background: #e0f2fe;
-  color: #075985;
+  background: light-dark(#e0f2fe, #20384d);
+  color: light-dark(#075985, #a3d5ff);
 }
 .overview .shortcuts .album {
-  background: #efe7ff;
-  color: #6132a5;
+  background: light-dark(#efe7ff, #362d4d);
+  color: light-dark(#6132a5, #d6bcff);
 }
 .overview .shortcuts button:enabled:hover {
   box-shadow: inset 0 0 0 1px currentColor;
@@ -99,17 +99,17 @@
 @media (max-width: 1100px) {
   .overview .banner {
     background-image:
-      linear-gradient(90deg, #ffefc9 35%, transparent 70%), url(/hills.webp);
+      linear-gradient(90deg, light-dark(#ffefc9, #422f24) 35%, transparent 70%), url(/hills.webp);
   }
 }
 @media (max-width: 760px) {
   .overview .banner {
     padding: 16px;
     background:
-      linear-gradient(90deg, #ffefcb 6%, #ffefcbf2 54%, transparent 76%),
-      linear-gradient(0deg, #ffefcb 38%, transparent 60%),
+      linear-gradient(90deg, light-dark(#ffefcb, #422f24) 6%, light-dark(#ffefcbf2, #422f24f2) 54%, transparent 76%),
+      linear-gradient(0deg, light-dark(#ffefcb, #422f24) 38%, transparent 60%),
       url(/hills-mobile.webp) right top/auto 139px no-repeat,
-      #ffefcb;
+      light-dark(#ffefcb, #422f24);
   }
   .banner h1 {
     font-size: clamp(26px, 7.5vw, 36px);
@@ -121,7 +121,7 @@
     font-size: 12px;
   }
   .banner :global(.details span) {
-    background: #ffefcbe8;
+    background: light-dark(#ffefcbe8, #422f24e8);
     border-radius: 6px;
     padding-right: 4px;
   }

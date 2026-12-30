@@ -1,14 +1,14 @@
 :root {
-  --ink: #20251f;
-  --muted: #6e7167;
-  --line: #e8e5da;
+  --ink: var(--night-text);
+  --muted: light-dark(#6e7167, #bccac4);
+  --line: light-dark(#e8e5da, #445751);
   --orange: #bf420f;
   --title: "Bricolage Grotesque Variable", sans-serif;
   font:
     15px/1.5 "Plus Jakarta Sans Variable",
     sans-serif;
   color: var(--ink);
-  background: #fffbf5;
+  background: var(--night-page);
 }
 * {
   box-sizing: border-box;
@@ -52,7 +52,7 @@ a {
 button {
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: white;
+  background: var(--night-panel);
   padding: 10px 15px;
   display: inline-flex;
   align-items: center;
@@ -63,14 +63,14 @@ button {
   font-weight: 650;
 }
 button:hover {
-  background: #f7f3e8;
-  border-color: #cfc9b9;
+  background: light-dark(#f7f3e8, #422f24);
+  border-color: light-dark(#cfc9b9, #445751);
 }
 button:active {
   transform: translateY(1px);
 }
 :focus-visible {
-  outline: 3px solid #31929c;
+  outline: 3px solid light-dark(#31929c, #83e3d4);
   outline-offset: 2px;
 }
 button.primary,
@@ -94,8 +94,8 @@ textarea {
   min-width: 0;
   max-width: 100%;
   border-radius: 11px;
-  border: 1px solid #d9d4c7;
-  background: white;
+  border: 1px solid light-dark(#d9d4c7, #445751);
+  background: var(--night-panel);
   padding: 11px;
   font-weight: 500;
 }
@@ -118,7 +118,7 @@ svg {
   stroke-width: 1.85;
 }
 .card {
-  background: white;
+  background: var(--night-panel);
   padding: 24px;
   border: 1px solid var(--line);
   border-radius: 20px;
@@ -158,10 +158,10 @@ small {
   color: var(--muted);
 }
 .positive {
-  color: #24744e;
+  color: light-dark(#24744e, #93e5c3);
 }
 .negative {
-  color: #a93226;
+  color: light-dark(#a93226, #ffa3a9);
 }
 main {
   margin-left: 240px;
@@ -204,9 +204,9 @@ main {
   font-weight: 500;
 }
 .top .sample {
-  color: #726c5c;
+  color: light-dark(#726c5c, #bccac4);
   font-size: 12px;
-  border: 1px solid #e3dfd1;
+  border: 1px solid light-dark(#e3dfd1, #445751);
   border-radius: 20px;
   padding: 5px 12px;
   min-height: 30px;
@@ -222,7 +222,7 @@ main {
 }
 .top button:hover,
 .home button:not(.primary):hover {
-  color: var(--orange);
+  color: light-dark(var(--orange), #ffad80);
 }
 .top .mobile,
 .bottom {
@@ -241,8 +241,8 @@ main {
   top: 12px;
   left: 50%;
   transform: translateX(-50%);
-  background: #ffefe7;
-  color: #972e0b;
+  background: light-dark(#ffefe7, #422f24);
+  color: light-dark(#972e0b, #ffb285);
   box-shadow: 0 5px 30px #0001;
 }
 .side {
@@ -281,7 +281,7 @@ main {
   width: 20px;
 }
 .side button:hover {
-  background: #fff5ec;
+  background: light-dark(#fff5ec, #422f24);
   color: var(--ink);
 }
 .side button.active {
@@ -289,11 +289,11 @@ main {
   color: #fff;
 }
 .side .active svg {
-  color: #ffa066;
+  color: light-dark(#ffa066, #ffb285);
 }
 .side hr {
   border: 0;
-  border-bottom: 1px solid #eae0d0;
+  border-bottom: 1px solid light-dark(#eae0d0, #445751);
   width: 90%;
   margin: 24px auto;
 }
@@ -301,7 +301,7 @@ main {
   font-size: 10px;
   text-transform: uppercase;
   font-weight: 750;
-  color: #a6b4a8;
+  color: light-dark(#a6b4a8, #bccac4);
   letter-spacing: 1.55px;
   padding-left: 14px;
 }
@@ -310,7 +310,7 @@ main {
   gap: 9px;
   color: white;
   margin: 10px 0 20px;
-  border: 1px solid #ffffff29;
+  border: 1px solid light-dark(#ffffff29, #44575129);
   min-height: 54px;
 }
 .switcher span {
@@ -329,18 +329,18 @@ main {
   font-size: 13px;
 }
 .hero {
-  background: #ffedc8 url(/hills.webp) center center/100% 100% no-repeat;
+  background: light-dark(#ffedc8, #422f24) url(/hills.webp) center center/100% 100% no-repeat;
   padding: clamp(26px, 3vw, 46px);
   border-radius: 25px;
 }
 .stage {
-  background: #fff9e8c9;
+  background: light-dark(#fff9e8c9, #422f24c9);
   display: inline-flex;
   align-items: center;
   gap: 7px;
   font-size: 12px;
   font-weight: 700;
-  color: #315337;
+  color: light-dark(#315337, #f7f4ea);
   padding: 5px 12px;
   border-radius: 20px;
 }
@@ -383,17 +383,17 @@ main {
 .face {
   display: inline-grid;
   place-items: center;
-  background: #ebe0c2 center/cover;
+  background: light-dark(#ebe0c2, #422f24) center/cover;
   border-radius: 50%;
   width: 36px;
   height: 36px;
   font-size: 13px;
-  color: #333;
+  color: light-dark(#333, #f7f4ea);
   font-weight: bold;
   flex: none;
 }
 .faces .face {
-  border: 2px solid #ffefcf;
+  border: 2px solid light-dark(#ffefcf, #445751);
 }
 .hero .faces {
   gap: 0;
@@ -402,11 +402,11 @@ main {
   margin-left: -8px;
 }
 .hero .invite {
-  border: 1px solid #4b432c44;
+  border: 1px solid light-dark(#4b432c44, #79968b44);
   min-height: 34px;
   padding: 4px 12px;
   font-size: 13px;
-  background: #fffaeb88;
+  background: light-dark(#fffaeb88, #422f2488);
   border-radius: 22px;
   gap: 4px;
 }
@@ -424,7 +424,7 @@ main {
   font-size: 24px;
 }
 .home .link {
-  color: var(--orange);
+  color: light-dark(var(--orange), #ffad80);
   min-height: 32px;
   font-size: 13px;
 }
@@ -443,8 +443,8 @@ main {
 .day span {
   padding: 5px 11px;
   border-radius: 9px;
-  background: #ffebdb;
-  color: #a53e0f;
+  background: light-dark(#ffebdb, #422f24);
+  color: light-dark(#a53e0f, #ffb285);
 }
 .home .stop,
 .home .msg,
@@ -465,14 +465,14 @@ main {
   top: calc(50% + 22px);
   height: calc(100% - 44px);
   left: 21px;
-  border-left: 2px dotted #d6d5c9;
+  border-left: 2px dotted light-dark(#d6d5c9, #445751);
 }
 .tile {
   display: grid;
   place-items: center;
   border-radius: 13px;
-  background: #f7ebcb;
-  color: #935a0b;
+  background: light-dark(#f7ebcb, #422f24);
+  color: light-dark(#935a0b, #ffb285);
   width: 44px;
   height: 44px;
   flex: none;
@@ -481,20 +481,20 @@ main {
   width: 21px;
 }
 .Transport {
-  background: #e5eff5;
-  color: #24628a;
+  background: light-dark(#e5eff5, #20384d);
+  color: light-dark(#24628a, #a3d5ff);
 }
 .Food {
-  background: #fff0dd;
-  color: #ba510c;
+  background: light-dark(#fff0dd, #422f24);
+  color: light-dark(#ba510c, #ffb285);
 }
 .Stay {
-  background: #eee9fa;
-  color: #7351a1;
+  background: light-dark(#eee9fa, #362d4d);
+  color: light-dark(#7351a1, #d6bcff);
 }
 .Activity {
-  background: #e4f0dc;
-  color: #39714f;
+  background: light-dark(#e4f0dc, #203e31);
+  color: light-dark(#39714f, #bccac4);
 }
 .home strong {
   font-size: 15px;
@@ -513,13 +513,13 @@ main {
 .compact > svg {
   font-size: 13px;
   margin-left: auto;
-  color: #65695e;
+  color: light-dark(#65695e, #bccac4);
 }
 .home .round {
   width: 34px;
   min-height: 34px;
   border-radius: 50%;
-  background: #f5f4ee;
+  background: light-dark(#f5f4ee, #422f24);
 }
 .round svg {
   width: 19px;
@@ -536,7 +536,7 @@ main {
 }
 .meter {
   height: 8px;
-  background: #f3eee4;
+  background: light-dark(#f3eee4, #422f24);
   border-radius: 20px;
   overflow: hidden;
   margin-bottom: 8px;
@@ -621,7 +621,7 @@ main {
     justify-content: space-around;
     position: fixed;
     bottom: 0;
-    background: white;
+    background: var(--night-panel);
     left: 0;
     right: 0;
     padding: 7px 6px calc(8px + env(safe-area-inset-bottom));
@@ -634,10 +634,10 @@ main {
     font-size: 11px;
     flex: 1;
     min-height: 50px;
-    color: #66695e;
+    color: light-dark(#66695e, #bccac4);
   }
   .bottom button.active {
-    color: var(--orange);
+    color: light-dark(var(--orange), #ffad80);
   }
   .bottom svg {
     width: 21px;
@@ -667,9 +667,9 @@ main {
   .hero {
     padding: 22px 20px 115px;
     background:
-      linear-gradient(#ffedc8 5%, #ffedc8 48%, transparent 78%),
+      linear-gradient(light-dark(#ffedc8, #422f24) 5%, light-dark(#ffedc8, #422f24) 48%, transparent 78%),
       url(/hills-mobile.webp) 84% bottom/auto 175px no-repeat,
-      #ffedc8;
+      light-dark(#ffedc8, #422f24);
     border-radius: 20px;
   }
   .hero h1 {
@@ -714,10 +714,10 @@ main {
 }
 .home .stop:hover,
 .home .msg:hover {
-  background: #fbf9f4;
+  background: light-dark(#fbf9f4, #1a2522);
 }
 .home .crew .invite:hover {
-  background: white;
+  background: var(--night-panel);
 }
 main[inert] {
   opacity: 0.87;
@@ -732,7 +732,7 @@ main[inert] {
 }
 .sync {
   margin: 0 5% 18px;
-  background: #fff0d4;
+  background: light-dark(#fff0d4, #422f24);
 }
 .alerts {
   max-height: 70dvh;
@@ -758,7 +758,7 @@ main[inert] {
   background: var(--orange);
 }
 .hero.welcome button:not(.primary) {
-  background: #fff;
+  background: var(--night-panel);
 }
 @media (max-width: 730px) {
   .welcome p {
@@ -780,12 +780,12 @@ main[inert] {
 /* The library and the selected trip have separate sets of destinations. */
 :root {
   --orange: #c2410c;
-  --muted: #615f55;
-  background: #fffbf5;
+  --muted: light-dark(#615f55, #bccac4);
+  background: var(--night-page);
 }
 .side {
-  background: white;
-  border-right: 1px solid #eae0d0;
+  background: var(--night-panel);
+  border-right: 1px solid light-dark(#eae0d0, #445751);
   color: var(--ink);
   padding: 24px 16px 18px;
 }
@@ -810,14 +810,14 @@ main[inert] {
   border-radius: 14px;
 }
 .side button.active {
-  background: #fff1da;
-  color: #633215;
+  background: light-dark(#fff1da, #422f24);
+  color: light-dark(#633215, #ffb285);
 }
 .side button.active svg {
-  color: var(--orange);
+  color: light-dark(var(--orange), #ffad80);
 }
 .side .sideFoot {
-  border-top: 1px solid #eae0d0;
+  border-top: 1px solid light-dark(#eae0d0, #445751);
   padding-top: 12px;
   margin-top: 20px;
 }
@@ -838,16 +838,16 @@ main[inert] {
   letter-spacing: -0.03em;
 }
 .top .loginLink {
-  border: 1px solid #e5dfce;
+  border: 1px solid light-dark(#e5dfce, #445751);
   padding: 0 14px;
   gap: 6px;
-  background: white;
+  background: var(--night-panel);
   border-radius: 24px;
   flex: none;
 }
 .top .profile .face {
-  background: #ffdfbe;
-  color: #88310b;
+  background: light-dark(#ffdfbe, #422f24);
+  color: light-dark(#88310b, #ffb285);
 }
 .app.chatMode main,
 .app.chatMode .content {
@@ -910,14 +910,14 @@ main[inert] {
     width: min(92vw, 370px);
     padding: 6px;
     gap: 1px;
-    background: white;
+    background: var(--night-panel);
     color: var(--ink);
     border-radius: 36px;
     box-shadow: 0 8px 22px #122f2936;
-    border: 1px solid #ffffff26;
+    border: 1px solid light-dark(#ffffff26, #44575126);
   }
   .bottom button {
-    color: #384942;
+    color: light-dark(#384942, #f7f4ea);
     border-radius: 29px;
     min-width: 0;
     min-height: 54px;
@@ -927,8 +927,8 @@ main[inert] {
   }
   .bottom button.active,
   .bottom button:hover {
-    color: #075e54;
-    background: #def7f0;
+    color: light-dark(#075e54, #83e3d4);
+    background: light-dark(#def7f0, #193e39);
   }
   .bottom button.active svg {
     color: #ffb779;
@@ -986,11 +986,11 @@ main[inert] {
 /* Global destinations stay separate from the open trip. */
 .side nav button { min-height: 52px; font-size: 16px; }
 .side .currentTrip {
-  border-left: 2px solid #7da69a;
+  border-left: 2px solid light-dark(#7da69a, #79968b);
   border-radius: 0;
   margin: 8px 0 0 24px;
   width: calc(100% - 24px);
-  color: #52645c;
+  color: light-dark(#52645c, #bccac4);
   font-size: 14px;
 }
 .currentTrip strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1006,7 +1006,7 @@ main[inert] {
   background: transparent;
   border: 0;
   box-shadow: inset 0 -1px var(--line);
-  color: #4d5854;
+  color: light-dark(#4d5854, #bccac4);
   min-height: 48px;
   padding: 0 18px;
   border-radius: 0;
@@ -1015,15 +1015,15 @@ main[inert] {
 .tripTools [data-page="Money"] { --accent: #05724d; }
 .tripTools [data-page="Memories"] { --accent: #7142c5; }
 .tripTools [data-page="Members"] { --accent: #026d9e; }
-.tripTools button:hover { background: #fff3e6; }
+.tripTools button:hover { background: light-dark(#fff3e6, #422f24); }
 .tripTools button.active {
-  color: var(--accent);
+  color: light-dark(var(--accent), #ffad80);
   box-shadow: inset 0 -3px var(--accent);
   font-weight: 750;
 }
 .bottom button.active svg { stroke-width: 2.5; }
 .tripTools button:focus-visible, .bottom button:focus-visible, .side button:focus-visible {
-  outline: 3px solid #159d9a;
+  outline: 3px solid light-dark(#159d9a, #83e3d4);
   outline-offset: 1px;
 }
 @media (max-width: 1100px) {
@@ -1033,8 +1033,8 @@ main[inert] {
 @media (max-width: 960px) {
   .top [aria-label="Account"] { display: none; }
   .bottom button { font-size: 12px; }
-  .bottom button.active { background: #def7f0; color: #075e54; }
-  .bottom button.active svg { color: #08776b; }
+  .bottom button.active { background: light-dark(#def7f0, #193e39); color: light-dark(#075e54, #83e3d4); }
+  .bottom button.active svg { color: light-dark(#08776b, #83e3d4); }
   .tripTools { justify-content: center; }
 }
 @media (max-width: 730px) {
@@ -1059,7 +1059,7 @@ main[inert] {
   margin-block: 16px;
   border-radius: 20px;
   height: 132px;
-  background: linear-gradient(105deg, #f3ebde 30%, #fff7ea, #f3ebde 70%) 0 0 / 250% 100%;
+  background: linear-gradient(105deg, light-dark(#f3ebde, #422f24) 30%, light-dark(#fff7ea, #422f24), light-dark(#f3ebde, #422f24) 70%) 0 0 / 250% 100%;
 }
 @media (prefers-reduced-motion: no-preference) {
   .opening::after { animation: opening 1.5s linear infinite; }
@@ -1073,4 +1073,4 @@ main[inert] {
   padding: 16px;
 }
 .loadError section { max-width: 420px; }
-.loadError a { display: grid; place-items: center; min-height: 44px; color: #08685e; }
+.loadError a { display: grid; place-items: center; min-height: 44px; color: light-dark(#08685e, #83e3d4); }

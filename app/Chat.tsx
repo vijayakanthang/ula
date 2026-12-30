@@ -482,7 +482,9 @@ export default function Chat({ trip, me, update, go }: Props) {
                             style={
                               mine
                                 ? undefined
-                                : { color: colors[authorIndex % colors.length] }
+                                : {
+                                    color: `light-dark(${colors[authorIndex % colors.length]}, #ffd0a9)`,
+                                  }
                             }
                           >
                             {name(m.author)}

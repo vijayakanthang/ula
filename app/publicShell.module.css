@@ -1,7 +1,7 @@
 .shell {
   min-height: 100dvh;
-  background: #fffbf5;
-  color: #242c27;
+  background: var(--night-page);
+  color: light-dark(#242c27, #f7f4ea);
 }
 .shell > :is(aside, header, nav) > a,
 .shell > aside nav a {
@@ -20,9 +20,9 @@
   position: fixed;
   inset: 0 auto 0 0;
   width: 240px;
-  border-right: 1px solid #eae0d0;
+  border-right: 1px solid light-dark(#eae0d0, #445751);
   padding: 30px 18px;
-  background: white;
+  background: var(--night-panel);
   display: flex;
   flex-direction: column;
   overflow: auto;
@@ -53,17 +53,17 @@
   margin-top: auto;
 }
 .shell > aside nav a:hover {
-  background: #fff6ec;
+  background: light-dark(#fff6ec, #422f24);
 }
 .shell > aside nav a[aria-current] {
-  background: #ffebe1;
-  color: #ac360b;
+  background: light-dark(#ffebe1, #422f24);
+  color: light-dark(#ac360b, #ffb285);
 }
 .shell > header {
   display: none;
 }
 .shell :focus-visible {
-  outline: 3px solid #08746a;
+  outline: 3px solid light-dark(#08746a, #83e3d4);
   outline-offset: 2px;
 }
 @media (min-width: 1024px) {
@@ -84,11 +84,11 @@
     top: 0;
     z-index: 5;
     align-items: center;
-    background: #fffbf5f7;
+    background: light-dark(#fffbf5f7, #101816f7);
     height: 56px;
     padding: 0 14px;
     gap: 8px;
-    border-bottom: 1px solid #eae0d0;
+    border-bottom: 1px solid light-dark(#eae0d0, #445751);
   }
   .shell .logo {
     font-size: 26px;
@@ -105,8 +105,8 @@
     padding: 0;
   }
   .shell .sign {
-    background: #ffebdf;
-    color: #953408;
+    background: light-dark(#ffebdf, #422f24);
+    color: light-dark(#953408, #ffb285);
     font-weight: 750;
     padding: 0 16px;
     border-radius: 30px;
@@ -120,12 +120,12 @@
     bottom: max(13px, env(safe-area-inset-bottom));
     width: min(92vw, 370px);
     border-radius: 36px;
-    background: white;
-    color: #34453f;
+    background: var(--night-panel);
+    color: light-dark(#34453f, #f7f4ea);
     box-shadow: 0 5px 24px #20231b26;
     z-index: 4;
     padding: 6px;
-    border: 1px solid #eae0d0;
+    border: 1px solid light-dark(#eae0d0, #445751);
   }
   .shell .island a {
     flex: 1;
@@ -138,11 +138,11 @@
     border-radius: 30px;
   }
   .shell .island a[aria-current] {
-    background: #ddf6f2;
-    color: #07665e;
+    background: light-dark(#ddf6f2, #193e39);
+    color: light-dark(#07665e, #83e3d4);
   }
   .shell .island a[aria-current] svg {
-    color: #0d857b;
+    color: light-dark(#0d857b, #83e3d4);
   }
 }
 .resources {
@@ -151,14 +151,14 @@
   gap: 0 20px;
   padding: 24px 0 0;
   margin-top: 32px;
-  border-top: 1px solid #eae0d0;
+  border-top: 1px solid light-dark(#eae0d0, #445751);
 }
 .resources a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   font-size: 14px;
-  color: #205a4b;
+  color: light-dark(#205a4b, #83e3d4);
   font-weight: 600;
 }
 .shell > aside nav a {
@@ -181,7 +181,7 @@
   display: grid;
   font-size: 12px;
   min-width: 0;
-  color: #56635c;
+  color: light-dark(#56635c, #bccac4);
   letter-spacing: 0;
   gap: 3px;
 }
@@ -190,7 +190,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 15px;
-  color: #182c25;
+  color: light-dark(#182c25, #f7f4ea);
 }
 .avatar {
   display: grid;
@@ -198,7 +198,7 @@
   width: 38px;
   height: 38px;
   flex-shrink: 0;
-  border: 2px solid white;
+  border: 2px solid light-dark(white, #445751);
   border-radius: 50%;
   background: #18443a;
   color: white;
@@ -235,12 +235,12 @@
     position: absolute;
     right: 0;
     top: 0;
-    border: 2px solid #fffbf5;
+    border: 2px solid light-dark(#fffbf5, #445751);
     height: 22px;
     min-width: 22px;
   }
   .shell .island {
-    background: #fffffff5;
+    background: light-dark(#fffffff5, #1a2522f5);
     backdrop-filter: blur(16px);
     box-shadow: 0 6px 30px #2235291f;
   }

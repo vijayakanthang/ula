@@ -23,7 +23,7 @@
 .progress svg {
   position: absolute;
   top: -21px;
-  color: #ad390d;
+  color: light-dark(#ad390d, #ffb285);
   transform: translateX(-100%);
   transition: left 0.34s cubic-bezier(0.25, 0.8, 0.3, 1);
 }
@@ -32,7 +32,7 @@
   height: 4px;
   border-radius: 3px;
   flex: 1;
-  background: #eee7dc;
+  background: light-dark(#eee7dc, #422f24);
 }
 .progress [data-filled="true"] {
   background: #c2410c;
@@ -59,10 +59,10 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 6px;
-  background: linear-gradient(120deg, #fff2d7, #fff9ef);
-  color: #193b32;
+  background: linear-gradient(120deg, light-dark(#fff2d7, #422f24), light-dark(#fff9ef, #1a2522));
+  color: light-dark(#193b32, #83e3d4);
   padding: 16px;
-  border: 1px solid #ead6b4;
+  border: 1px solid light-dark(#ead6b4, #445751);
   border-radius: 18px;
   animation: ticketIn 0.26s ease-out;
   overflow-wrap: anywhere;
@@ -75,7 +75,7 @@
   text-transform: uppercase;
   font-weight: 800;
   letter-spacing: 0.1em;
-  color: #913608;
+  color: light-dark(#913608, #ffb285);
 }
 .review h3 {
   font-family: Georgia, serif;
@@ -84,7 +84,7 @@
 .ticketDate {
   font-size: 14px;
   font-weight: 650;
-  border-top: 1px dashed #bca785;
+  border-top: 1px dashed light-dark(#bca785, #79968b);
   padding-top: 10px;
   margin-top: 4px;
 }
@@ -112,7 +112,7 @@ button.trip {
   flex-shrink: 0;
 }
 .trip small {
-  color: #c2410c;
+  color: light-dark(#c2410c, #ffb285);
 }
 .trip strong {
   font-size: 1.25rem;
@@ -142,14 +142,14 @@ button.trip {
   flex-wrap: wrap;
   padding: clamp(18px, 4vw, 40px);
   border-radius: 24px;
-  background: linear-gradient(115deg, #ffedcb, #ffdcc5);
+  background: linear-gradient(115deg, light-dark(#ffedcb, #422f24), light-dark(#ffdcc5, #422f24));
 }
 .libraryHead h2 {
   font-size: clamp(28px, 4vw, 40px);
 }
 .libraryHead p {
   margin-top: 6px;
-  color: #624735;
+  color: light-dark(#624735, #bccac4);
 }
 .group {
   display: grid;
@@ -161,14 +161,14 @@ button.trip {
   margin-top: 10px;
 }
 .group button.trip {
-  border-top: 4px solid #e57443;
+  border-top: 4px solid light-dark(#e57443, #79968b);
 }
 .group button.trip:nth-of-type(3n + 2) {
-  border-color: #deded4;
-  border-top-color: #298363;
+  border-color: light-dark(#deded4, #445751);
+  border-top-color: light-dark(#298363, #79968b);
 }
 .group button.trip:nth-of-type(3n) {
-  border-top-color: #6e66bc;
+  border-top-color: light-dark(#6e66bc, #79968b);
 }
 .group button.trip:hover {
   transform: translateY(-2px);
@@ -181,7 +181,7 @@ button.trip {
   font-size: 26px;
 }
 .joinOnly h3 svg {
-  color: var(--orange);
+  color: light-dark(var(--orange), #ffad80);
 }
 .back {
   justify-self: start;
@@ -225,8 +225,8 @@ button.trip {
 .trip small {
   padding: 3px 10px;
   border-radius: 20px;
-  background: #ffede0;
-  color: #94380d;
+  background: light-dark(#ffede0, #422f24);
+  color: light-dark(#94380d, #ffb285);
   font-weight: 700;
 }
 @media (max-width: 600px) {
@@ -247,12 +247,12 @@ button.trip {
   gap: 6px 12px;
   flex-wrap: wrap;
   font-size: 13px;
-  color: #29554c;
+  color: light-dark(#29554c, #83e3d4);
   align-items: center;
 }
 .readiness b {
-  background: #def6ed;
+  background: light-dark(#def6ed, #203e31);
   border-radius: 18px;
   padding: 5px 9px;
-  color: #105d4e;
+  color: light-dark(#105d4e, #83e3d4);
 }

@@ -4,7 +4,7 @@
   place-items: center;
   min-height: 100dvh;
   padding: 72px 16px 32px;
-  background: #fffbf5;
+  background: var(--night-page);
 }
 .back {
   position: absolute;
@@ -20,13 +20,14 @@
 .panel {
   width: min(420px, 100%);
   padding: 28px;
-  background: white;
-  color: #212f2b;
-  border: 1px solid #eadfcc;
+  background: var(--night-panel);
+  color: light-dark(#212f2b, #f7f4ea);
+  border: 1px solid light-dark(#eadfcc, #445751);
   border-radius: 26px;
   box-shadow: 0 14px 45px #73381010;
 }
 .banner {
+  color: #212f2b;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -34,7 +35,7 @@
   margin: -28px -28px 22px;
   padding-left: 24px;
   border-radius: 26px 26px 0 0;
-  background: #ffefcc url(/hills.webp) center/cover;
+  background: light-dark(#ffefcc, #422f24) url(/hills.webp) center/cover;
   font: 800 26px var(--title);
 }
 .panel h1 {
@@ -61,7 +62,7 @@
 .panel input {
   padding: 10px 14px;
   min-width: 0;
-  border: 1px solid #aa9d90;
+  border: 1px solid light-dark(#aa9d90, #79968b);
 }
 .pass {
   position: relative;
@@ -91,23 +92,23 @@
   gap: 12px;
   margin: 16px 0;
   font-size: 14px;
-  color: #665e58;
+  color: light-dark(#665e58, #bccac4);
 }
 .or::before,
 .or::after {
   content: "";
   height: 1px;
-  background: #eae0d0;
+  background: light-dark(#eae0d0, #422f24);
   flex: 1;
 }
 .panel .mode {
   background: transparent;
   border: none;
-  color: #9c3610;
+  color: light-dark(#9c3610, #ffb285);
   margin-top: 10px;
 }
 .panel [role="status"] {
-  color: #962b13;
+  color: light-dark(#962b13, #ffb285);
 }
 .panel [role="status"]:empty {
   display: none;
@@ -130,17 +131,17 @@ dialog.panel {
   }
 }
 .panel .google {
-  background: white;
-  border: 1px solid #bdb3a6;
+  background: var(--night-panel);
+  border: 1px solid light-dark(#bdb3a6, #79968b);
   gap: 10px;
 }
 .panel .google:hover {
-  background: #fffbf5;
+  background: var(--night-page);
 }
 .panel [role="status"]:not(:empty) {
   border-radius: 12px;
   padding: 10px 12px;
-  background: #fff1e9;
+  background: light-dark(#fff1e9, #422f24);
   font-size: 14px;
 }
 .panel button:disabled {
