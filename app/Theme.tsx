@@ -1,6 +1,20 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useLayoutEffect } from "react";
 import { Moon, Sun, Monitor } from "lucide-react";
+
+// A host-injected element can cause React to recreate the document on hydration.
+export function RestoreTheme() {
+  useLayoutEffect(() => {
+    try {
+      const saved = localStorage.getItem("ula-theme");
+      if (saved === "light" || saved === "dark") {
+        document.documentElement.dataset.theme = saved;
+      }
+    } catch {}
+  }, []);
+  return null;
+}
+
 export default function Theme({ compact = false }: { compact?: boolean }) {
   const [mode, set] = useState("system");
   useEffect(() => {
