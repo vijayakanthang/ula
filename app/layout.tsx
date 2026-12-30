@@ -1,3 +1,4 @@
+import { RestoreTheme } from "./Theme";
 import "@fontsource-variable/bricolage-grotesque/index.css";
 import "@fontsource-variable/plus-jakarta-sans/index.css";
 import "./styles.css";
@@ -30,7 +31,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           }}
         />
       </head>
-      <body>{children}</body>
+      <body>
+        <RestoreTheme />
+        {children}
+      </body>
     </html>
   );
 }
