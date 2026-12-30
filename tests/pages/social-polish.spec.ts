@@ -24,10 +24,10 @@ for (const width of [390, 1366]) {
       await page.goto("/");
       await expect(
         page.getByRole("link", { name: "Activity, 3 unread" }),
-      ).toHaveAttribute("href", "/community");
-      await page.getByRole("link", { name: "Account", exact: true }).click();
+      ).toHaveAttribute("href", "/activity");
+      await page.getByRole("link", { name: "Profile", exact: true }).click();
       const search = page.getByRole("searchbox", { name: "Search settings" });
-      await expect(search).toBeVisible();
+
       await expect(
         page.getByRole("region", { name: "My profile" }),
       ).toContainText("Nila Raman");
@@ -49,6 +49,12 @@ for (const width of [390, 1366]) {
           v.nodes.map((n) => [n.target, n.failureSummary]),
         ),
       ).toEqual([]);
+      await page
+        .getByRole("region", { name: "My profile" })
+        .getByRole("link", { name: "Settings", exact: true })
+        .click();
+      await expect(page).toHaveURL(/\/settings$/);
+      await expect(search).toBeVisible();
       await search.fill("password");
       await expect(
         page.getByRole("button", { name: "Change password" }),
@@ -59,9 +65,15 @@ for (const width of [390, 1366]) {
       await search.fill("nonexistent");
       await page.getByRole("button", { name: "Clear search" }).click();
       await expect(search).toHaveValue("");
-      await page.getByRole("link", { name: "Profile & activity" }).click();
+      await page
+        .getByRole("link", { name: "Notifications", exact: true })
+        .click();
       await expect(
-        page.getByRole("heading", { name: "Community activity" }),
+        page.getByRole("heading", { name: "Activity", exact: true }),
+      ).toBeVisible();
+      await page.getByRole("button", { name: "Social", exact: true }).click();
+      await expect(
+        page.getByRole("link", { name: "Visit trip ideas" }),
       ).toBeVisible();
     },
   );

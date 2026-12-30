@@ -1,5 +1,6 @@
 export const expectations = [
   ["Month", "March or April"],
+  ["Departure city", "Chennai"],
   ["Duration", "3 days"],
   ["Pace", "Early starts, easy walks"],
   ["Shared costs", "Split fuel equally, pay for your own meals"],

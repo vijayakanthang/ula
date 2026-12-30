@@ -441,3 +441,34 @@
 .stop[data-drop="true"] .body {
   outline: 2px solid light-dark(#147768, #83e3d4);
 }
+.days {
+  scroll-snap-type: x proximity;
+}
+.days button {
+  scroll-snap-align: start;
+  transition:
+    background-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+.days button[aria-pressed="true"] {
+  background: linear-gradient(140deg, #08746a, #164338);
+  box-shadow: 0 4px 10px #1e58441a;
+}
+.days .dayCount {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.015em;
+}
+.timeline {
+  animation: timelineIn 200ms ease-out;
+}
+@keyframes timelineIn {
+  from {
+    opacity: 0.5;
+    translate: 6px 0;
+  }
+}
+.timeline .body {
+  border-radius: 18px;
+  box-shadow: 0 4px 12px #172e240b;
+}

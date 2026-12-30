@@ -50,15 +50,22 @@ test("resume planning", async ({ page }) => {
 test("mobile island", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator(".bottom :is(button,a)")).toHaveText([
+    "Home",
     "Explore",
+    "Create",
     "My Trips",
-    "Account",
+    "Profile",
   ]);
   await expect(page.locator(".tripTools")).toHaveCount(0);
 });
 test("accessible contrast and targets", async ({ page }) => {
   await expect(page.getByText("Five days by the lake").first()).toBeVisible();
-  for (const [width, colorScheme] of [[390, "light"], [1280, "light"], [390, "dark"], [1280, "dark"]] as const) {
+  for (const [width, colorScheme] of [
+    [390, "light"],
+    [1280, "light"],
+    [390, "dark"],
+    [1280, "dark"],
+  ] as const) {
     await page.emulateMedia({ colorScheme });
     await page.setViewportSize({ width, height: 844 });
     await page.waitForTimeout(350);
@@ -132,3 +139,23 @@ test("compact grid keeps all three card actions reachable on narrow phones", asy
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toEqual(320);
 });
+
+for (const width of [320, 768, 1024, 1366]) {
+  test(
+    "Create menu restores focus and keeps host intent at " + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 760 });
+      const create = page.getByRole("button", { name: "Create", exact: true });
+      await create.click();
+      const sheet = page.getByRole("dialog", { name: "What are we planning?" });
+      await expect(sheet.getByRole("link")).toHaveCount(4);
+      await page.keyboard.press("Escape");
+      await expect(create).toBeFocused();
+      await create.click();
+      await sheet.getByRole("link", { name: /Host an open trip/ }).click();
+      await expect(page).toHaveURL(
+        "/login?returnTo=%2Ftrips%2Fnew%3Fmode%3Dopen",
+      );
+    },
+  );
+}

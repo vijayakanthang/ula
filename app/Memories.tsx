@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Camera,
+  Play,
   Check,
   Earth,
   Heart,
@@ -713,9 +714,13 @@ function Album({ trip, me, update, go }: Props) {
         </div>
       )}
       {!!filtered.length && (
-        <button aria-haspopup="dialog" onClick={() => setReplay(true)}>
-          Trip replay · {filtered.length}{" "}
-          {filtered.length === 1 ? "photo" : "photos"}
+        <button
+          className={s.play}
+          aria-haspopup="dialog"
+          onClick={() => setReplay(true)}
+        >
+          <Play size={15} aria-hidden fill="currentColor" /> Trip replay ·{" "}
+          {filtered.length} {filtered.length === 1 ? "photo" : "photos"}
         </button>
       )}
       {replay && !!filtered.length && (
@@ -726,7 +731,7 @@ function Album({ trip, me, update, go }: Props) {
           close={() => setReplay(false)}
         />
       )}
-      <div className={s.gallery}>
+      <div className={s.gallery} key={day + ":" + onlyFavourites}>
         {filtered.map((p) => (
           <button
             key={p.id}

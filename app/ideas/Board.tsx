@@ -31,7 +31,9 @@ export default function Board({ trip }: { trip?: string }) {
   const url = "/api/ideas" + (trip ? "?trip=" + trip : "");
   const login =
     "/login?returnTo=" +
-    encodeURIComponent(trip ? "/trips/open/" + trip + "#questions" : "/ideas");
+    encodeURIComponent(
+      trip ? "/trips/open/" + trip + "#questions" : "/ideas?compose=1",
+    );
   useEffect(() => {
     const c = new AbortController();
     fetch(url, { signal: c.signal })
@@ -145,6 +147,14 @@ export default function Board({ trip }: { trip?: string }) {
         .getElementById(location.hash.slice(1))
         ?.scrollIntoView({ block: "center" });
   }, [data]);
+  useEffect(() => {
+    if (
+      !trip &&
+      user &&
+      new URLSearchParams(location.search).get("compose") === "1"
+    )
+      document.getElementById("idea-destination")?.focus();
+  }, [trip, user?.id]);
   const author = (c: Item) =>
     c.handle ? (
       <a href={"/u/" + c.handle}>
@@ -191,6 +201,7 @@ export default function Board({ trip }: { trip?: string }) {
               <label>
                 Destination
                 <input
+                  id="idea-destination"
                   name="place"
                   placeholder="Varkala, Kerala"
                   maxLength={60}

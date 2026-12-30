@@ -1,15 +1,9 @@
 "use client";
+import { usePathname } from "next/navigation";
+import GlassNav from "./GlassNav";
 import Theme from "./Theme";
 import { useEffect, useState } from "react";
-import {
-  Bell,
-  Lightbulb,
-  House,
-  Compass,
-  BriefcaseBusiness,
-  UserRound,
-  Search,
-} from "lucide-react";
+import { Bell, Search } from "lucide-react";
 import type { Session } from "./contracts";
 import s from "./publicShell.module.css";
 export default function PublicShell({
@@ -21,9 +15,13 @@ export default function PublicShell({
   children: React.ReactNode;
   directory?: boolean;
 }) {
-  const login = (path: string) => "/login?returnTo=" + encodeURIComponent(path);
-  const trips = user ? "/trips" : login("/trips");
-  const account = user ? "/trips#Account" : "/login";
+  const account = user ? "/profile" : "/login";
+  const path = usePathname();
+  const active = path.startsWith("/u/")
+    ? "Profile"
+    : directory || path !== "/"
+      ? "Explore"
+      : "Home";
   const [unread, setUnread] = useState(0);
   const uid = user?.id;
   useEffect(() => {
@@ -54,7 +52,7 @@ export default function PublicShell({
   }, [uid]);
   const activity = user && (
     <a
-      href="/community"
+      href="/activity"
       className={s.activity}
       aria-label={unread ? "Activity, " + unread + " unread" : "Activity"}
     >
@@ -74,54 +72,14 @@ export default function PublicShell({
       Ula
     </a>
   );
-  const links = (mobile = false) => (
-    <>
-      {!mobile && (
-        <a href="/" aria-current={!directory ? "page" : undefined}>
-          <House />
-          Home
-        </a>
-      )}
-      <a
-        href="/explore"
-        aria-current={directory ? "page" : mobile ? "location" : undefined}
-      >
-        <Compass />
-        Explore
-      </a>
-      <a href={trips}>
-        <BriefcaseBusiness />
-        My Trips
-      </a>
-      {!mobile && (
-        <>
-          <a href="/ideas">
-            <Lightbulb />
-            Trip ideas
-          </a>
-          {activity}
-        </>
-      )}
-      <a href={account} aria-label="Account">
-        {!mobile && avatar ? avatar : <UserRound />}
-        {!mobile && user ? (
-          <span className={s.identity}>
-            <strong>{user.name}</strong>Account &amp; settings
-          </span>
-        ) : (
-          "Account"
-        )}
-      </a>
-    </>
-  );
   return (
-    <div className={s.shell}>
+    <div className={s.shell + " publicFrame"}>
       <aside>
         <div className="themeBrand">
           {brand}
           <Theme compact />
         </div>
-        <nav aria-label="Global">{links()}</nav>
+        <GlassNav active={active} signedIn={!!user} activity={activity} />
       </aside>
       <header>
         <Theme compact />
@@ -158,9 +116,7 @@ export default function PublicShell({
           <a href="/privacy">Privacy</a>
         </footer>
       </main>
-      <nav aria-label="Main navigation" className={"bottom " + s.island}>
-        {links(true)}
-      </nav>
+      <GlassNav active={active} signedIn={!!user} mobile />
     </div>
   );
 }

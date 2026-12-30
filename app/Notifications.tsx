@@ -6,6 +6,14 @@ import type { Trip } from "./model";
 import ChatPush from "./ChatPush";
 import s from "./notifications.module.css";
 
+type SocialInbox = {
+  seen: number;
+  inbox: {
+    time: number;
+    thread: string;
+    kind: "reply" | "question" | "interest";
+  }[];
+};
 type Entry = {
   key: string;
   trip: Trip;
@@ -102,6 +110,26 @@ export default function Notifications(props: Shared) {
 function Inbox({ session, trip, go, act }: Shared) {
   const user = session.user?.id;
   const storage = "ula.read." + (user ?? "sample");
+  const [filter, setFilter] = useState("All");
+  const [social, setSocial] = useState<SocialInbox>();
+  const [retry, refresh] = useState(0);
+  const [failed, fail] = useState(false);
+  const [marking, setMarking] = useState(false);
+  useEffect(() => {
+    if (!user) return;
+    const c = new AbortController();
+    fail(false);
+    fetch("/api/community?inbox=1", { signal: c.signal, cache: "no-store" })
+      .then(async (r) => {
+        if (!r.ok) throw Error();
+        const data = await r.json();
+        if (!c.signal.aborted) setSocial(data);
+      })
+      .catch(() => {
+        if (!c.signal.aborted) fail(true);
+      });
+    return () => c.abort();
+  }, [user, retry]);
   const [read, setRead] = useState(new Set<string>());
   const [enabled, setEnabled] = useState(false);
   const [supported, setSupported] = useState(false);
@@ -154,21 +182,67 @@ function Inbox({ session, trip, go, act }: Shared) {
     if (r.trip.id === trip.id) go(r.page);
     else await act("select", { id: r.trip.id, page: r.page }).catch(() => {});
   }
-  const actions = rows.filter((r) => !r.time);
+  const showSocial = filter === "Social" || filter === "All";
+  const socialUnread =
+    social?.inbox.filter((row) => row.time > social.seen).length ?? 0;
+  const actions = rows.filter(
+    (r) =>
+      !r.time &&
+      filter !== "Social" &&
+      (filter !== "Requests" || r.page === "Members"),
+  );
   const history = rows
-    .filter((r) => r.time)
+    .filter((r) => r.time && (filter === "All" || filter === "Trips"))
     .sort((a, b) => Date.parse(b.time!) - Date.parse(a.time!));
   return (
     <section className={s.center}>
       <div className={s.bar}>
         <div>
-          <h2>Notifications</h2>
-          <small aria-live="polite">{unread} unread across your trips</small>
+          <h2>Activity</h2>
+          <small aria-live="polite">
+            {unread} trip alerts · {socialUnread} social updates unread
+          </small>
         </div>
-        <button disabled={!unread} onClick={() => mark(rows.map((r) => r.key))}>
+        <button
+          disabled={marking || (!unread && !socialUnread)}
+          onClick={async () => {
+            mark(rows.map((r) => r.key));
+            if (!socialUnread || !social) return;
+            setMarking(true);
+            try {
+              const r = await fetch("/api/community", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ action: "seen" }),
+              });
+              if (!r.ok) throw Error();
+              setSocial({
+                ...social,
+                seen: Math.max(...social.inbox.map((a) => a.time)),
+              });
+            } catch {
+              setNotice(
+                "Couldn’t mark social updates as read. Please try again.",
+              );
+            } finally {
+              setMarking(false);
+            }
+          }}
+        >
           <CheckCheck size={18} />
           Mark all as read
         </button>
+      </div>
+      <div className={s.filters} role="group" aria-label="Filter activity">
+        {["All", "Trips", "Social", "Requests"].map((label) => (
+          <button
+            key={label}
+            aria-pressed={filter === label}
+            onClick={() => setFilter(label)}
+          >
+            {label}
+          </button>
+        ))}
       </div>
       {user && supported && (
         <details className={s.preferences}>
@@ -186,14 +260,73 @@ function Inbox({ session, trip, go, act }: Shared) {
         </details>
       )}
       {notice && <p role="status">{notice}</p>}
-      {!rows.length && (
-        <div className={"card " + s.empty}>
-          <CheckCheck aria-hidden size={36} />
-          <h3>You’re all caught up.</h3>
-          <p>Trip activity will appear here.</p>
-          <button onClick={() => go("Trips")}>View my trips</button>
-        </div>
-      )}
+      {showSocial &&
+        user &&
+        (failed ? (
+          <button onClick={() => refresh(retry + 1)}>
+            Reload social updates
+          </button>
+        ) : !social ? (
+          <p role="status">Loading social updates…</p>
+        ) : (
+          social.inbox.length > 0 && (
+            <section className={s.list}>
+              <h3>From the community</h3>
+              {social.inbox.map((a, i) => (
+                <a
+                  key={i}
+                  className={s.entry}
+                  href={
+                    a.kind === "question"
+                      ? "/trips/open/" + a.thread + "#questions"
+                      : "/ideas#idea-" + a.thread
+                  }
+                >
+                  <span
+                    className={s.dot}
+                    data-unread={a.time > social.seen}
+                    aria-label={a.time > social.seen ? "Unread" : "Read"}
+                  />
+                  <span>
+                    {a.kind === "interest"
+                      ? "Someone is interested in your idea"
+                      : a.kind === "reply"
+                        ? "A traveller replied to your idea"
+                        : "New question on your open trip"}
+                    <small>{new Date(a.time).toLocaleString("en-IN")}</small>
+                  </span>
+                  <ChevronRight size={18} />
+                </a>
+              ))}
+            </section>
+          )
+        ))}
+      {!actions.length &&
+        !history.length &&
+        (!showSocial || !user || social?.inbox.length === 0) && (
+          <div className={"card " + s.empty}>
+            <CheckCheck aria-hidden size={36} />
+            <h3>You’re all caught up.</h3>
+            {filter === "Social" ? (
+              <>
+                <p>
+                  Replies, questions and interest in your ideas will appear
+                  here.
+                </p>
+                <a href="/ideas">Visit trip ideas</a>
+              </>
+            ) : (
+              <>
+                <p>
+                  {filter === "Requests"
+                    ? "New membership requests will appear here."
+                    : "Trip activity will appear here."}
+                </p>
+                <button onClick={() => go("Trips")}>View my trips</button>
+              </>
+            )}
+          </div>
+        )}
       {[actions, history].map(
         (group, i) =>
           group.length > 0 && (

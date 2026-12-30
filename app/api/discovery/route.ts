@@ -1,3 +1,4 @@
+import { upcoming } from "./upcoming";
 import { identityProviders } from "../providers";
 import type { NextRequest } from "next/server";
 import { identify } from "../accounts";
@@ -15,6 +16,12 @@ export async function GET(req: NextRequest) {
   )
     return new Response(null, { status: 400 });
   const { user, account } = await identify(req);
+  if (params.get("summary") === "upcoming") {
+    return Response.json(
+      { upcoming: user ? await upcoming(user.id, req.signal) : null },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
   return Response.json(
     {
       ...(await listingPage(user?.id, id, kind, cursor)),

@@ -48,6 +48,19 @@ export default function Home({ trip: t, me, go }: Props) {
   const { day: currentDay, today } = tripDay(t, now);
   const time = now.toTimeString().slice(0, 5);
   const start = Date.parse(t.start);
+  const until = (start - today) / dayMs;
+  const status =
+    ["Planning", "Active"].includes(t.stage) && t.start
+      ? until > 1
+        ? "In " + until + " days"
+        : until === 1
+          ? "Tomorrow"
+          : until === 0
+            ? "Today"
+            : today <= Date.parse(t.end)
+              ? "Day " + currentDay
+              : ""
+      : "";
   const remaining = t.stops.filter((stop) => {
     const date = start + (stop.day - 1) * dayMs;
     return (
@@ -92,6 +105,7 @@ export default function Home({ trip: t, me, go }: Props) {
         <div className="stage">
           <i />
           {t.stage}
+          {status && " · " + status}
         </div>
         <h1>{t.name}</h1>
         <div className="details">
@@ -150,6 +164,28 @@ export default function Home({ trip: t, me, go }: Props) {
           Photos
         </button>
       </div>
+      {t.stage === "Completed" && (
+        <button className={styles.host} onClick={() => go("Memories")}>
+          <Images />
+          <span>
+            Relive your trip
+            <small>
+              {t.photos.length} photos ·{" "}
+              {t.story
+                ? "View your story"
+                : "Create a travelogue from the album"}
+            </small>
+          </span>
+          <ArrowRight />
+        </button>
+      )}
+      {canInvite && t.requests.length > 0 && (
+        <button className={styles.host} onClick={() => go("Members")}>
+          <Compass />
+          <strong>Review join requests · {t.requests.length}</strong>
+          <ChevronRight />
+        </button>
+      )}
       {canInvite && me.role === "Leader" && (
         <button className={styles.host} onClick={() => openMembers("listing")}>
           <Compass size={22} />

@@ -5,11 +5,8 @@ export type Activity = {
   time: number;
   by: string;
 };
-export type Community = {
+export type Community = import("../community/covers").TravellerProfile & {
   hosted?: { id: string; kind: "public" | "open"; shared: number }[];
-  handle?: string;
-  name?: string;
-  bio?: string;
   following: string[];
   blocked: string[];
   inbox: Activity[];

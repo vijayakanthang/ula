@@ -24,6 +24,57 @@ export default function DiscoveryFilters({
 }) {
   return (
     <>
+      {open && (
+        <fieldset>
+          <legend>Seats needed</legend>
+          <div className={s.pills}>
+            {[0, 2, 3, 4, 5].map((seats) => (
+              <button
+                key={seats}
+                type="button"
+                aria-pressed={filters.seats === seats}
+                onClick={() => setFilters({ ...filters, seats })}
+              >
+                {seats ? seats + "+" : "Any"}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {open && (
+        <>
+          <label>
+            Travel month
+            <select
+              value={filters.month}
+              onChange={(e) =>
+                setFilters({ ...filters, month: e.target.value })
+              }
+            >
+              <option value="">Any month</option>
+              {"January February March April May June July August September October November December"
+                .split(" ")
+                .map((month) => (
+                  <option key={month}>{month}</option>
+                ))}
+            </select>
+          </label>
+          <label>
+            Departure city
+            <input
+              type="text"
+              value={filters.departure}
+              onChange={(e) =>
+                setFilters({ ...filters, departure: e.target.value })
+              }
+              placeholder="Any city"
+            />
+          </label>
+          <small>
+            Only details shared by the host are used for these filters.
+          </small>
+        </>
+      )}
       {!open && (
         <>
           <fieldset>

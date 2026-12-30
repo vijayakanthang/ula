@@ -8,15 +8,24 @@ import {
   Plus,
   Ticket,
 } from "lucide-react";
+import { Face } from "./Home";
 import { dayMs, tripDay } from "./planning";
 import type { Trip } from "./model";
 import type { Shared } from "./contracts";
 import s from "./trips.module.css";
 
-const blank = { name: "", place: "", start: "", end: "", friends: "", step: 0 };
+const blank = {
+  name: "",
+  place: "",
+  start: "",
+  end: "",
+  friends: "",
+  step: 0,
+  hosting: false,
+};
 const groups = [
+  ["Ongoing", "Active", "Settling"],
   ["Upcoming", "Planning"],
-  ["Active", "Active", "Settling"],
   ["Past", "Completed", "Cancelled"],
 ];
 const date = (value: string) =>
@@ -70,6 +79,7 @@ function Library({
   const [draft, setDraft] = useState(blank);
   const editing = initial === "Create";
   const joining = initial === "Join";
+  const [filter, setFilter] = useState("All");
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(true);
   const [code, setCode] = useState(invite);
@@ -113,12 +123,18 @@ function Library({
   useEffect(() => {
     try {
       const previous = localStorage.getItem(storage);
-      if (previous) setDraft({ ...blank, ...JSON.parse(previous) });
+      const next = { ...blank, ...(previous ? JSON.parse(previous) : {}) };
+      if (
+        editing &&
+        new URLSearchParams(location.search).get("mode") === "open"
+      )
+        next.hosting = true;
+      setDraft(next);
       setCode(invite || sessionStorage.getItem("ula.join") || "");
     } catch {
       setSaved(false);
     }
-  }, [storage, invite]);
+  }, [storage, invite, editing]);
   function change(patch: Partial<typeof blank>) {
     const next = { ...draft, ...patch };
     setDraft(next);
@@ -156,6 +172,11 @@ function Library({
     setBusy(true);
     try {
       await act(action, data);
+      if (action === "create" && draft.hosting)
+        history.replaceState(
+          { ...history.state, membersAction: "listing" },
+          "",
+        );
       if (action === "create") localStorage.removeItem(storage);
       if (action === "join") sessionStorage.removeItem("ula.join");
     } catch {
@@ -174,6 +195,7 @@ function Library({
           if (step > 0 && (duplicate || tooMany)) return change({ step: 1 });
           if (step < 2) return change({ step: step + 1 });
           void run("create", {
+            ...(draft.hosting && { page: "Members" }),
             name: name.trim(),
             place: place.trim(),
             start,
@@ -286,6 +308,21 @@ function Library({
             )}
           </>
         ) : null}
+        {(step === 2 || draft.hosting) && (
+          <div className={s.hostMode}>
+            <label>
+              <input
+                type="checkbox"
+                checked={draft.hosting}
+                onChange={(e) => change({ hosting: e.target.checked })}
+              />
+              Review an open listing after creation
+            </label>
+            <small>
+              Your trip stays private until you publish a separate preview.
+            </small>
+          </div>
+        )}
         {(step > 0 || !!name.trim() || !!place.trim()) && (
           <section
             key={"ticket-" + step}
@@ -338,7 +375,9 @@ function Library({
             {busy
               ? "Creating…"
               : step === 2
-                ? "Create trip"
+                ? draft.hosting
+                  ? "Create trip & review listing"
+                  : "Create trip"
                 : step === 1 && !guests.length
                   ? "Skip"
                   : "Continue"}{" "}
@@ -456,6 +495,21 @@ function Library({
       </section>
     );
   const hasDraft = Object.values(draft).some(Boolean);
+  const sections = groups
+    .map(([title, ...stages]) => ({
+      title,
+      items: trips
+        .filter((t) => stages.includes(t.stage))
+        .sort((a, b) =>
+          title === "Past"
+            ? b.start.localeCompare(a.start)
+            : (a.start || "~").localeCompare(b.start || "~"),
+        ),
+    }))
+    .filter((group) => group.items.length);
+  const selected = sections.some((group) => group.title === filter)
+    ? filter
+    : "All";
   return (
     <section className={"stack " + s.library}>
       <div className={s.libraryHead}>
@@ -495,35 +549,70 @@ function Library({
               </button>
             </div>
           )}
-          {groups.map(([title, ...stages]) => {
-            const items = trips.filter((t) => stages.includes(t.stage));
+          {sections.length > 1 && (
+            <div role="group" className={s.filters} aria-label="Filter trips">
+              {["All", ...sections.map((g) => g.title)].map((label) => (
+                <button
+                  key={label}
+                  aria-pressed={label === selected}
+                  onClick={() => setFilter(label)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+          {sections.map(({ title, items }) => {
             return (
-              items.length > 0 && (
+              (selected === "All" || title === selected) && (
                 <div key={title} className={s.group}>
                   <h3>{title}</h3>
-                  {items.map((t) => (
-                    <button
-                      className={"card " + s.trip}
-                      disabled={busy}
-                      key={t.id}
-                      onClick={() => run("select", { id: t.id })}
-                    >
-                      <span className="stack">
-                        <small>{t.stage}</small>
-                        <strong>{t.name}</strong>
-                        {t.place}
-                        <span className="muted">
-                          <CalendarDays size={15} />{" "}
-                          {t.start
-                            ? date(t.start) + " – " + date(t.end)
-                            : "Dates flexible"}{" "}
-                          · <Users size={15} /> {t.members.length}
+                  {items.map((t) => {
+                    const crew = t.members.filter(
+                      (m) => !t.departed?.includes(m.id),
+                    );
+                    return (
+                      <button
+                        className={"card " + s.trip}
+                        disabled={busy}
+                        key={t.id}
+                        onClick={() => run("select", { id: t.id })}
+                      >
+                        <span className="stack">
+                          <span className={s.crew}>
+                            <small>{t.stage}</small>
+                            <span aria-hidden="true">
+                              {crew.slice(0, 4).map((m) => (
+                                <Face key={m.id} member={m} />
+                              ))}
+                            </span>
+                          </span>
+                          <strong>{t.name}</strong>
+                          {t.place}
+                          <span className="muted">
+                            <CalendarDays size={15} />{" "}
+                            {t.start
+                              ? date(t.start) + " – " + date(t.end)
+                              : "Dates flexible"}{" "}
+                            · <Users size={15} /> {crew.length}
+                          </span>
+                          <Readiness trip={t} />
+                          {t.requests.length > 0 && (
+                            <b className={s.requests}>
+                              Join requests · {t.requests.length}
+                            </b>
+                          )}
+                          {t.stage === "Completed" && (
+                            <b className={s.requests}>
+                              {t.photos.length} photos ·{" "}
+                              {t.story ? "Story published" : "Trip recap"}
+                            </b>
+                          )}
                         </span>
-                        <Readiness trip={t} />
-                      </span>
-                      <ArrowRight size={20} />
-                    </button>
-                  ))}
+                        <ArrowRight size={20} />
+                      </button>
+                    );
+                  })}
                 </div>
               )
             );

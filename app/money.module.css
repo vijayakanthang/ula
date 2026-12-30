@@ -81,7 +81,11 @@
 .stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  background: linear-gradient(110deg, light-dark(#fff2db, #422f24), light-dark(#fffbf4, #1a2522));
+  background: linear-gradient(
+    110deg,
+    light-dark(#fff2db, #422f24),
+    light-dark(#fffbf4, #1a2522)
+  );
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
   padding: 16px;
@@ -367,4 +371,42 @@
   opacity: 1;
   scale: 1;
   margin-right: 5px;
+}
+.money .stats {
+  background:
+    radial-gradient(
+      ellipse at 95% 0%,
+      light-dark(#ccefe1, #18463a),
+      transparent 75%
+    ),
+    var(--night-panel);
+  border-color: light-dark(#c8e2d7, #405e54);
+  border-radius: 24px;
+  gap: 16px;
+}
+.total {
+  grid-column: 1/-1;
+}
+.total strong {
+  font: 800 clamp(28px, 3.5vw, 36px)/1.08 var(--title);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+  animation: amountIn 0.24s ease-out;
+}
+@keyframes amountIn {
+  from {
+    opacity: 0.5;
+    translate: 0 5px;
+  }
+}
+@media (min-width: 1100px) {
+  .money .stats {
+    grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)) minmax(
+        230px,
+        1.6fr
+      );
+  }
+  .total {
+    grid-column: auto;
+  }
 }

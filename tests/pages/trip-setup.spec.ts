@@ -52,6 +52,16 @@ for (const width of [320, 1366]) {
     await fits();
     await button("Create trip").click();
     await expect(page.locator(".hero")).toBeVisible();
+    await expect(page).toHaveURL(/\/trips\/[a-z0-9_-]+$/i);
+    const tripUrl = page.url();
+    await page.locator(".tripTools").getByText("Plan").click();
+    await expect(page).toHaveURL(tripUrl + "/plan");
+    await page.reload();
+    await expect(page.locator(".tripTools [aria-current]")).toHaveText("Plan");
+    await page.locator(".tripTools").getByText("Overview").click();
+    await expect(page).toHaveURL(tripUrl);
+    await page.goBack();
+    await expect(page.locator(".tripTools [aria-current]")).toHaveText("Plan");
     await page.goto("/trips");
     await button("Join trip").click();
     const field = page.getByLabel("Invite code", { exact: true });
@@ -80,3 +90,44 @@ for (const width of [320, 1366]) {
     await fits();
   });
 }
+
+test("host intent opens the listing editor but does not publish automatically", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const reg = await page.request.post("/api", {
+    data: {
+      action: "register",
+      data: {
+        username: "u" + crypto.randomUUID().slice(0, 16),
+        password: crypto.randomUUID(),
+        birth_date: "1990-01-01",
+        name: "Vani",
+      },
+    },
+  });
+  expect(reg.ok()).toBeTruthy();
+  await page.goto("/trips/new?mode=open");
+  await page.getByLabel("Trip name").fill("Kayak weekend");
+  await page.getByLabel("Destination").fill("Alleppey");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Continue").click();
+  await button("Skip").click();
+  await button("Create trip & review listing").click();
+  await expect(button("Publish listing")).toBeVisible();
+  const data = await (
+    await page.request.post("/api", { data: { action: "load" } })
+  ).json();
+  expect(data.trips[0].open).toBeFalsy();
+});
+
+test("chat text follows a trip across section changes", async ({ page }) => {
+  await page.goto("/trips#Sample");
+  await page.locator(".tripTools").getByText("Chat").click();
+  const input = page.getByRole("textbox", { name: "Message", exact: true });
+  await input.fill("Let's catch the sunrise");
+  await page.getByRole("button", { name: "Back to trip" }).click();
+  await page.locator(".tripTools").getByText("Chat").click();
+  await expect(input).toHaveValue("Let's catch the sunrise");
+});
