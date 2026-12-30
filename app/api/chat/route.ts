@@ -39,6 +39,9 @@ export async function GET(req: NextRequest) {
     return { trip, member, etag: row.etag };
   }
 
+  // New clients advertise support. Older tabs still expect a filtered snapshot.
+  const invalidate =
+    process.env.ULA_TRIP_EVENTS === "invalidate" && query.get("events") === "1";
   const initial = await snapshot();
   if (!initial)
     return new Response(null, {
@@ -46,7 +49,7 @@ export async function GET(req: NextRequest) {
       headers: { "Cache-Control": "private, no-store" },
     });
 
-  // One snapshot at most per request. A bounded lifetime lets EventSource
+  // One update at most per request. A bounded lifetime lets EventSource
   // reconnect between serverless function invocations without losing updates.
   // Deliberate planning edits need fewer storage probes than conversation.
   const interval = query.get("mode") === "workspace" ? 2000 : 1000;
@@ -61,7 +64,9 @@ export async function GET(req: NextRequest) {
         let row = initial;
         while (!req.signal.aborted) {
           if ((row.trip.revision ?? 0) !== since.data) {
-            send("data: " + JSON.stringify(memberView(row.trip, row.member)));
+            if (invalidate) send("event: changed\ndata: {}");
+            else
+              send("data: " + JSON.stringify(memberView(row.trip, row.member)));
             break;
           }
           if (Date.now() + interval > until) break;

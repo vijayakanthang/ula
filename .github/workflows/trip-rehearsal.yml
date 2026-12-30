@@ -1,0 +1,24 @@
+name: Rehearse trip projection
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency: ula-trip-rehearsal
+jobs:
+  rehearse:
+    if: github.ref == 'refs/heads/main' && github.repository == 'vijayakanthang/ula'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit
+      - name: Verify the isolated schema and access policies
+        run: node --import tsx --test tests/rehearsal.test.ts tests/trip-rows.test.ts
+      - name: Read source and compare against in-memory PostgreSQL
+        run: npm run db:trips -- rehearse netlify
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
