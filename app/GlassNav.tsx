@@ -62,6 +62,22 @@ export default function GlassNav({
     signedIn ? url : "/login?returnTo=" + encodeURIComponent(url);
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
+  // Touch browsers may defer :active until release. Keep navigation on click.
+  const [pressed, setPressed] = useState<string>();
+  const release = () => setPressed(undefined);
+  const feedback = (label: string) =>
+    mobile
+      ? {
+          "data-pressed": pressed === label || undefined,
+          onPointerDown: (event: React.PointerEvent) => {
+            if (event.pointerType === "touch" && event.isPrimary)
+              setPressed(label);
+          },
+          onPointerUp: release,
+          onPointerCancel: release,
+          onLostPointerCapture: release,
+        }
+      : {};
   return (
     <>
       <nav
@@ -73,6 +89,7 @@ export default function GlassNav({
           url ? (
             <a
               key={label}
+              {...feedback(label)}
               aria-label={label}
               title={label}
               href={
@@ -86,6 +103,7 @@ export default function GlassNav({
           ) : (
             <button
               key={label}
+              {...feedback(label)}
               type="button"
               title={label}
               aria-label={label}

@@ -47,7 +47,7 @@ select {
 button,
 a {
   cursor: pointer;
-  transition: 0.16s;
+  transition: color 0.1s, background-color 0.1s, border-color 0.1s, opacity 0.1s;
 }
 button {
   border: 1px solid var(--line);

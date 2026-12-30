@@ -206,7 +206,7 @@ aside nav.glassRail svg {
     border-radius: 30px;
     background: var(--sea-tint);
     transform: translateX(var(--tab, 0%));
-    transition: transform 0.24s var(--spring);
+    transition: transform 0.13s var(--spring);
   }
   .glassDock:has(:nth-child(2)[aria-current]) {
     --tab: 100%;
@@ -230,7 +230,7 @@ aside nav.glassRail svg {
       0 4px 12px #c843193b;
     margin-top: -19px;
     border: 2px solid var(--night-panel);
-    transition: transform 0.24s var(--spring);
+    transition: transform 0.13s var(--spring);
   }
   nav.glassDock button.createAction:active svg {
     transform: rotate(45deg) scale(0.91);
@@ -374,11 +374,11 @@ dialog.createSheet {
     view-transition-name: ula-selection;
   }
   ::view-transition-group(ula-selection) {
-    animation-duration: 0.24s;
+    animation-duration: 0.13s;
     animation-timing-function: var(--spring);
   }
   ::view-transition-group(root) {
-    animation-duration: 0.16s;
+    animation-duration: 0.1s;
   }
 }
 html[data-motion="reduce"]::view-transition-group(ula-selection),
@@ -386,11 +386,11 @@ html[data-motion="reduce"]::view-transition-group(root) {
   animation-duration: 0s;
 }
 .app .tripTools button[aria-current] {
-  animation: ula-rise 0.18s ease-out;
+  animation: ula-rise 0.12s ease-out;
 }
 .app [role="log"] article:last-of-type {
-  animation: ula-rise 0.16s ease-out;
+  animation: ula-rise 0.1s ease-out;
 }
 html:not([data-motion="reduce"]) dialog.createSheet[open] {
-  animation: ula-sheet 0.28s var(--spring);
+  animation: ula-sheet 0.15s var(--spring);
 }
