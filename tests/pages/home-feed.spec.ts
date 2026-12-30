@@ -58,7 +58,8 @@ test("mobile island", async ({ page }) => {
 });
 test("accessible contrast and targets", async ({ page }) => {
   await expect(page.getByText("Five days by the lake").first()).toBeVisible();
-  for (const width of [390, 1280]) {
+  for (const [width, colorScheme] of [[390, "light"], [1280, "light"], [390, "dark"], [1280, "dark"]] as const) {
+    await page.emulateMedia({ colorScheme });
     await page.setViewportSize({ width, height: 844 });
     await page.waitForTimeout(350);
     const report = await new AxeBuilder({ page })

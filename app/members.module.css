@@ -16,7 +16,7 @@
   gap: 10px;
 }
 .member {
-  border-top: 1px solid #1718141a;
+  border-top: 1px solid light-dark(#1718141a, #79968b1a);
   padding-top: 14px;
   overflow-wrap: anywhere;
 }
@@ -25,8 +25,8 @@
   min-width: 0;
 }
 .person > span {
-  background: #f9e6d7;
-  color: #9c390d;
+  background: light-dark(#f9e6d7, #422f24);
+  color: light-dark(#9c390d, #ffb285);
   width: 42px;
   height: 42px;
   border-radius: 50%;
@@ -58,7 +58,7 @@
 .panel {
   display: grid;
   gap: 12px;
-  background: #f9e6d7;
+  background: light-dark(#f9e6d7, #422f24);
   border-radius: 14px;
   padding: 16px;
 }
@@ -79,12 +79,12 @@
   gap: 10px;
 }
 .member:nth-of-type(3n) .person > span {
-  background: #d9f6ee;
-  color: #095f58;
+  background: light-dark(#d9f6ee, #193e39);
+  color: light-dark(#095f58, #83e3d4);
 }
 .member:nth-of-type(3n + 1) .person > span {
-  background: #e8e5ff;
-  color: #55319b;
+  background: light-dark(#e8e5ff, #362d4d);
+  color: light-dark(#55319b, #d6bcff);
 }
 .member button.more,
 .sheet .heading button {
@@ -92,7 +92,7 @@
   min-height: 44px;
   padding: 0;
   border-radius: 50%;
-  background: #faf8f2;
+  background: light-dark(#faf8f2, #422f24);
 }
 .member .more {
   order: 3;
@@ -100,12 +100,12 @@
 .member .heading button[aria-expanded] {
   padding-inline: 10px;
   min-height: 44px;
-  color: #145248;
+  color: light-dark(#145248, #83e3d4);
 }
 .claim {
   margin-top: 14px;
   padding: 16px;
-  background: #eefaf5;
+  background: light-dark(#eefaf5, #203e31);
   border-radius: 16px;
 }
 .sheet {
@@ -127,7 +127,7 @@
 }
 .sheet p {
   margin: 10px 0 18px;
-  color: #525951;
+  color: light-dark(#525951, #bccac4);
 }
 .sheet button {
   min-height: 46px;
@@ -159,8 +159,8 @@
   display: grid;
   gap: 12px;
   grid-template-columns: minmax(0, 1fr);
-  background: #effbf4;
-  border: 1px solid #d4e9dc;
+  background: light-dark(#effbf4, #203e31);
+  border: 1px solid light-dark(#d4e9dc, #445751);
   padding: clamp(12px, 2vw, 20px);
   border-radius: 18px;
   overflow-wrap: anywhere;

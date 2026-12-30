@@ -15,7 +15,7 @@
   margin: 0 6px 12px;
 }
 .page a {
-  color: #08685e;
+  color: light-dark(#08685e, #83e3d4);
 }
 .page header a,
 .page nav a,
@@ -44,8 +44,8 @@
   border-radius: 24px;
 }
 .page nav [aria-current] {
-  background: #ffeadb;
-  color: #95360d;
+  background: light-dark(#ffeadb, #422f24);
+  color: light-dark(#95360d, #ffb285);
 }
 .page h1 {
   margin: 24px 0 10px;

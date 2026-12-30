@@ -1,4 +1,5 @@
 "use client";
+import Theme from "./Theme";
 import { useEffect, useState } from "react";
 import {
   Bell,
@@ -116,10 +117,14 @@ export default function PublicShell({
   return (
     <div className={s.shell}>
       <aside>
-        {brand}
+        <div className="themeBrand">
+          {brand}
+          <Theme compact />
+        </div>
         <nav aria-label="Global">{links()}</nav>
       </aside>
       <header>
+        <Theme compact />
         {brand}
         {activity}
         <button

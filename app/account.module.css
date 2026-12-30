@@ -53,7 +53,7 @@
   text-align: left;
 }
 .actions .danger {
-  color: #a11b16;
+  color: light-dark(#a11b16, #ffa3a9);
 }
 .member .delete {
   background: #a11b16;
@@ -68,8 +68,8 @@
   grid-template-columns: minmax(0, 1fr);
   padding: 14px;
   border-radius: 14px;
-  background: #edf6eb;
-  color: #22502e;
+  background: light-dark(#edf6eb, #203e31);
+  color: light-dark(#22502e, #93e5c3);
   font-size: 0.93rem;
   line-height: 1.5;
 }
@@ -100,7 +100,7 @@
 }
 .account .intro {
   margin: 6px 0 2px;
-  color: #63675e;
+  color: light-dark(#63675e, #bccac4);
   font-weight: 450;
   font-size: 14px;
   line-height: 1.55;
@@ -111,7 +111,7 @@
   gap: 8px;
   font-size: 13px;
   font-weight: 600;
-  color: #306047;
+  color: light-dark(#306047, #93e5c3);
 }
 .account .agree {
   display: flex;
@@ -120,7 +120,7 @@
   font-size: 13px;
   font-weight: 500;
   line-height: 1.65;
-  color: #50554c;
+  color: light-dark(#50554c, #bccac4);
 }
 .agree input {
   width: 18px;
@@ -139,7 +139,7 @@
   background: none;
   padding: 6px 0;
   min-height: 36px;
-  color: #924019;
+  color: light-dark(#924019, #ffb285);
   font-size: 13px;
 }
 .account .back {
@@ -153,7 +153,7 @@
 .account input:focus-visible {
   outline: 3px solid #f9d6bc;
   outline-offset: 1px;
-  border-color: #bf420f;
+  border-color: light-dark(#bf420f, #79968b);
 }
 @media (max-width: 520px) {
   .account input:not([type="checkbox"]) {
@@ -197,7 +197,7 @@
   left: 14px;
   top: 50%;
   transform: translateY(-50%);
-  color: #74796f;
+  color: light-dark(#74796f, #bccac4);
   pointer-events: none;
 }
 .passwordHead,
@@ -214,7 +214,7 @@
 .switchMode button {
   background: none;
   border: none;
-  color: #a63b12;
+  color: light-dark(#a63b12, #ffb285);
   font-size: 13px;
   font-weight: 700;
   box-shadow: none;
@@ -228,14 +228,14 @@
 .switchMode {
   justify-content: center;
   font-size: 13px;
-  color: #606858;
+  color: light-dark(#606858, #bccac4);
 }
 .divider {
   display: flex;
   gap: 12px;
   align-items: center;
   font-size: 12px;
-  color: #70756a;
+  color: light-dark(#70756a, #bccac4);
   margin-block: -5px;
 }
 .divider::before,
@@ -290,7 +290,7 @@
   gap: 16px;
   padding: 20px;
   border-radius: 24px;
-  background: white;
+  background: var(--night-panel);
   border: 1px solid var(--line);
   box-shadow: 0 6px 22px #53341208;
 }
@@ -315,12 +315,12 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  border: 3px solid white;
-  background: linear-gradient(#ffe1c4, #ffeedb) padding-box;
+  border: 3px solid light-dark(white, #445751);
+  background: linear-gradient(light-dark(#ffe1c4, #422f24), light-dark(#ffeedb, #422f24)) padding-box;
   box-shadow: 0 0 0 3px #d45321;
   font-size: 24px;
   font-weight: 800;
-  color: #91350d;
+  color: light-dark(#91350d, #ffb285);
 }
 .profile {
   padding-top: 39px;
@@ -340,7 +340,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #156146;
+  color: light-dark(#156146, #83e3d4);
 }
 .person summary {
   cursor: pointer;
@@ -360,18 +360,18 @@
   text-decoration: none;
   text-align: center;
   padding: 12px 4px;
-  background: #f1f7f3;
-  color: #215945;
+  background: light-dark(#f1f7f3, #203e31);
+  color: light-dark(#215945, #83e3d4);
   font-size: 13px;
   border-radius: 14px;
 }
 .links a:nth-child(2) {
-  background: #fff2e3;
-  color: #91350d;
+  background: light-dark(#fff2e3, #422f24);
+  color: light-dark(#91350d, #ffb285);
 }
 .links a:nth-child(3) {
-  background: #f3f0fb;
-  color: #604599;
+  background: light-dark(#f3f0fb, #362d4d);
+  color: light-dark(#604599, #d6bcff);
 }
 .links a:hover {
   text-decoration: underline;
@@ -400,14 +400,14 @@
 .search input[type="search"] {
   padding-left: 40px;
   border-radius: 15px;
-  background: #f7f6f3;
+  background: light-dark(#f7f6f3, #422f24);
   border-color: transparent;
   min-height: 46px;
 }
 .actions h3,
 .exportBox h3 {
   font-size: 15px;
-  color: #555e54;
+  color: light-dark(#555e54, #bccac4);
   margin: 2px 0 6px;
 }
 .actions button {
@@ -425,12 +425,12 @@
   border-radius: 10px;
 }
 .actions button svg:last-child {
-  color: #716e66;
+  color: light-dark(#716e66, #bccac4);
 }
 .exportBox {
   display: grid;
   gap: 9px;
-  background: #f9f7f2;
+  background: light-dark(#f9f7f2, #422f24);
   border-radius: 16px;
   padding: 16px;
 }
@@ -479,10 +479,10 @@
   }
 }
 .passport {
-  background: #fff7e8;
+  background: light-dark(#fff7e8, #422f24);
   border-radius: 15px;
   padding: 0 14px;
-  color: #603319;
+  color: light-dark(#603319, #ffb285);
   font-size: 14px;
 }
 .passport summary {
@@ -527,13 +527,13 @@
   padding: 12px 6px;
   overflow-wrap: anywhere;
   text-align: center;
-  color: #8c3516;
+  color: light-dark(#8c3516, #ffb285);
   border: 3px double;
   border-radius: 24px 8px;
   font-size: 13px;
 }
 .passport li:nth-child(even) {
-  color: #166255;
+  color: light-dark(#166255, #83e3d4);
   border-radius: 8px 24px;
 }
 .passport[open] li:nth-child(-n + 6) {

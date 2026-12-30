@@ -56,7 +56,7 @@ body:has(.viewer[open]) {
   min-height: 46px;
   border: 0;
   border-radius: 36px;
-  background: #ffffff21;
+  background: light-dark(#ffffff21, #1a252221);
   color: white;
   padding: 10px 14px;
 }
@@ -67,9 +67,9 @@ body:has(.viewer[open]) {
   text-align: center;
   overflow-wrap: anywhere;
   padding: 24px;
-  background: #ffefcf;
-  color: #17372d;
-  border: 7px double #e2914f;
+  background: light-dark(#ffefcf, #422f24);
+  color: light-dark(#17372d, #83e3d4);
+  border: 7px double light-dark(#e2914f, #79968b);
   border-radius: 8px;
   max-height: 100%;
   overflow: auto;

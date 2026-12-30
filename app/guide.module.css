@@ -1,7 +1,7 @@
 .guide {
   max-width: 820px;
   margin: auto;
-  color: #15382c;
+  color: light-dark(#15382c, #83e3d4);
   display: grid;
   gap: 16px;
 }
@@ -30,8 +30,8 @@
   overflow-wrap: anywhere;
 }
 .guide section {
-  border: 1px solid #eae0d0;
-  background: white;
+  border: 1px solid light-dark(#eae0d0, #445751);
+  background: var(--night-panel);
 }
 .guide p {
   font-size: 16px;
@@ -43,7 +43,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: #a3380c;
+  color: light-dark(#a3380c, #ffb285);
   font-weight: 700;
   margin-top: 8px;
 }

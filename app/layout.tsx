@@ -2,6 +2,7 @@ import "@fontsource-variable/bricolage-grotesque/index.css";
 import "@fontsource-variable/plus-jakarta-sans/index.css";
 import "./styles.css";
 import "./motion.css";
+import "./theme.css";
 export const metadata = {
   manifest: "/manifest.webmanifest",
   title: "Ula · Travel together",
@@ -15,6 +16,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <script
           dangerouslySetInnerHTML={{
             __html: `
+      try {const t=localStorage.getItem("ula-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t} catch {}
       try {document.documentElement.dataset.motion=localStorage.getItem("ula-motion")||"system"} catch {}
       if(location.pathname==="/explore"){
        document.addEventListener("click",function early(e){

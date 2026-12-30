@@ -1,7 +1,7 @@
 .chat {
-  --canvas: #fff5ed;
-  --bubble: #ffdfc7;
-  --tint: #913608;
+  --canvas: light-dark(#fff5ed, #121d1a);
+  --bubble: light-dark(#ffdfc7, #54351f);
+  --tint: light-dark(#913608, #ffb285);
   --accent: #bd460e;
   --pad: max(16px, calc((100% - 920px) / 2));
   display: flex;
@@ -13,26 +13,26 @@
   height: 100%;
   overflow: hidden;
   background: var(--canvas);
-  color: #232721;
+  color: light-dark(#232721, #f7f4ea);
 }
 .chat [data-theme="Lagoon"],
 .chat[data-theme="Lagoon"] {
-  --canvas: #eaf7f4;
-  --bubble: #b4f3e5;
-  --tint: #006154;
+  --canvas: light-dark(#eaf7f4, #121d1a);
+  --bubble: light-dark(#b4f3e5, #174c43);
+  --tint: light-dark(#006154, #83e3d4);
   --accent: #007568;
 }
 .chat [data-theme="Lilac"],
 .chat[data-theme="Lilac"] {
-  --canvas: #f6f1ff;
-  --bubble: #e3d6ff;
-  --tint: #5c3295;
+  --canvas: light-dark(#f6f1ff, #121d1a);
+  --bubble: light-dark(#e3d6ff, #453563);
+  --tint: light-dark(#5c3295, #d6bcff);
   --accent: #7042b9;
 }
 .chat [data-theme="Sunset"] {
   --accent: #bd460e;
-  --bubble: #ffdfc7;
-  --tint: #913608;
+  --bubble: light-dark(#ffdfc7, #54351f);
+  --tint: light-dark(#913608, #ffb285);
 }
 .header,
 .group,
@@ -51,8 +51,8 @@
 .header {
   padding: 14px var(--pad);
   flex: none;
-  background: white;
-  border-bottom: 1px solid #32230512;
+  background: var(--night-panel);
+  border-bottom: 1px solid light-dark(#32230512, #79968b12);
 }
 .header button,
 .dialogTitle button,
@@ -85,7 +85,7 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: #ffd291 url(/hills-mobile.webp) 84% center / cover;
+  background: light-dark(#ffd291, #422f24) url(/hills-mobile.webp) 84% center / cover;
 }
 .group span:last-child {
   min-width: 0;
@@ -114,7 +114,7 @@
   padding: 10px var(--pad);
   border: 0;
   border-radius: 0;
-  background: color-mix(in srgb, var(--canvas) 52%, white);
+  background: color-mix(in srgb, var(--canvas) 52%, var(--night-panel));
   justify-content: flex-start;
   min-width: 0;
   font-size: 13px;
@@ -164,7 +164,7 @@
 .empty p {
   font-size: 14px;
   max-width: 285px;
-  color: #585955;
+  color: light-dark(#585955, #bccac4);
 }
 .empty > div {
   display: flex;
@@ -182,11 +182,11 @@
   margin: 0 0 18px;
 }
 .day span {
-  background: #ffffffc9;
+  background: light-dark(#ffffffc9, #1a2522c9);
   backdrop-filter: blur(5px);
-  border: 1px solid #53402d10;
+  border: 1px solid light-dark(#53402d10, #79968b10);
   border-radius: 99px;
-  color: #615f58;
+  color: light-dark(#615f58, #bccac4);
   font-size: 11px;
   font-weight: 700;
   padding: 5px 13px;
@@ -209,14 +209,14 @@
   margin-bottom: 0;
 }
 .feed article:focus {
-  outline: 2px solid var(--accent);
+  outline: 2px solid light-dark(var(--accent), #ffad80);
   outline-offset: 3px;
 }
 .body {
   min-width: 0;
 }
 .bubble {
-  background: white;
+  background: var(--night-panel);
   box-shadow: 0 1px 2px #3d1c1312;
   min-width: 128px;
   padding: 6px 14px 8px;
@@ -234,7 +234,7 @@
 .meta button {
   min-height: 30px;
   min-width: 34px;
-  color: #625d55;
+  color: light-dark(#625d55, #bccac4);
   margin: -2px -8px 0 0;
 }
 .text {
@@ -246,7 +246,7 @@
 .time {
   justify-content: flex-end;
   font-size: 10.5px;
-  color: #625849;
+  color: light-dark(#625849, #bccac4);
   gap: 4px;
   margin-top: 4px;
 }
@@ -303,9 +303,9 @@
   padding: 10px;
   text-align: left;
   margin-block: 6px;
-  background: #ffffffc9;
-  border: 1px solid #0001;
-  color: #252821;
+  background: light-dark(#ffffffc9, #1a2522c9);
+  border: 1px solid light-dark(#0001, #79968b11);
+  color: light-dark(#252821, #f7f4ea);
 }
 .option i {
   position: absolute;
@@ -319,12 +319,12 @@
   overflow-wrap: anywhere;
 }
 .chat .option[aria-pressed="true"] {
-  border-color: #007367;
-  color: #004b43;
+  border-color: light-dark(#007367, #79968b);
+  color: light-dark(#004b43, #83e3d4);
 }
 .bubble small {
   font-size: 12px;
-  color: #54504a;
+  color: light-dark(#54504a, #bccac4);
 }
 .latest {
   position: absolute;
@@ -345,8 +345,8 @@
 .composer {
   flex: none;
   padding: 12px var(--pad) max(12px, env(safe-area-inset-bottom));
-  background: white;
-  border-top: 1px solid #32230512;
+  background: var(--night-panel);
+  border-top: 1px solid light-dark(#32230512, #79968b12);
 }
 .compose {
   align-items: flex-end;
@@ -370,9 +370,9 @@
   color: white;
 }
 .compose textarea {
-  border: 1px solid #31250918;
+  border: 1px solid light-dark(#31250918, #79968b18);
   border-radius: 22px;
-  background: #faf9f7;
+  background: light-dark(#faf9f7, #1a2522);
   resize: none;
   padding: 10px 16px;
   min-height: 44px;
@@ -402,8 +402,8 @@
   border: none;
   border-radius: 24px;
   padding: 20px;
-  background: white;
-  color: #232721;
+  background: var(--night-panel);
+  color: light-dark(#232721, #f7f4ea);
   box-shadow: 0 20px 75px #2d190d24;
 }
 .dialog::backdrop {
@@ -414,7 +414,7 @@
   margin-bottom: 10px;
 }
 .dialogTitle button {
-  background: #f7f6f3;
+  background: light-dark(#f7f6f3, #422f24);
 }
 .dialog .row {
   display: flex;
@@ -599,10 +599,10 @@
   display: flex;
   justify-content: flex-start;
   gap: 12px;
-  background: #effbf5;
-  color: #105548;
+  background: light-dark(#effbf5, #203e31);
+  color: light-dark(#105548, #83e3d4);
   width: 100%;
-  border: 1px solid #16483222;
+  border: 1px solid light-dark(#16483222, #79968b22);
   padding: 12px;
   margin-block: 6px;
   overflow-wrap: anywhere;
@@ -659,7 +659,7 @@
   .conversation,
   .schedule,
   .crew {
-    background: white;
+    background: var(--night-panel);
     border: 1px solid var(--line);
     border-radius: 20px;
     box-shadow: 0 3px 6px #533b1006;
@@ -696,7 +696,7 @@
   }
 }
 .feed {
-  background: white;
+  background: var(--night-panel);
   padding-block: 14px;
 }
 .day {
@@ -728,7 +728,7 @@
   background: var(--canvas);
 }
 .other:hover {
-  background: #faf9f5;
+  background: light-dark(#faf9f5, #1a2522);
 }
 .body {
   flex: 1;
@@ -787,7 +787,7 @@
   padding-block: 14px;
 }
 .compose {
-  border: 1px solid #ded9cc;
+  border: 1px solid light-dark(#ded9cc, #445751);
   padding: 6px;
   border-radius: 18px;
   align-items: center;
@@ -797,7 +797,7 @@
 }
 .compose textarea {
   border: 0;
-  background: white;
+  background: var(--night-panel);
   border-radius: 10px;
   padding-inline: 6px;
   min-width: 0;
@@ -818,7 +818,7 @@
 .scenery {
   padding: 18px;
   background:
-    linear-gradient(90deg, #ffedc7 8%, #ffedc788 56%, transparent 95%),
+    linear-gradient(90deg, light-dark(#ffedc7, #422f24) 8%, light-dark(#ffedc788, #422f2488) 56%, transparent 95%),
     url(/hills.webp) center right/cover;
 }
 .scenery h3,
@@ -834,7 +834,7 @@
 .pager {
   margin-top: 14px;
   width: fit-content;
-  background: white;
+  background: var(--night-panel);
   border-radius: 12px;
   font-size: 13px;
 }
@@ -865,22 +865,22 @@
 }
 .stop small {
   display: block;
-  color: #086960;
+  color: light-dark(#086960, #83e3d4);
   margin-bottom: 2px;
 }
 .stop svg {
-  color: #086960;
+  color: light-dark(#086960, #83e3d4);
 }
 .schedule .stop:hover,
 .openPlan:hover {
-  background: #ecf8f5;
+  background: light-dark(#ecf8f5, #193e39);
 }
 .openPlan {
   border: 0;
   border-top: 1px solid var(--line);
   border-radius: 0;
   width: 100%;
-  color: #086960;
+  color: light-dark(#086960, #83e3d4);
   min-height: 48px;
 }
 .crew {
@@ -896,7 +896,7 @@
   margin-left: -8px;
   width: 30px;
   height: 30px;
-  border: 2px solid white;
+  border: 2px solid light-dark(white, #445751);
 }
 .dayStrip {
   display: none;
@@ -904,7 +904,7 @@
 @media (max-width: 960px) {
   .chat {
     --pad: 10px;
-    background: #fffbf5;
+    background: var(--night-page);
   }
   .header {
     background: transparent;
@@ -931,16 +931,16 @@
     padding: 0 12px;
     justify-content: flex-start;
     background:
-      linear-gradient(90deg, #ffedc7 35%, #ffedc7ed 57%, transparent 94%),
+      linear-gradient(90deg, light-dark(#ffedc7, #422f24) 35%, light-dark(#ffedc7ed, #422f24ed) 57%, transparent 94%),
       url(/hills.webp) right 58% / cover;
   }
   .dayStrip small {
-    color: #514026;
+    color: light-dark(#514026, #ffb285);
     font-size: 12px;
   }
   .dayStrip svg:last-child {
     margin-left: auto;
-    background: white;
+    background: var(--night-panel);
     border-radius: 50%;
     width: 24px;
     height: 24px;
@@ -951,7 +951,7 @@
     border-bottom: 0;
     border-radius: 22px 22px 0 0;
     overflow: hidden;
-    background: white;
+    background: var(--night-panel);
   }
   .feed {
     padding-block: 8px;
@@ -1008,7 +1008,7 @@
   .dialogTitle {
     position: sticky;
     top: -16px;
-    background: white;
+    background: var(--night-panel);
     z-index: 1;
   }
   .schedule .scenery {

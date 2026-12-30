@@ -81,7 +81,7 @@
 .stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  background: linear-gradient(110deg, #fff2db, #fffbf4);
+  background: linear-gradient(110deg, light-dark(#fff2db, #422f24), light-dark(#fffbf4, #1a2522));
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
   padding: 16px;
@@ -92,7 +92,7 @@
   gap: 8px;
   align-items: center;
   justify-content: space-between;
-  border-top: 1px solid #e7d9c3;
+  border-top: 1px solid light-dark(#e7d9c3, #445751);
   padding-top: 10px;
 }
 .balance button {
@@ -115,7 +115,7 @@
 .scope {
   display: flex;
   padding: 4px;
-  background: #edeae2;
+  background: light-dark(#edeae2, #422f24);
   gap: 4px;
   border-radius: 18px;
 }
@@ -143,8 +143,8 @@
   border-radius: 28px;
 }
 .scope button[aria-pressed="true"] {
-  background: #ffe6cf;
-  color: #92330d;
+  background: light-dark(#ffe6cf, #422f24);
+  color: light-dark(#92330d, #ffb285);
 }
 .controls {
   padding: 14px;
@@ -169,7 +169,7 @@
   color: var(--ink);
   border-radius: 24px;
   max-height: 90dvh;
-  background: #fffcf6;
+  background: light-dark(#fffcf6, #1a2522);
 }
 .sheet::backdrop {
   background: #0f211f77;
@@ -193,7 +193,7 @@
   .toolbar {
     position: sticky;
     top: 0;
-    background: #fffbf5;
+    background: var(--night-page);
     z-index: 3;
     gap: 6px;
     padding-block: 6px;
@@ -289,7 +289,7 @@
     border-top: none;
     padding-top: 0;
     padding-left: 18px;
-    border-left: 1px solid #e7d9c3;
+    border-left: 1px solid light-dark(#e7d9c3, #445751);
   }
 }
 .trend > div {
@@ -303,7 +303,7 @@
   overflow-wrap: anywhere;
 }
 .track {
-  background: #e2f1ee;
+  background: light-dark(#e2f1ee, #193e39);
   height: 9px;
   border-radius: 10px;
   overflow: hidden;
@@ -336,8 +336,8 @@
   overflow-wrap: anywhere;
 }
 .controls .breakdown:is(:hover, [aria-pressed="true"]) {
-  background: #edf6f1;
-  color: #17433a;
+  background: light-dark(#edf6f1, #203e31);
+  color: light-dark(#17433a, #83e3d4);
 }
 .breakdown :is(strong, span:last-child) {
   text-align: right;
@@ -348,7 +348,7 @@
 .transfer .receipt {
   display: flex;
   align-items: center;
-  color: #8d4312;
+  color: light-dark(#8d4312, #ffb285);
   transition: color 0.2s;
 }
 .receipt svg {
@@ -361,7 +361,7 @@
     margin-right 0.18s;
 }
 .receipt[data-confirmed="true"] {
-  color: #0c6757;
+  color: light-dark(#0c6757, #83e3d4);
 }
 .receipt[data-confirmed="true"] svg {
   opacity: 1;
