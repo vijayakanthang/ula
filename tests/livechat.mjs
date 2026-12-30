@@ -76,14 +76,20 @@ try {
   assert.equal(snapshot.code, undefined);
   assert.equal(snapshot.self, me);
 
+  if (process.env.ULA_TRIP_EVENTS === "invalidate") {
+    const signal = await b.context.request.get(url + "&events=1");
+    assert.equal(
+      await signal.text(),
+      "retry: 800\n: ready\n\nevent: changed\ndata: {}\n\n",
+    );
+  }
+
   async function open(c) {
     const page = await c.context.newPage();
-    await page.addInitScript((t) => localStorage.setItem("ula-last", t), id);
     const connected = page.waitForResponse(
       (r) => r.url().includes("/api/chat?") && r.status() === 200,
     );
-    await page.goto("/#Chat");
-    await connected;
+    await Promise.all([page.goto("/trips/" + id + "/chat"), connected]);
     await page.getByRole("log").waitFor();
     return page;
   }
@@ -135,7 +141,7 @@ try {
   const subscribed = desktop.waitForResponse(
     (r) => r.url().includes("mode=workspace") && r.status() === 200,
   );
-  await desktop.locator('.tripTools [data-page="Members"]').click();
+  await desktop.getByRole("button", { name: "Trip members" }).click();
   await subscribed;
   await a.api("update", {
     id,

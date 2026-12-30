@@ -405,6 +405,7 @@ export default function App({
         trip: id,
         since: String(liveRevision ?? 0),
         mode: chat ? "chat" : "workspace",
+        events: "1",
       });
       const source = new EventSource("/api/chat?" + params);
       stream = source;
@@ -420,6 +421,21 @@ export default function App({
           if (!busy.current) refresh(true).catch(() => {});
         }
       };
+      // Invalidation carries no trip data. A new authenticated read checks
+      // membership and reapplies privacy filters. On a busy or failed read,
+      // EventSource reconnects with the unchanged revision and retries.
+      let refreshing = false;
+      source.addEventListener("changed", async () => {
+        if (stream !== source || busy.current || refreshing) return;
+        refreshing = true;
+        try {
+          await refresh(true);
+        } catch {
+          if (stream === source) lastStreamOpen.current = 0;
+        } finally {
+          refreshing = false;
+        }
+      });
       source.addEventListener("revoked", () => {
         if (stream !== source) return;
         close();

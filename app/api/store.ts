@@ -1,3 +1,4 @@
+import { mediaMode, getMedia, putMedia, deleteMedia } from "./privateMedia";
 import { getStore } from "@netlify/blobs";
 import {
   mkdirSync,
@@ -67,7 +68,10 @@ export async function save(key: string, data: unknown, etag?: string) {
 
 export async function discard(key: string) {
   if (!/^media-[a-z0-9-]+$/i.test(key)) throw Error();
-  for (const id of [...sizes.map((size) => variantKey(key, size)), key]) {
+  const ids = sizes.map((size) => variantKey(key, size));
+  // Keep metadata available to the sweeper until both stores have been cleared.
+  if (mediaMode() !== "legacy") await deleteMedia(ids);
+  for (const id of [...ids, key]) {
     if (hosted) await bucket().delete(id);
     else rmSync(folder() + id, { force: true });
   }
@@ -91,12 +95,17 @@ function variantKey(key: string, size: Size) {
 }
 export async function saveVariant(key: string, size: Size, bytes: Buffer) {
   const id = variantKey(key, size);
+  if (mediaMode() !== "legacy") await putMedia(id, bytes);
   if (hosted)
     await bucket().set(id, new Uint8Array(bytes).buffer, { onlyIfNew: true });
   else writeFileSync(folder() + id, bytes);
 }
 export async function variant(key: string, size: Size) {
   const id = variantKey(key, size);
+  if (mediaMode() === "supabase") {
+    const bytes = await getMedia(id);
+    if (bytes) return bytes;
+  }
   if (hosted) return bucket().get(id, { type: "arrayBuffer" });
   try {
     return new Uint8Array(readFileSync(folder() + id)).buffer;

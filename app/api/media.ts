@@ -1,3 +1,4 @@
+import { mediaMode } from "./privateMedia";
 import sharp from "sharp";
 import { variant, saveVariant } from "./store";
 import { createHash } from "node:crypto";
@@ -37,6 +38,9 @@ export async function stage(
   const imageSource = sharp(bytes, { limitInputPixels: 16000000 }).rotate();
   const meta = await imageSource.metadata();
   check(meta.format === "jpeg");
+  // Make interrupted object uploads discoverable by sweep(). This marker
+  // cannot be attached until all three derivatives have been stored.
+  if (mediaMode() !== "legacy") await save(key, { pending: true });
   for (const [size, width] of [
     ["thumb", 320],
     ["card", 800],
@@ -49,7 +53,22 @@ export async function stage(
       .toBuffer();
     await saveVariant(key, size, output);
   }
-  await save(key, { owner, revision: trip.revision, photo, binary: true });
+  const record = { owner, revision: trip.revision, photo, binary: true };
+  const existing = mediaMode() !== "legacy" ? await read(key) : null;
+  if (
+    !(await save(
+      key,
+      record,
+      existing?.data.pending ? existing.etag : undefined,
+    ))
+  ) {
+    const committed = (await read(key))?.data;
+    check(
+      committed?.owner === owner &&
+        committed.photo === photo &&
+        committed.revision === trip.revision,
+    );
+  }
   return key;
 }
 

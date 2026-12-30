@@ -53,3 +53,7 @@ The main-only **Ula discovery index** workflow initializes the two published gal
 Guest discovery still lists source keys. A warm server can reuse a sample for up to one minute only after exact projection comparison and a matching strong Netlify source ETag on each request. Missing versions, changed records, unavailable Supabase, signed-in requests and direct reads use the original store. Set `ULA_SAMPLE_INDEX=off` and redeploy to disable this optimization without deleting data.
 
 A host with a public profile may explicitly feature up to eight public listings. Following activity is on demand. Hiding a profile clears featured links. Viewing a featured trip still requires a current publication and active host.
+
+## Ula 2.1 staging
+
+[Trip migration rehearsal](docs/TRIP_STAGING.md) · [Private photo storage](docs/MEDIA.md) · [Trip update experiment](docs/TRIP_EVENTS.md)
