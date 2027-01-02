@@ -745,7 +745,24 @@ function Library({
                           <span className="muted">
                             <CalendarDays size={15} />{" "}
                             {t.start
-                              ? date(t.start) + " – " + date(t.end)
+                              ? (() => {
+                                  const days = Math.max(
+                                    1,
+                                    Math.round(
+                                      (Date.parse(t.end + "T12:00:00Z") -
+                                        Date.parse(t.start + "T12:00:00Z")) /
+                                        dayMs,
+                                    ) + 1,
+                                  );
+                                  return (
+                                    date(t.start) +
+                                    " – " +
+                                    date(t.end) +
+                                    " (" +
+                                    days +
+                                    (days === 1 ? " day)" : " days)")
+                                  );
+                                })()
                               : "Dates flexible"}{" "}
                             · <Users size={15} /> {crew.length}
                           </span>

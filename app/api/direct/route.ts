@@ -77,13 +77,15 @@ export async function GET(req: NextRequest) {
     messages(user.id, c.peer),
     messages(c.peer, user.id),
   ]);
-  return reply({ messages: history.flat().sort((a, b) => a.time - b.time) });
+  return reply({
+    messages: history
+      .flat()
+      .sort((a, b) => a.time - b.time || a.id.localeCompare(b.id)),
+  });
 }
 export async function POST(req: NextRequest) {
-  if (
-    req.headers.get("content-type") !== "application/json" ||
-    req.headers.get("sec-fetch-site") === "cross-site"
-  )
+  const ct = (req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  if (ct !== "application/json" || req.headers.get("sec-fetch-site") === "cross-site")
     return reply({}, 403);
   const { user } = await identify(req);
   if (!user) return reply({}, 401);
@@ -95,7 +97,8 @@ export async function POST(req: NextRequest) {
   const key = "direct-" + user.id;
   const record = await read(key);
   const sent: Sent[] = record?.data ?? [];
-  if (sent.some((m) => m.id === id)) return reply({ id });
+  const existing = sent.find((m) => m.id === id);
+  if (existing) return existing.to === c.peer ? reply({ id }) : reply({}, 409);
   const time = Date.now();
   if (sent.filter((m) => time - m.time < 60000).length >= 30)
     return reply({}, 429);

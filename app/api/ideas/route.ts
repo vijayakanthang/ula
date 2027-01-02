@@ -128,10 +128,8 @@ async function handle(req: NextRequest) {
     });
   }
   if (!uid) return fail("Sign in to contribute.", 401);
-  if (
-    req.headers.get("content-type") !== "application/json" ||
-    req.headers.get("sec-fetch-site") === "cross-site"
-  )
+  const ct = (req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  if (ct !== "application/json" || req.headers.get("sec-fetch-site") === "cross-site")
     return fail("Same-site requests only", 403);
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return fail("Check your message and try again.");

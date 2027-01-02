@@ -527,10 +527,11 @@ export default function Discovery({
 
   // Search and filters cover the entire directory, including matches on later pages.
   const needMore =
-    !!hasSearch ||
-    filters.sort !== defaults.sort ||
-    open ||
-    matching.length === 0;
+    !savedOnly &&
+    (!!hasSearch ||
+      filters.sort !== defaults.sort ||
+      open ||
+      matching.length === 0);
   useEffect(() => {
     if (needMore && more === "idle" && loadMore) loadMore();
   }, [needMore, more, loadMore]);
@@ -576,14 +577,6 @@ export default function Discovery({
             <h1>Explore</h1>
             <button
               type="button"
-              aria-label={map ? "Grid view" : "Map view"}
-              title={map ? "Grid view" : "Map view"}
-              onClick={() => setMap(!map)}
-            >
-              {map ? <Grid2X2 /> : <MapIcon />}
-            </button>
-            <button
-              type="button"
               aria-label={
                 signedIn ? "Saved to account" : "Saved on this device"
               }
@@ -597,6 +590,14 @@ export default function Discovery({
               }}
             >
               <Bookmark fill={savedOnly ? "currentColor" : "none"} />
+            </button>
+            <button
+              type="button"
+              aria-label={map ? "Grid view" : "Map view"}
+              title={map ? "Grid view" : "Map view"}
+              onClick={() => setMap(!map)}
+            >
+              {map ? <Grid2X2 /> : <MapIcon />}
             </button>
           </div>
           <div className={s.tools}>
