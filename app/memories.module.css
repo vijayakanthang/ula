@@ -474,3 +474,31 @@ button.cover {
     padding: 3px 5px;
   }
 }
+.album .days select {
+  width: auto;
+  max-width: 150px;
+  flex: none;
+  min-height: 44px;
+  border-radius: 25px;
+  font-size: 16px;
+}
+.album .dayLabel {
+  grid-column: 1/-1;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 12px 0 6px;
+}
+.dayLabel small {
+  color: var(--muted);
+  font:
+    500 13px "Plus Jakarta Sans Variable",
+    sans-serif;
+}
+.details .download {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: inherit;
+}

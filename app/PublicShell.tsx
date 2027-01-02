@@ -3,7 +3,7 @@ import { usePathname } from "next/navigation";
 import GlassNav from "./GlassNav";
 import Theme from "./Theme";
 import { useEffect, useState } from "react";
-import { Bell, Search } from "lucide-react";
+import { Bell, MessagesSquare, Search } from "lucide-react";
 import type { Session } from "./contracts";
 import s from "./publicShell.module.css";
 export default function PublicShell({
@@ -81,35 +81,62 @@ export default function PublicShell({
         </div>
         <GlassNav active={active} signedIn={!!user} activity={activity} />
       </aside>
-      <header>
-        <Theme compact />
-        {brand}
-        {activity}
-        <button
-          type="button"
-          aria-label="Search trips"
-          onClick={() => {
-            const field = document.getElementById("discovery-search");
-            if (!field) location.assign("/explore?search=1");
-            else {
-              field.scrollIntoView({ block: "center" });
-              field.focus({ preventScroll: true });
-            }
-          }}
-        >
-          <Search />
-        </button>
-        <a
-          className={user ? s.signed : s.sign}
-          href={account}
-          aria-label={user ? "My account" : undefined}
-        >
-          {avatar || "Sign in"}
-        </a>
-      </header>
+      {path === "/" ? (
+        <header>
+          {brand}
+          {activity || (
+            <a
+              className={s.activity}
+              href="/login?returnTo=%2Factivity"
+              aria-label="Notifications"
+            >
+              <Bell />
+            </a>
+          )}
+          <a
+            className={s.activity}
+            href={user ? "/chat" : "/login?returnTo=%2Fchat"}
+            aria-label="Messages"
+          >
+            <MessagesSquare />
+          </a>
+        </header>
+      ) : path === "/explore" ? null : (
+        <header>
+          <Theme compact />
+          {brand}
+          {activity}
+          <button
+            type="button"
+            aria-label="Search trips"
+            onClick={() => {
+              const field = document.getElementById("discovery-search");
+              if (!field) location.assign("/explore?search=1");
+              else {
+                field.scrollIntoView({ block: "center" });
+                field.focus({ preventScroll: true });
+              }
+            }}
+          >
+            <Search />
+          </button>
+          <a
+            className={user ? s.signed : s.sign}
+            href={account}
+            aria-label={user ? "My account" : undefined}
+          >
+            {avatar || "Sign in"}
+          </a>
+        </header>
+      )}
       <main>
         {children}
         <footer className={s.resources}>
+          {(path === "/" || path === "/explore") && (
+            <div className={s.mobileTheme}>
+              <Theme compact />
+            </div>
+          )}
           <a href="/about">About Ula</a>
           <a href="/destinations/pondicherry">Pondicherry guide</a>
           <a href="/destinations/kodaikanal">Kodaikanal guide</a>

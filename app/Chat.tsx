@@ -609,8 +609,10 @@ export default function Chat({ trip, me, update, go }: Props) {
                         start &&
                         touch.clientX - start.x > 55 &&
                         Math.abs(touch.clientY - start.y) < 30
-                      )
+                      ) {
+                        e.stopPropagation();
                         startReply(m);
+                      }
                     }}
                     className={mine ? s.mine : s.other}
                   >

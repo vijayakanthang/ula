@@ -14,9 +14,9 @@ for (const width of [390, 1366]) {
     await expect(page.locator(".bottom :is(button,a)")).toHaveText([
       "Home",
       "Explore",
-      "Create",
+      "Chat",
       "My Trips",
-      "Profile",
+      "Account",
     ]);
     await tools.getByText("Money").click();
     await button("Filters").click();

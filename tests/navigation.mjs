@@ -37,6 +37,7 @@ try {
   await host.getByLabel("Destination").fill("Coorg");
   await button(host, "Continue").click();
   await button(host, "Skip").click();
+  await button(host, "Continue").click();
   await button(host, "Create trip").click();
   await host.locator(".hero").waitFor();
   const snapshot = await host.request.post("/api", {
@@ -53,14 +54,16 @@ try {
   await guest.getByText(/Led by Traveler/).waitFor();
   await button(guest, "Join trip").click();
   await guest.locator(".hero").waitFor();
-  assert.deepEqual(await guest.locator(".bottom button").allTextContents(), [
+  assert.deepEqual(await guest.locator(".bottom a").allTextContents(), [
+    "Home",
     "Explore",
-    "My trips",
+    "Chat",
+    "My Trips",
     "Account",
   ]);
   assert.equal(
     await guest.locator(".bottom [aria-current]").innerText(),
-    "My trips",
+    "My Trips",
   );
   await button(guest.locator(".tripTools"), "Chat").click();
   await guest.getByRole("log").waitFor();
@@ -68,7 +71,7 @@ try {
   await button(guest, "Back to trip").click();
   await guest.locator(".hero").waitFor();
   await button(guest.locator(".tripTools"), "Money").click();
-  await guest.waitForURL("**#Money");
+  await guest.waitForURL("**/money");
   await guest.goBack();
   await guest.locator(".hero").waitFor();
   console.log(

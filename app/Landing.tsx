@@ -31,20 +31,6 @@ export default function Home({
   return legacy ? (
     <Workspace />
   ) : (
-    <>
-      <link
-        rel="preload"
-        as="image"
-        href="/hills-mobile.webp"
-        media="(max-width: 628px)"
-      />
-      <link
-        rel="preload"
-        as="image"
-        href="/hills.webp"
-        media="(min-width: 629px)"
-      />
-      <Feed initial={initial} enabled={legacy === false} />
-    </>
+    <Feed initial={initial} enabled={legacy === false} />
   );
 }

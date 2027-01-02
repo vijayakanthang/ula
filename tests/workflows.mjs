@@ -41,7 +41,9 @@ async function exercise(viewport) {
     await button("Account").click();
     await button("Create account").click();
     await page.getByLabel("Name", { exact: true }).fill("Nila");
-    await page.getByLabel("Username or email").fill(crypto.randomUUID() + "@example.org");
+    await page
+      .getByLabel("Username or email")
+      .fill(crypto.randomUUID() + "@example.org");
     await page
       .getByLabel("Password", { exact: true })
       .fill(crypto.randomUUID());
@@ -54,6 +56,7 @@ async function exercise(viewport) {
     await page.getByLabel("Destination").fill("Munnar");
     await button("Continue").click();
     await page.getByLabel("Guest names").fill("Arun");
+    await button("Continue").click();
     await button("Continue").click();
     await content.getByText("Dates flexible").waitFor();
     await button("Create trip").click();
@@ -116,6 +119,9 @@ async function exercise(viewport) {
     assert.equal(await snack.count(), 0);
 
     await nav("Plan");
+    const itineraryFirst = button("Itinerary");
+    if ((await itineraryFirst.getAttribute("aria-expanded")) === "false")
+      await itineraryFirst.click();
     await button("Add stop").first().click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Title").fill("Lake walk");
@@ -123,7 +129,13 @@ async function exercise(viewport) {
     await check(button("Edit Lake walk"), "Itinerary");
     await page.reload({ waitUntil: "networkidle" });
     await nav("Plan");
-    await check(page.getByText("Lake walk", { exact: true }), "Saved itinerary");
+    const itinerarySecond = button("Itinerary");
+    if ((await itinerarySecond.getAttribute("aria-expanded")) === "false")
+      await itinerarySecond.click();
+    await check(
+      page.getByText("Lake walk", { exact: true }),
+      "Saved itinerary",
+    );
     await nav("Money");
     await button("Personal").click();
     await check(snack, "Saved personal spending");

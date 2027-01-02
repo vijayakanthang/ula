@@ -185,3 +185,13 @@
   font-weight: 700;
   margin-bottom: 10px;
 }
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.jump button {
+  min-height: 44px;
+  color: light-dark(#096e65, #83e3d4);
+  border-radius: 24px;
+}

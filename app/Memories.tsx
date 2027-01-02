@@ -1,11 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
   Camera,
+  Download,
   Play,
   Check,
   Earth,
@@ -457,6 +458,9 @@ function Album({ trip, me, update, go }: Props) {
     }
   });
   const [favError, setFavError] = useState(false);
+  const [mine, setMine] = useState(false);
+  const [place, setPlace] = useState("");
+  const places = [...new Set(photos.map((p) => p.place).filter(Boolean))];
   const [onlyFavourites, showFavourites] = useState(false);
   const [zoom, setZoom] = useState(false);
   function favourite(id: string) {
@@ -474,7 +478,10 @@ function Album({ trip, me, update, go }: Props) {
   const filtered = photos
     .filter(
       (p) =>
-        (!day || p.day === day) && (!onlyFavourites || favourites.has(p.id)),
+        (!day || p.day === day) &&
+        (!mine || p.author === me.id) &&
+        (!place || p.place === place) &&
+        (!onlyFavourites || favourites.has(p.id)),
     )
     .sort((a, b) => a.day - b.day);
   const [replay, setReplay] = useState(false);
@@ -514,6 +521,8 @@ function Album({ trip, me, update, go }: Props) {
         close={close}
         save={(added) => {
           showFavourites(false);
+          setMine(false);
+          setPlace("");
           update({ photos: [...added, ...photos] });
           setDraftError(false);
           setOfferId(Number(added[0].price) > 0 ? added[0].id : "");
@@ -544,7 +553,9 @@ function Album({ trip, me, update, go }: Props) {
         <div>
           <h2>Trip album</h2>
           <small className="muted" aria-live="polite">
-            {day || onlyFavourites ? filtered.length + " of " : ""}
+            {day || onlyFavourites || mine || place
+              ? filtered.length + " of "
+              : ""}
             {photos.length} {photos.length === 1 ? "photo" : "photos"}
           </small>
         </div>
@@ -662,6 +673,21 @@ function Album({ trip, me, update, go }: Props) {
       </details>
       {photos.length > 0 && (
         <div className={s.days} role="group" aria-label="Filter photos by day">
+          <button aria-pressed={mine} onClick={() => setMine(!mine)}>
+            Mine
+          </button>
+          {(places.length > 0 || place) && (
+            <select
+              aria-label="Filter photos by place"
+              value={place}
+              onChange={(e) => setPlace(e.target.value)}
+            >
+              <option value="">All places</option>
+              {[...new Set([...places, place])].filter(Boolean).map((p) => (
+                <option key={p}>{p}</option>
+              ))}
+            </select>
+          )}
           <button
             aria-label="Favourites"
             aria-pressed={onlyFavourites}
@@ -700,12 +726,21 @@ function Album({ trip, me, update, go }: Props) {
               ? day
                 ? `No favourites for day ${day} yet`
                 : "No favourites yet"
-              : day
-                ? `No photos for day ${day} yet`
-                : "Your album is empty"}
+              : mine || place
+                ? "No matching photos"
+                : day
+                  ? `No photos for day ${day} yet`
+                  : "Your album is empty"}
           </h3>
-          {onlyFavourites ? (
-            <button onClick={() => showFavourites(false)}>
+          {onlyFavourites || mine || place ? (
+            <button
+              onClick={() => {
+                showFavourites(false);
+                setMine(false);
+                setPlace("");
+                setDay(0);
+              }}
+            >
               Show all photos
             </button>
           ) : (
@@ -732,37 +767,54 @@ function Album({ trip, me, update, go }: Props) {
         />
       )}
       <div className={s.gallery} key={day + ":" + onlyFavourites}>
-        {filtered.map((p) => (
-          <button
-            key={p.id}
-            className={s.cover}
-            aria-label="View full photo"
-            aria-description={p.title || "Day " + p.day}
-            aria-haspopup="dialog"
-            onClick={() => {
-              setZoom(false);
-              setFull(p.id);
-            }}
-          >
-            <img
-              loading="lazy"
-              decoding="async"
-              src={thumbnail(p.src)}
-              alt={p.title || "Trip photo"}
-            />
-            {favourites.has(p.id) && (
-              <span className={s.favourite}>
-                <Star size={15} fill="currentColor" />
-              </span>
+        {filtered.map((p, index) => (
+          <Fragment key={p.id}>
+            {filtered[index - 1]?.day !== p.day && (
+              <h3 className={s.dayLabel}>
+                Day {p.day}
+                {trip.start && (
+                  <small>
+                    {new Date(
+                      Date.parse(trip.start) + (p.day - 1) * 86400000,
+                    ).toLocaleDateString("en-GB", {
+                      day: "numeric",
+                      month: "long",
+                      timeZone: "UTC",
+                    })}
+                  </small>
+                )}
+              </h3>
             )}
-            <span>Day {p.day}</span>
-            {story?.photoIds.includes(p.id) && p.consent && (
-              <span className={s.published}>
-                <Earth size={13} />
-                Public
-              </span>
-            )}
-          </button>
+            <button
+              key={p.id}
+              className={s.cover}
+              aria-label="View full photo"
+              aria-description={p.title || "Day " + p.day}
+              aria-haspopup="dialog"
+              onClick={() => {
+                setZoom(false);
+                setFull(p.id);
+              }}
+            >
+              <img
+                loading="lazy"
+                decoding="async"
+                src={thumbnail(p.src)}
+                alt={p.title || "Trip photo"}
+              />
+              {favourites.has(p.id) && (
+                <span className={s.favourite}>
+                  <Star size={15} fill="currentColor" />
+                </span>
+              )}
+              {story?.photoIds.includes(p.id) && p.consent && (
+                <span className={s.published}>
+                  <Earth size={13} />
+                  Public
+                </span>
+              )}
+            </button>
+          </Fragment>
         ))}
       </div>
       <dialog
@@ -853,6 +905,14 @@ function Album({ trip, me, update, go }: Props) {
                 <div className={s.details}>
                   <div className={s.between}>
                     <strong>{name(p.author)}</strong>
+                    <a
+                      className={s.download}
+                      href={p.src}
+                      download
+                      aria-label="Download photo"
+                    >
+                      <Download size={18} />
+                    </a>
                     <button
                       aria-label={
                         favourites.has(p.id)
@@ -874,7 +934,12 @@ function Album({ trip, me, update, go }: Props) {
                         onClick={() => {
                           if (confirm("Delete this photo and its comments?")) {
                             dialog.current?.close();
-                            if (photos.length === 1) setDay(0);
+                            if (photos.length === 1) {
+                              setDay(0);
+                              setPlace("");
+                              setMine(false);
+                              showFavourites(false);
+                            }
                             change(p, null);
                           }
                         }}

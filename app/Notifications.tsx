@@ -11,7 +11,7 @@ type SocialInbox = {
   inbox: {
     time: number;
     thread: string;
-    kind: "reply" | "question" | "interest";
+    kind: "story" | "reply" | "question" | "interest";
   }[];
 };
 type Entry = {
@@ -277,9 +277,11 @@ function Inbox({ session, trip, go, act }: Shared) {
                   key={i}
                   className={s.entry}
                   href={
-                    a.kind === "question"
-                      ? "/trips/open/" + a.thread + "#questions"
-                      : "/ideas#idea-" + a.thread
+                    a.kind === "story"
+                      ? "/trips/public/" + a.thread + "#questions"
+                      : a.kind === "question"
+                        ? "/trips/open/" + a.thread + "#questions"
+                        : "/ideas#idea-" + a.thread
                   }
                 >
                   <span
@@ -288,11 +290,13 @@ function Inbox({ session, trip, go, act }: Shared) {
                     aria-label={a.time > social.seen ? "Unread" : "Read"}
                   />
                   <span>
-                    {a.kind === "interest"
-                      ? "Someone is interested in your idea"
-                      : a.kind === "reply"
-                        ? "A traveller replied to your idea"
-                        : "New question on your open trip"}
+                    {a.kind === "story"
+                      ? "New activity on your travelogue"
+                      : a.kind === "interest"
+                        ? "Someone is interested in your idea"
+                        : a.kind === "reply"
+                          ? "A traveller replied to your idea"
+                          : "New question on your open trip"}
                     <small>{new Date(a.time).toLocaleString("en-IN")}</small>
                   </span>
                   <ChevronRight size={18} />

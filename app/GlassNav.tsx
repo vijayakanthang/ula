@@ -4,6 +4,8 @@ import {
   House,
   Compass,
   Plus,
+  MessageCircle,
+  Images,
   BriefcaseBusiness,
   UserRound,
   Bell,
@@ -19,9 +21,9 @@ import {
 const main = [
   ["Home", "/", House],
   ["Explore", "/explore", Compass],
-  ["Create", "", Plus],
+  ["Chat", "/chat", MessageCircle],
   ["My Trips", "/trips", BriefcaseBusiness],
-  ["Profile", "/profile", UserRound],
+  ["Account", "/profile", UserRound],
 ] as const;
 const actions = [
   [
@@ -54,14 +56,13 @@ export default function GlassNav({
 }: {
   mobile?: boolean;
   signedIn: boolean;
-  active: (typeof main)[number][0] | "Activity" | "Settings" | "Saved";
+  active:
+    (typeof main)[number][0] | "Profile" | "Activity" | "Settings" | "Saved";
   activity?: ReactNode;
   inert?: boolean;
 }) {
   const gate = (url: string) =>
     signedIn ? url : "/login?returnTo=" + encodeURIComponent(url);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState(false);
   // Touch browsers may defer :active until release. Keep navigation on click.
   const [pressed, setPressed] = useState<string>();
   const release = () => setPressed(undefined);
@@ -85,40 +86,27 @@ export default function GlassNav({
         aria-label={mobile ? "Main navigation" : "Global"}
         inert={inert}
       >
-        {main.map(([label, url, Icon]) =>
-          url ? (
-            <a
-              key={label}
-              {...feedback(label)}
-              aria-label={label}
-              title={label}
-              href={
-                url.startsWith("/trips") || url === "/profile" ? gate(url) : url
-              }
-              aria-current={active === label ? "page" : undefined}
-            >
-              <Icon aria-hidden />
-              <span>{label}</span>
-            </a>
-          ) : (
-            <button
-              key={label}
-              {...feedback(label)}
-              type="button"
-              title={label}
-              aria-label={label}
-              aria-haspopup="dialog"
-              className="createAction"
-              onClick={() => {
-                setOpen(true);
-                dialog.current?.showModal();
-              }}
-            >
-              <Icon aria-hidden />
-              <span>{label}</span>
-            </button>
-          ),
-        )}
+        {main.map(([label, url, Icon]) => (
+          <a
+            key={label}
+            {...feedback(label)}
+            aria-label={label}
+            title={label}
+            href={
+              url.startsWith("/trips") || url === "/profile" || url === "/chat"
+                ? gate(url)
+                : url
+            }
+            aria-current={
+              (active === "Profile" ? "Account" : active) === label
+                ? "page"
+                : undefined
+            }
+          >
+            <Icon aria-hidden />
+            <span>{label}</span>
+          </a>
+        ))}
         {!mobile && (
           <>
             {activity ||
@@ -154,6 +142,28 @@ export default function GlassNav({
           </>
         )}
       </nav>
+    </>
+  );
+}
+export function CreateMenu({ trips }: { trips: import("./model").Trip[] }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  const [publish, setPublish] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="Create"
+        aria-haspopup="dialog"
+        className="tripFab"
+        onClick={() => {
+          setPublish(false);
+          setOpen(true);
+          dialog.current?.showModal();
+        }}
+      >
+        <Plus />
+      </button>
       <dialog
         ref={dialog}
         className="createSheet"
@@ -166,7 +176,11 @@ export default function GlassNav({
         {open && (
           <section>
             <header>
-              <h2>What are we planning?</h2>
+              <h2>
+                {publish
+                  ? "Share a travel experience"
+                  : "What are we planning?"}
+              </h2>
               <button
                 autoFocus
                 aria-label="Close creation menu"
@@ -175,20 +189,54 @@ export default function GlassNav({
                 <X />
               </button>
             </header>
-            {actions.map(([title, description, url, Icon]) => (
-              <a
-                key={title}
-                href={gate(url)}
-                onClick={() => dialog.current?.close()}
-              >
-                <Icon />
-                <span>
-                  <strong>{title}</strong>
-                  {description}
-                </span>
-                <ChevronRight size={18} />
-              </a>
-            ))}
+            {publish ? (
+              <>
+                <p>
+                  Choose a trip to select memories, review consent and publish a
+                  travelogue.
+                </p>
+                {trips.map((t) => (
+                  <a key={t.id} href={"/trips/" + t.id + "/memories"}>
+                    {t.name}
+                    <ChevronRight />
+                  </a>
+                ))}
+                {!trips.length && <a href="/trips/new">Plan your first trip</a>}
+                <button onClick={() => setPublish(false)}>Back</button>
+              </>
+            ) : (
+              <>
+                {actions.map(([title, description, url, Icon]) => (
+                  <a
+                    key={title}
+                    href={url}
+                    onClick={() => dialog.current?.close()}
+                  >
+                    <Icon />
+                    <span>
+                      <strong>{title}</strong>
+                      {description}
+                    </span>
+                    <ChevronRight size={18} />
+                  </a>
+                ))}
+                <button
+                  className="shareExperience"
+                  onClick={() => setPublish(true)}
+                >
+                  <Images /> Share a travel experience{" "}
+                  <ChevronRight size={18} />
+                </button>
+                <a href="/ideas?compose=1&question=1">
+                  <MessageCircle />
+                  <span>
+                    <strong>Ask a travel question</strong>Get advice from
+                    travellers
+                  </span>
+                  <ChevronRight size={18} />
+                </a>
+              </>
+            )}
           </section>
         )}
       </dialog>

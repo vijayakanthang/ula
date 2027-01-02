@@ -13,10 +13,8 @@ import {
   ArrowRight,
   BadgeCheck,
   Bookmark,
-  Lightbulb,
-  Sparkles,
+  Map as MapIcon,
   Grid2X2,
-  Rows2,
   Share2,
   Check,
   CalendarDays,
@@ -138,7 +136,7 @@ function Card({
   saving: boolean;
   toggle: (entry: Entry) => void;
 }) {
-  const { story, preview, item, days, daily, place, path } = entry;
+  const { story, preview, item, days, place, path } = entry;
   const [shareStatus, setShareStatus] = useState("");
   useEffect(() => {
     if (!shareStatus) return;
@@ -171,7 +169,7 @@ function Card({
       <Link prefetch={false} className={s.view} href={path}>
         <div className={s.cover}>
           <ViewTransition
-            name={"cover-" + entry.id}
+            name={"cover-" + entry.id + (preview ? "-open" : "")}
             share="journey"
             default="none"
           >
@@ -188,8 +186,7 @@ function Card({
           </ViewTransition>
           {preview ? (
             <span className={s.open}>
-              Open Trip · {preview.seats}{" "}
-              {preview.seats === 1 ? "seat" : "seats"} left
+              {preview.seats} {preview.seats === 1 ? "seat" : "seats"} left
             </span>
           ) : (
             story?.verified && (
@@ -198,32 +195,13 @@ function Card({
               </span>
             )
           )}
-          <span className={s.cost}>
-            {rupees(daily ?? item.cost)}{" "}
-            <small>/ person{daily != null ? " / day" : ""}</small>
-          </span>
         </div>
         <div className={s.body}>
-          <div className={s.place}>
-            <MapPin size={16} />
-            {place}
-            <svg
-              width="62"
-              height="23"
-              aria-hidden="true"
-              viewBox="0 0 62 23"
-              fill="none"
-            >
-              <path
-                d="M5 16C20 -20 40 44 57 6"
-                stroke="currentColor"
-                strokeDasharray="3 3"
-              />
-              <circle cx="5" cy="16" r="3" fill="currentColor" />
-              <circle cx="57" cy="6" r="3" fill="currentColor" />
-            </svg>
-          </div>
           <h3>{item.title}</h3>
+          <span className={s.cost}>
+            {rupees(item.cost)} <small>/ person{preview ? " est." : ""}</small>
+          </span>
+          <div className={s.place}>{place}</div>
           <div className={s.meta}>
             {days > 0 && (
               <span>
@@ -309,23 +287,9 @@ export default function Discovery({
   loading: boolean;
   error: boolean;
 }) {
-  const [layout, setLayout] = useState<"grid" | "feed" | null>(null);
-  const [narrow, setNarrow] = useState(false);
-  const layoutKey = directory ? "ula-explore-layout" : "ula-home-layout";
-  useEffect(() => {
-    const media = matchMedia("(max-width: 628px)");
-    const resize = () => setNarrow(media.matches);
-    resize();
-    media.addEventListener("change", resize);
-    try {
-      const value = localStorage.getItem(layoutKey);
-      setLayout(value === "feed" || value === "grid" ? value : null);
-    } catch {
-      // The selected view remains usable without persistent storage.
-    }
-    return () => media.removeEventListener("change", resize);
-  }, [layoutKey]);
-  const view = layout ?? (narrow ? "feed" : "grid");
+  const [map, setMap] = useState(false);
+  const [stories, setStories] = useState(false);
+  const layout = directory ? "grid" : "feed";
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [vibe, setVibe] = useState(0);
@@ -427,6 +391,8 @@ export default function Discovery({
       setVibe(saved.vibe);
       setFilters(saved.filters);
       setOpen(saved.open);
+      setStories(!!saved.stories);
+      setMap(!!saved.map);
       setSavedOnly(!!saved.savedOnly);
       setPersonal(!!saved.personal);
     } else if (directory) {
@@ -447,6 +413,8 @@ export default function Discovery({
           vibe,
           filters,
           open,
+          stories,
+          map,
           savedOnly,
           personal,
         },
@@ -470,14 +438,14 @@ export default function Discovery({
   const list = useMemo(
     () =>
       session.listings.flatMap((l) =>
-        summary(l, inOpen || (!directory && !l.story)),
+        inOpen
+          ? summary(l, true)
+          : stories
+            ? summary(l, false)
+            : [...summary(l, false), ...summary(l, true)],
       ),
-    [session.listings, inOpen, directory],
+    [session.listings, inOpen, stories],
   );
-  const openTrips =
-    !directory && !hasSearch
-      ? session.listings.flatMap((l) => summary(l, true)).slice(0, 6)
-      : [];
   const interests = useMemo(() => {
     const seeds = list.filter(
       (e) => bookmarks.has(e.path) || recent.includes(e.path),
@@ -549,17 +517,21 @@ export default function Discovery({
     .sort((a, b) => {
       if (filters.sort === "Popular")
         return (b.story?.clones ?? 0) - (a.story?.clones ?? 0);
+      if (filters.sort === "Shortest first")
+        return (a.days || Infinity) - (b.days || Infinity);
+      if (filters.sort === "Lowest total") return a.item.cost - b.item.cost;
       if (open || filters.sort === "Lowest budget")
         return (a.daily ?? a.item.cost) - (b.daily ?? b.item.cost);
       return (b.story?.publishedAt ?? 0) - (a.story?.publishedAt ?? 0);
     });
-  const showRail = openTrips.length > 0 && matching.some((e) => e.story);
+
   // Search and filters cover the entire directory, including matches on later pages.
   const needMore =
-    !!hasSearch ||
-    filters.sort !== defaults.sort ||
-    open ||
-    matching.length === 0;
+    !savedOnly &&
+    (!!hasSearch ||
+      filters.sort !== defaults.sort ||
+      open ||
+      matching.length === 0);
   useEffect(() => {
     if (needMore && more === "idle" && loadMore) loadMore();
   }, [needMore, more, loadMore]);
@@ -570,35 +542,18 @@ export default function Discovery({
     setQuery("");
     setFilters(defaults);
   };
-  const chips = (panel = false) => (
-    <div
-      className={panel ? s.pills : s.strip}
-      role="group"
-      aria-label="Trip vibes"
-    >
-      {vibes.map(
-        ({ label }, i) =>
-          (!directory || i !== 6) &&
-          !(open && i === 5) && (
-            <button
-              key={label}
-              type="button"
-              aria-pressed={vibe === i}
-              onClick={() => setVibe(i)}
-            >
-              {!directory && !panel ? (
-                <>
-                  <span aria-hidden="true">
-                    {i === 0 ? <Sparkles size={21} /> : label.split(" ")[0]}
-                  </span>
-                  {i === 0 ? label : label.slice(label.indexOf(" ") + 1)}
-                </>
-              ) : (
-                label
-              )}
-            </button>
-          ),
-      )}
+  const chips = (
+    <div className={s.pills} role="group" aria-label="Trip vibes">
+      {vibes.slice(0, open ? 5 : 6).map(({ label }, i) => (
+        <button
+          key={label}
+          type="button"
+          aria-pressed={vibe === i}
+          onClick={() => setVibe(i)}
+        >
+          {i === 0 ? label : label.slice(label.indexOf(" ") + 1)}
+        </button>
+      ))}
     </div>
   );
   const search = (
@@ -610,33 +565,40 @@ export default function Discovery({
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder={directory ? "Search trips" : "Search places or trips"}
+        placeholder="Search places or trips"
       />
     </div>
   );
   return (
-    <div className={s.discovery}>
+    <div className={s.discovery} data-surface={directory ? "explore" : "home"}>
       {directory ? (
         <section className={s.directory}>
-          <h1>Explore</h1>
-          <div className={s.switch}>
-            {["Published Travelogues", "Open Trips"].map((title, i) => (
-              <button
-                key={title}
-                aria-pressed={open === !!i}
-                onClick={() => {
-                  if (open === !!i) return;
-                  setFilters(defaults);
-                  if (vibe === 5) setVibe(0);
-                  setOpen(!!i);
-                }}
-              >
-                {title}
-              </button>
-            ))}
-            <a href="/ideas" onClick={rememberSearch}>
-              Trip ideas
-            </a>
+          <div className={s.titleBar}>
+            <h1>Explore</h1>
+            <button
+              type="button"
+              aria-label={
+                signedIn ? "Saved to account" : "Saved on this device"
+              }
+              title="Saved trips"
+              aria-pressed={savedOnly}
+              onClick={() => {
+                reset();
+                setOpen(false);
+                setStories(false);
+                setSavedOnly(!savedOnly);
+              }}
+            >
+              <Bookmark fill={savedOnly ? "currentColor" : "none"} />
+            </button>
+            <button
+              type="button"
+              aria-label={map ? "Grid view" : "Map view"}
+              title={map ? "Grid view" : "Map view"}
+              onClick={() => setMap(!map)}
+            >
+              {map ? <Grid2X2 /> : <MapIcon />}
+            </button>
           </div>
           <div className={s.tools}>
             {search}
@@ -652,35 +614,33 @@ export default function Discovery({
               {activeCount > 0 && " (" + activeCount + ")"}
             </button>
           </div>
+          <div className={s.switch}>
+            {["Trips", "Open Trips", "Itineraries"].map((title, i) => (
+              <button
+                key={title}
+                aria-pressed={i === (open ? 1 : stories ? 2 : 0)}
+                onClick={() => {
+                  setFilters(defaults);
+                  setVibe(0);
+                  setOpen(i === 1);
+                  setStories(i === 2);
+                }}
+              >
+                {title}
+              </button>
+            ))}
+          </div>
         </section>
       ) : (
-        <section className={s.hero}>
-          <h1>
-            Where’s your next <em>ula?</em>
-          </h1>
-          <p>Find travel buddies, share costs and plan together.</p>
-          {search}
-          <div className={s.cta}>
-            <a href={gate("/trips/new", signedIn)}>
-              <Plus size={18} />
-              Plan a trip
-            </a>
-            <a href={gate("/trips/join", signedIn)}>
-              <Ticket size={18} />
-              Join with code
+        <>
+          {session.user && <DiscoveryShortcut key={session.user.id} />}
+          <div className={s.titleBar}>
+            <h1>From the community</h1>
+            <a href="/ideas">
+              Trip ideas <ArrowRight size={16} />
             </a>
           </div>
-          <svg aria-hidden="true" viewBox="0 0 300 85" fill="none">
-            <path
-              d="M7 67C102 -15 175 101 117 62S190 12 268 37"
-              stroke="#9b310b"
-              strokeWidth="2"
-              strokeDasharray="6 5"
-            />
-            <circle cx="7" cy="67" r="5" fill="#c94812" />
-            <path d="M260 31l36 10-38 10 6-10-4-10Z" fill="#18594d" />
-          </svg>
-        </section>
+        </>
       )}
       {needle && (
         <div className={s.suggestions}>
@@ -699,67 +659,26 @@ export default function Discovery({
             ))}
         </div>
       )}
-      {!directory && <div className={s.categories}>{chips()}</div>}
-      {!directory && session.user && !hasSearch && (
-        <DiscoveryShortcut key={session.user.id} />
-      )}
-      {!directory && !hasSearch && !loading && !error && (
-        <TripShortlist
-          entries={matching}
-          directory={false}
-          remember={rememberSearch}
-        />
-      )}
-      <div className={s.filterRow}>
+      {directory && (personal || interests.size > 0) && (
         <button
-          type="button"
           className={s.saved}
-          aria-pressed={savedOnly}
+          aria-pressed={personal}
           onClick={() => {
-            setPersonal(false);
-            setSavedOnly(!savedOnly);
+            setSavedOnly(false);
+            setPersonal(!personal);
           }}
         >
-          <Bookmark size={16} fill={savedOnly ? "currentColor" : "none"} />{" "}
-          {signedIn ? "Saved to account" : "Saved on this device"}
+          For you
         </button>
-        {(personal || interests.size > 0) && (
-          <button
-            className={s.saved}
-            aria-pressed={personal}
-            onClick={() => {
-              setSavedOnly(false);
-              setPersonal(!personal);
-            }}
-          >
-            For you
-          </button>
-        )}
-        {directory ? (
-          chips()
-        ) : (
-          <>
-            <a
-              className={s.saved}
-              href="/explore?mode=open"
-              onClick={rememberSearch}
-            >
-              <Users size={16} /> Find travel buddies
-            </a>
-            <a className={s.saved} href="/ideas" onClick={rememberSearch}>
-              <Lightbulb size={16} />
-              Trip ideas
-            </a>
-          </>
-        )}
-      </div>
+      )}
       {personal && (
         <p role="status">
           Trips like those you saved or viewed, based on destinations and travel
           style.
         </p>
       )}
-      {!hasSearch &&
+      {directory &&
+        !hasSearch &&
         recent.some((path) => list.some((e) => e.path === path)) && (
           <details
             className={s.recent}
@@ -795,94 +714,20 @@ export default function Discovery({
             : "Couldn’t update saved trips. Check your browser’s storage permissions."}
         </p>
       )}
-      {showRail && (
-        <section className={s.buddies}>
-          <div className={s.heading}>
-            <h2>Open to join</h2>
-            <a href="/explore?mode=open" onClick={rememberSearch}>
-              See all <ArrowRight size={16} />
-            </a>
-          </div>
-          <div className={s.rail}>
-            {openTrips.map(({ path, place, preview, item }) => (
-              <a key={path} href={path} onClick={rememberSearch}>
-                <img alt="" src={coverFor(place)} loading="lazy" />
-                <strong>{place}</strong>
-                <span>
-                  {preview!.seats} {preview!.seats === 1 ? "seat" : "seats"} ·{" "}
-                  {rupees(item.cost)}
-                </span>
-              </a>
-            ))}
-          </div>
-        </section>
-      )}
-      <div className={s.heading}>
-        <h2>
-          {inOpen
-            ? "Open trips"
-            : directory
-              ? "Travelogues"
-              : showRail
-                ? "Travel stories"
-                : "Community trips"}
-        </h2>
-        <div className={s.viewTools}>
-          {!directory && (
-            <a
-              href={inOpen ? "/explore?mode=open" : "/explore"}
-              onClick={rememberSearch}
-            >
-              Explore all <ArrowRight size={16} />
-            </a>
-          )}
-          <div className={s.layouts} role="group" aria-label="Trip layout">
-            {(["grid", "feed"] as const).map((type) => {
-              const label = type === "grid" ? "Grid view" : "Feed view";
-              return (
-                <button
-                  key={type}
-                  type="button"
-                  aria-pressed={view === type}
-                  aria-label={label}
-                  title={label}
-                  onClick={() => {
-                    setLayout(type);
-                    try {
-                      localStorage.setItem(layoutKey, type);
-                    } catch {
-                      /* Session only. */
-                    }
-                  }}
-                >
-                  {type === "grid" ? (
-                    <Grid2X2 size={19} />
-                  ) : (
-                    <Rows2 size={19} />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
       {!loading && !error && directory && (
         <div className={s.results}>
           <span role="status">
             {matching.length} {matching.length === 1 ? "trip" : "trips"}
             {loadMore ? " loaded" : ""}
-            {open ? " · Lowest budget first" : ""}
+            {savedOnly ? " · Saved" : open ? " · Lowest budget first" : ""}
           </span>
           {hasSearch && matching.length > 0 ? (
             <button onClick={reset}>Clear filters</button>
           ) : null}
         </div>
       )}
-      {directory && matching.length > 0 && (
-        <RegionMap places={Array.from(new Set(matching.map((e) => e.place)))} />
-      )}
-      {directory && !inOpen && !loading && !error && (
-        <TripShortlist entries={matching} directory remember={rememberSearch} />
+      {directory && map && matching.length > 0 && (
+        <RegionMap entries={matching} remember={rememberSearch} />
       )}
       {loading ? (
         <div
@@ -900,7 +745,7 @@ export default function Discovery({
           We couldn’t load trips.
           <button onClick={() => location.reload()}>Try again</button>
         </div>
-      ) : matching.length ? (
+      ) : matching.length && map ? null : matching.length ? (
         <div
           className={s.grid}
           data-layout={layout ?? undefined}
@@ -921,21 +766,17 @@ export default function Discovery({
             }
           }}
         >
-          {matching
-            .filter(
-              (e) => !showRail || !openTrips.some((o) => o.path === e.path),
-            )
-            .map((entry, index) => (
-              <Card
-                priority={index === 0}
-                key={entry.path}
-                entry={entry}
-                signedIn={signedIn}
-                saved={bookmarks.has(entry.path)}
-                saving={saving}
-                toggle={toggleBookmark}
-              />
-            ))}
+          {matching.map((entry, index) => (
+            <Card
+              priority={index === 0}
+              key={entry.path}
+              entry={entry}
+              signedIn={signedIn}
+              saved={bookmarks.has(entry.path)}
+              saving={saving}
+              toggle={toggleBookmark}
+            />
+          ))}
         </div>
       ) : loadMore ? null : (
         <div className={s.empty} role="status">
@@ -976,13 +817,28 @@ export default function Discovery({
           </button>
         </div>
       )}
+      {directory && !map && !inOpen && !loading && !error && (
+        <TripShortlist entries={matching} directory remember={rememberSearch} />
+      )}
       {!directory && (
-        <div className={s.demo}>
-          Curious how Ula works?{" "}
-          <a href="/trips#Sample">
-            Try Ooty <ArrowRight size={16} />
-          </a>
-        </div>
+        <>
+          <div className={s.cta}>
+            <a href={gate("/trips/new", signedIn)}>
+              <Plus size={18} />
+              Plan a trip
+            </a>
+            <a href={gate("/trips/join", signedIn)}>
+              <Ticket size={18} />
+              Join with code
+            </a>
+          </div>
+          <div className={s.demo}>
+            Curious how Ula works?{" "}
+            <a href="/trips#Sample">
+              Try Ooty <ArrowRight size={16} />
+            </a>
+          </div>
+        </>
       )}
       {directory && (
         <dialog
@@ -1010,7 +866,7 @@ export default function Discovery({
                 reset={reset}
                 count={matching.length}
               >
-                {chips(true)}
+                {chips}
               </DiscoveryFilters>
             )}
           </form>

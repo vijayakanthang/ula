@@ -314,13 +314,14 @@ function AccountForm({ session, act }: Shared) {
     return () => abort.abort();
   }, [user?.id, profileOnly]);
   const term = query.trim().toLowerCase();
-  const matches = (value: string) => value.toLowerCase().includes(term);
+  const matches = (value: string) =>
+    term.split(/\s+/).every((word) => value.toLowerCase().includes(word));
   const showBlocked = matches("blocked travellers privacy safety");
   const extras = [
     [
       "/community",
       "Public profile and visibility",
-      "privacy bio interests following",
+      "privacy bio interests following cover username photo",
     ],
     ["/activity", "Notifications", "alerts push"],
     ["/privacy", "Privacy policy", "legal"],
@@ -333,7 +334,14 @@ function AccountForm({ session, act }: Shared) {
       items: items.filter(
         (k) =>
           !(user?.googleOnly && (k === "password" || k === "recoveryKey")) &&
-          matches(label + " " + settings[k][0] + " " + k),
+          matches(
+            label +
+              " " +
+              settings[k][0] +
+              " " +
+              k +
+              (k === "revokeSessions" ? " active devices" : ""),
+          ),
       ),
     }))
     .filter((group) => group.items.length);
@@ -405,6 +413,22 @@ function AccountForm({ session, act }: Shared) {
     }
   }
 
+  const showResults = profileOnly && !!(term || setting || code || notice);
+  const settingsSearch = (
+    <div className={s.search}>
+      <Search size={18} aria-hidden />
+      <input
+        type="search"
+        aria-label="Search settings"
+        placeholder={profileOnly ? "Find a setting" : "Search settings"}
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setNotice("");
+        }}
+      />
+    </div>
+  );
   return (
     <div className={user ? s.member : s.account}>
       <div
@@ -418,7 +442,8 @@ function AccountForm({ session, act }: Shared) {
         {!user && <div className={s.landscape} aria-hidden="true" />}
         {user ? (
           <>
-            {!settingsOnly && (
+            {profileOnly && !setting && !code && settingsSearch}
+            {!settingsOnly && !showResults && (
               <section className={s.person} aria-label="My profile">
                 <div
                   className={s.cover}
@@ -490,6 +515,27 @@ function AccountForm({ session, act }: Shared) {
                     Saved
                   </a>
                 </nav>
+                <div className={s.stats} aria-label="Travel statistics">
+                  <span>
+                    <b>{trips.filter((t) => t.stage === "Completed").length}</b>
+                    Completed
+                  </span>
+                  <span>
+                    <b>
+                      {
+                        trips.filter((t) =>
+                          t.members.some(
+                            (m) => m.id === t.self && m.role === "Leader",
+                          ),
+                        ).length
+                      }
+                    </b>
+                    Hosted
+                  </span>
+                  <span>
+                    <b>{passport(trips).stamps.length}</b>Places
+                  </span>
+                </div>
                 <Passport trips={trips} />
                 {!!social?.following.length && (
                   <a href="/community#following">
@@ -501,9 +547,20 @@ function AccountForm({ session, act }: Shared) {
                 )}
               </section>
             )}
-            {!profileOnly && (
+            {(!profileOnly || showResults) && (
               <section aria-label="Account settings" className={s.panel}>
                 {settingsOnly && <a href="/profile">← My profile</a>}
+                {profileOnly && !setting && !code && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNotice("");
+                      setQuery("");
+                    }}
+                  >
+                    Back to profile
+                  </button>
+                )}
                 <div role="status" className={s.notice}>
                   {notice}
                   {code && (
@@ -595,17 +652,8 @@ function AccountForm({ session, act }: Shared) {
                     </form>
                   ) : (
                     <>
-                      <h2>Settings</h2>
-                      <div className={s.search}>
-                        <Search size={18} aria-hidden />
-                        <input
-                          type="search"
-                          aria-label="Search settings"
-                          placeholder="Search settings"
-                          value={query}
-                          onChange={(e) => setQuery(e.target.value)}
-                        />
-                      </div>
+                      <h2>{profileOnly ? "Matching settings" : "Settings"}</h2>
+                      {!profileOnly && settingsSearch}
                       {user.googleOnly &&
                         (user.googleVerifiedUntil ?? 0) <= Date.now() && (
                           <small role="status">
@@ -660,7 +708,7 @@ function AccountForm({ session, act }: Shared) {
                         !extras.length &&
                         !showSignIn &&
                         !visibleGroups.length &&
-                        !matches("motion animation device") &&
+                        !matches("motion animation device reduce") &&
                         !matches(
                           "colour color theme dark light appearance system",
                         ) &&
@@ -687,7 +735,7 @@ function AccountForm({ session, act }: Shared) {
                       {matches(
                         "colour color theme dark light appearance system",
                       ) && <Theme />}
-                      {matches("motion animation device") && <Motion />}
+                      {matches("motion animation device reduce") && <Motion />}
                       {showExport && (
                         <div className={s.exportBox}>
                           <h3>Private export</h3>

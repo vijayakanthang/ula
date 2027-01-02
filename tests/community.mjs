@@ -55,6 +55,7 @@ async function exercise(viewport) {
     await button("Continue").click();
     await page.getByLabel("Guest names").fill("Arun");
     await button("Continue").click();
+    await button("Continue").click();
     await content.getByText("Dates flexible").waitFor();
     await button("Create trip").click();
     await check(content.getByText("Dates flexible"), "Flexible trip");

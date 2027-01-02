@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import type { Props, Member } from "./model";
 import styles from "./home.module.css";
+import { coverFor } from "./cover";
 import { balances } from "./finance";
 export function Face({ member }: { member: Member }) {
   const pic = [32, 22, 44, 75, 12, 68][Number(member.id.replace("demo", ""))];
@@ -90,6 +91,7 @@ export default function Home({ trip: t, me, go }: Props) {
     go("Members");
     history.replaceState({ ...history.state, membersAction: action }, "");
   }
+  const travellers = t.members.filter((m) => !t.departed?.includes(m.id));
   const packed = t.items.filter((x) => x.done).length;
   const date = !t.start
     ? ""
@@ -101,7 +103,17 @@ export default function Home({ trip: t, me, go }: Props) {
       });
   return (
     <div className={"home " + styles.overview}>
-      <section className={"hero " + styles.banner}>
+      <section
+        className={"hero " + styles.banner}
+        style={
+          {
+            "--trip-cover":
+              "url(" +
+              (t.id === "demo" ? "/samples/13.webp" : coverFor(t.place)) +
+              ")",
+          } as React.CSSProperties
+        }
+      >
         <div className="stage">
           <i />
           {t.stage}
@@ -118,88 +130,35 @@ export default function Home({ trip: t, me, go }: Props) {
             {t.start ? dt(t.start) + " – " + dt(t.end, true) : "Dates flexible"}
           </span>
         </div>
-        <div className="crew">
-          <button
-            className="faces"
-            onClick={() => go("Members")}
-            aria-label="View members"
-          >
-            {t.members.slice(0, 6).map((m) => (
-              <Face key={m.id} member={m} />
-            ))}
-          </button>
-          {canInvite ? (
-            <button
-              className="invite"
-              onClick={() => openMembers("invite")}
-              aria-haspopup="dialog"
-            >
-              <Plus size={16} /> Invite friends
-            </button>
-          ) : (
-            <button className="invite" onClick={() => go("Members")}>
-              Members
-            </button>
-          )}
-        </div>
       </section>
-      <div className={styles.shortcuts} role="group" aria-label="Quick actions">
-        <button onClick={() => openPlan(undefined, true)}>
-          <CalendarPlus size={20} />
-          Add stop
-        </button>
+      <div className={"crew " + styles.crew}>
         <button
-          disabled={!!t.tracker && t.tracker !== me.id && me.role !== "Leader"}
-          className={styles.expense}
-          onClick={() => go("Expense")}
+          className="faces"
+          onClick={() => go("Members")}
+          aria-label="View members"
         >
-          <Wallet size={20} /> Add expense
+          {travellers.slice(0, 4).map((m) => (
+            <Face key={m.id} member={m} />
+          ))}
+          <span>
+            {travellers.length}{" "}
+            {travellers.length === 1 ? "traveller" : "travellers"}
+          </span>
         </button>
-        <button className={styles.chat} onClick={() => go("Chat")}>
-          <MessageCircle size={20} />
-          Open chat
-        </button>
-        <button className={styles.album} onClick={() => go("Memories")}>
-          <Images size={20} />
-          Photos
-        </button>
+        {canInvite ? (
+          <button
+            className="invite"
+            onClick={() => openMembers("invite")}
+            aria-haspopup="dialog"
+          >
+            <Plus size={16} /> Invite friends
+          </button>
+        ) : (
+          <button className="invite" onClick={() => go("Members")}>
+            Members
+          </button>
+        )}
       </div>
-      {t.stage === "Completed" && (
-        <button className={styles.host} onClick={() => go("Memories")}>
-          <Images />
-          <span>
-            Relive your trip
-            <small>
-              {t.photos.length} photos ·{" "}
-              {t.story
-                ? "View your story"
-                : "Create a travelogue from the album"}
-            </small>
-          </span>
-          <ArrowRight />
-        </button>
-      )}
-      {canInvite && t.requests.length > 0 && (
-        <button className={styles.host} onClick={() => go("Members")}>
-          <Compass />
-          <strong>Review join requests · {t.requests.length}</strong>
-          <ChevronRight />
-        </button>
-      )}
-      {canInvite && me.role === "Leader" && (
-        <button className={styles.host} onClick={() => openMembers("listing")}>
-          <Compass size={22} />
-          <span>
-            <strong>{t.open ? "Manage listing" : "Open trip"}</strong>
-            <small>
-              {t.open
-                ? t.open.seats + " seats available on Explore"
-                : "Find travel companions on Explore. You approve each request."}
-            </small>
-          </span>
-          <ChevronRight size={19} />
-        </button>
-      )}
       <div className="dash">
         <section className="card itinerary">
           <div className="between">
@@ -332,6 +291,63 @@ export default function Home({ trip: t, me, go }: Props) {
           )}
         </section>
       </div>
+      <div className={styles.shortcuts} role="group" aria-label="Quick actions">
+        <button onClick={() => openPlan(undefined, true)}>
+          <CalendarPlus size={20} />
+          Add stop
+        </button>
+        <button
+          disabled={!!t.tracker && t.tracker !== me.id && me.role !== "Leader"}
+          className={styles.expense}
+          onClick={() => go("Expense")}
+        >
+          <Wallet size={20} /> Add expense
+        </button>
+        <button className={styles.chat} onClick={() => go("Chat")}>
+          <MessageCircle size={20} />
+          Open chat
+        </button>
+        <button className={styles.album} onClick={() => go("Memories")}>
+          <Images size={20} />
+          Photos
+        </button>
+      </div>
+      {t.stage === "Completed" && (
+        <button className={styles.host} onClick={() => go("Memories")}>
+          <Images />
+          <span>
+            Relive your trip
+            <small>
+              {t.photos.length} photos ·{" "}
+              {t.story
+                ? "View your story"
+                : "Create a travelogue from the album"}
+            </small>
+          </span>
+          <ArrowRight />
+        </button>
+      )}
+      {canInvite && t.requests.length > 0 && (
+        <button className={styles.host} onClick={() => go("Members")}>
+          <Compass />
+          <strong>Review join requests · {t.requests.length}</strong>
+          <ChevronRight />
+        </button>
+      )}
+      {canInvite && me.role === "Leader" && (
+        <button className={styles.host} onClick={() => openMembers("listing")}>
+          <Compass size={22} />
+          <span>
+            <strong>{t.open ? "Manage listing" : "Open trip"}</strong>
+            <small>
+              {t.open
+                ? t.open.seats + " seats available on Explore"
+                : "Find travel companions on Explore. You approve each request."}
+            </small>
+          </span>
+          <ChevronRight size={19} />
+        </button>
+      )}
     </div>
   );
 }

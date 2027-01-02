@@ -200,3 +200,73 @@
   border-radius: 22px;
   box-shadow: 0 8px 22px #19281809;
 }
+.overview .banner {
+  color: white;
+  background:
+    linear-gradient(0deg, #071d1bd9 0%, #12241f61 68%, transparent),
+    var(--trip-cover) center 52% / cover;
+  min-height: 172px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+}
+.overview .banner h1 {
+  max-width: 100%;
+  color: white;
+}
+.overview .banner :global(.details span) {
+  background: none;
+}
+.overview .crew {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.overview .crew button {
+  padding: 0;
+  background: none;
+  border: none;
+  min-height: 44px;
+  color: light-dark(#08675d, #83e3d4);
+  font-size: 13px;
+  gap: 4px;
+}
+.crew :global(.faces span:last-child) {
+  margin-left: 6px;
+}
+.crew :global(.faces .face) {
+  width: 30px;
+  height: 30px;
+  border-color: var(--night-page);
+}
+@media (max-width: 760px) {
+  .overview .banner {
+    min-height: 150px;
+  }
+  .overview .banner h1 {
+    font-size: 29px;
+  }
+  .overview :global(.dash .card) {
+    border: none;
+    box-shadow: none;
+    background: transparent;
+    padding: 0;
+  }
+  .overview :global(.dash) {
+    margin-top: 4px;
+    gap: 16px;
+  }
+  .overview :global(.stop) {
+    padding: 10px 0;
+  }
+  .overview :global(.dash h2) {
+    font-size: 20px;
+  }
+  .overview .shortcuts button {
+    background: none;
+    box-shadow: none;
+    color: light-dark(#08675d, #83e3d4);
+  }
+}

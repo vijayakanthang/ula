@@ -25,7 +25,7 @@ for (const width of [390, 1366]) {
       await expect(
         page.getByRole("link", { name: "Activity, 3 unread" }),
       ).toHaveAttribute("href", "/activity");
-      await page.getByRole("link", { name: "Profile", exact: true }).click();
+      await page.getByRole("link", { name: "Account", exact: true }).click();
       const search = page.getByRole("searchbox", { name: "Search settings" });
 
       await expect(
@@ -34,6 +34,12 @@ for (const width of [390, 1366]) {
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBe(width);
+      await search.fill("dark");
+      await expect(page.getByLabel("Colour theme")).toBeVisible();
+      await search.clear();
+      await expect(
+        page.getByRole("region", { name: "My profile" }),
+      ).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({
         path: test.info().outputPath("account-" + width + ".jpg"),

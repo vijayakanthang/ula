@@ -594,6 +594,21 @@ export default function Money(props: Props & { initial?: string }) {
           <div className={"card " + s.stats}>
             <div className={s.total}>
               Trip spend<strong key={total}>{money(total)}</strong>
+              {budget?.amount > 0 && (
+                <>
+                  <progress
+                    className={s.progress}
+                    aria-label="Trip budget used"
+                    value={Math.min(total, budget.amount)}
+                    max={budget.amount}
+                  />
+                  <span>
+                    {money(Math.abs(budget.amount - total))}{" "}
+                    {total > budget.amount ? "over" : "left"} of{" "}
+                    {money(budget.amount)}
+                  </span>
+                </>
+              )}
             </div>
             <div>
               You paid<strong>{money(contributed)}</strong>

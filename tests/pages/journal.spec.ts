@@ -1,5 +1,8 @@
 import { test, expect } from "@playwright/test";
-test("public highlights and comparison", async ({ page, baseURL }) => {
+test("public feed without story circles and comparison", async ({
+  page,
+  baseURL,
+}) => {
   await page
     .context()
     .addCookies([{ name: "ula", value: "expired", url: baseURL! }]);
@@ -19,9 +22,10 @@ test("public highlights and comparison", async ({ page, baseURL }) => {
     r.fulfill({ json: { listings, trips: [] } }),
   );
   await page.goto("/");
-  await page.getByRole("button", { name: "Preview Lake tour" }).click();
-  await page.getByLabel("Next highlight").click();
-  await expect(page.getByRole("dialog")).toContainText("Coast");
+  await expect(page.getByRole("article")).toHaveCount(4);
+  await expect(
+    page.getByRole("navigation", { name: "Destination highlights" }),
+  ).toHaveCount(0);
   await page.goto("/explore");
   await page.getByRole("button", { name: "Compare trips" }).click();
   const box = page.getByRole("dialog");

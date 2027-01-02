@@ -38,6 +38,16 @@ export default function Privacy() {
         SMS verification, Resend delivers email and your browser vendor delivers
         push alerts. Loading embedded maps sends requests to OpenStreetMap.
       </p>
+      <h2>Conversations</h2>
+      <p>
+        Travelogue replies are public. Personal chat is available between public
+        profiles that follow each other. Blocking, hiding a profile or
+        unfollowing prevents access to the conversation. Restoring mutual access
+        can make earlier messages visible again. We keep up to 500 sent messages
+        per person across personal chats. Deleting your account removes your
+        sent personal messages. Personal messages are stored on the server and
+        are not end-to-end encrypted.
+      </p>
       <h2>Who can see trip data</h2>
       <p>
         Trip members can see shared plans, messages, group expenses, attached

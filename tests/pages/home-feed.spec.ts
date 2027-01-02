@@ -52,9 +52,9 @@ test("mobile island", async ({ page }) => {
   await expect(page.locator(".bottom :is(button,a)")).toHaveText([
     "Home",
     "Explore",
-    "Create",
+    "Chat",
     "My Trips",
-    "Profile",
+    "Account",
   ]);
   await expect(page.locator(".tripTools")).toHaveCount(0);
 });
@@ -84,41 +84,31 @@ test("device bookmarks survive reload and support filtering", async ({
 }) => {
   const mark = page.getByRole("button", { name: /Save trip ·/ });
   await mark.click();
-  await page.reload();
-  await page.getByText("Saved on this device", { exact: true }).click();
+  await page.goto("/explore");
+  await page.getByRole("button", { name: "Saved on this device" }).click();
   await expect(mark).toHaveAttribute("aria-pressed", "true");
   await mark.click();
   await expect(
     page.getByText("No trips saved on this device yet"),
   ).toBeVisible();
 });
-test("layout preference and public link sharing", async ({ page, context }) => {
+test("community feed and public link sharing", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.evaluate(() =>
     Object.defineProperty(navigator, "share", { value: undefined }),
   );
-  await page.getByRole("button", { name: "Feed view" }).click();
+  await expect(page.getByRole("searchbox")).toHaveCount(0);
   await page.getByRole("button", { name: /Share trip ·/ }).click();
   await expect(page.getByText("Link copied")).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     new URL("/trips/public/kodaikanal-5d", page.url()).href,
-  );
-  await page.reload();
-  await expect(page.getByRole("button", { name: "Feed view" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await page.getByRole("button", { name: "Grid view" }).click();
-  await expect(page.getByRole("button", { name: "Grid view" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
   );
 });
 test("compact grid keeps all three card actions reachable on narrow phones", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 740 });
-  await page.getByRole("button", { name: "Grid view" }).click();
+  await page.goto("/explore");
   const card = page.getByRole("article").first();
   const actions = card
     .getByRole("button")
@@ -142,20 +132,23 @@ test("compact grid keeps all three card actions reachable on narrow phones", asy
 
 for (const width of [320, 768, 1024, 1366]) {
   test(
-    "Create menu restores focus and keeps host intent at " + width,
+    "Explore map returns to the filtered grid at " + width,
     async ({ page }) => {
       await page.setViewportSize({ width, height: 760 });
-      const create = page.getByRole("button", { name: "Create", exact: true });
-      await create.click();
-      const sheet = page.getByRole("dialog", { name: "What are we planning?" });
-      await expect(sheet.getByRole("link")).toHaveCount(4);
-      await page.keyboard.press("Escape");
-      await expect(create).toBeFocused();
-      await create.click();
-      await sheet.getByRole("link", { name: /Host an open trip/ }).click();
-      await expect(page).toHaveURL(
-        "/login?returnTo=%2Ftrips%2Fnew%3Fmode%3Dopen",
-      );
+      await page.goto("/explore");
+      const search = page.getByRole("searchbox");
+      await search.fill("Kodai");
+      await page.getByRole("button", { name: "Map view" }).click();
+      await page.getByRole("button", { name: "Trips near Kodaikanal" }).click();
+      await expect(page.locator("iframe")).toHaveCount(0);
+      await expect(
+        page
+          .getByRole("region", { name: "Trip map" })
+          .getByRole("link", { name: /Five days by the lake/ }),
+      ).toBeVisible();
+      await page.getByRole("button", { name: "Grid view" }).click();
+      await expect(search).toHaveValue("Kodai");
+      await expect(page.getByRole("article")).toHaveCount(1);
     },
   );
 }

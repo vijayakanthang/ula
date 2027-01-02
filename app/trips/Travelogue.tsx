@@ -375,6 +375,9 @@ export default function Travelogue({
               </>
             )}
             {open && <Board trip={slug} />}
+            {story && /^[a-f0-9-]{36}$/i.test(slug) && (
+              <Board trip={slug} story />
+            )}
             <dialog
               ref={dialog}
               className={s.dialog}

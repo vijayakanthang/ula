@@ -191,6 +191,9 @@ export async function accounts(
             "Leave shared trips and withdraw outstanding requests before deleting your account.",
           );
       }
+      const sent = await read("direct-" + user.id);
+      if (sent && !(await save("direct-" + user.id, [], sent.etag)))
+        return conflict();
       if (!(await eraseCommunity(user.id))) return conflict();
       if (!(await eraseContributions(user.id))) return conflict();
       if (!(await save(key, { deleted: true }, record.etag))) return conflict();

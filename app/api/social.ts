@@ -1,6 +1,6 @@
 import { read, save } from "./store";
 export type Activity = {
-  kind: "reply" | "interest" | "question";
+  kind: "story" | "reply" | "interest" | "question";
   thread: string;
   time: number;
   by: string;

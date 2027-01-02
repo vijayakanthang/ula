@@ -23,16 +23,30 @@ type Data = {
   user?: { id: string; name: string; handle?: string; unread?: number };
   posts: Post[];
 };
-export default function Board({ trip }: { trip?: string }) {
+export default function Board({
+  trip,
+  story = false,
+}: {
+  trip?: string;
+  story?: boolean;
+}) {
   const [data, set] = useState<Data>();
   const [error, warn] = useState("");
   const [busy, lock] = useState(false);
+  const [question, ask] = useState(false);
+  useEffect(
+    () => ask(new URLSearchParams(location.search).get("question") === "1"),
+    [],
+  );
   const [query, search] = useState("");
-  const url = "/api/ideas" + (trip ? "?trip=" + trip : "");
+  const url =
+    "/api/ideas" + (trip ? "?trip=" + trip + (story ? "&kind=story" : "") : "");
   const login =
     "/login?returnTo=" +
     encodeURIComponent(
-      trip ? "/trips/open/" + trip + "#questions" : "/ideas?compose=1",
+      trip
+        ? (story ? "/trips/public/" : "/trips/open/") + trip + "#questions"
+        : "/ideas?compose=1",
     );
   useEffect(() => {
     const c = new AbortController();
@@ -167,7 +181,7 @@ export default function Board({ trip }: { trip?: string }) {
     <section id="questions" className={s.board}>
       {trip ? (
         <>
-          <h2>Questions for the host</h2>
+          <h2>{story ? "Travelogue discussion" : "Questions for the host"}</h2>
           <p>
             Public discussion. Keep exact dates, meeting points and contact
             details private.
@@ -209,12 +223,16 @@ export default function Board({ trip }: { trip?: string }) {
                 />
               </label>
               <label>
-                Your idea
+                {question ? "Your travel question" : "Your idea"}
                 <textarea
                   name="text"
                   maxLength={320}
                   required
-                  placeholder="A long weekend in February, ₹4,000 each. Who’s up for surfing?"
+                  placeholder={
+                    question
+                      ? "What would you like to know?"
+                      : "A long weekend in February, ₹4,000 each. Who’s up for surfing?"
+                  }
                 />
               </label>
               <small>
@@ -223,7 +241,7 @@ export default function Board({ trip }: { trip?: string }) {
                 and exact plans private.
               </small>
               <button className={s.primary} disabled={busy}>
-                Post idea
+                {question ? "Post question" : "Post idea"}
               </button>
             </form>
           ) : (
@@ -284,7 +302,16 @@ export default function Board({ trip }: { trip?: string }) {
               </small>
             </>
           )}
-          {trip && !p.replies.length && (
+          {story && (
+            <button
+              disabled={busy}
+              aria-pressed={p.interested}
+              onClick={() => act("interest", p)}
+            >
+              {p.interested ? "Liked" : "Like"} · {p.count}
+            </button>
+          )}
+          {trip && !story && !p.replies.length && (
             <p>Ask about the pace, transport or shared costs.</p>
           )}
           {p.replies.map((c) => (
@@ -321,7 +348,9 @@ export default function Board({ trip }: { trip?: string }) {
               <button disabled={busy}>Post reply</button>
             </form>
           ) : (
-            <a href={login}>Sign in to {trip ? "ask a question" : "reply"}</a>
+            <a href={login}>
+              Sign in to {trip && !story ? "ask a question" : "reply"}
+            </a>
           )}
         </article>
       ))}
