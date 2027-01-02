@@ -75,8 +75,8 @@ export async function listingPage(
         if (record?.trip) notePrivate("trip-" + record.trip.id, entry?.etag);
         continue;
       }
-      if (!publicVisible(record, uid)) continue;
-      const listing = projection(record, uid, kind);
+      if (uid && !publicVisible(record, uid)) continue;
+      const listing = projection(record, uid, kind, !id);
       if (!listing.story && !listing.open) continue;
       if (!id) compact(listing);
       collectListing({ listings }, record, listing, uid);

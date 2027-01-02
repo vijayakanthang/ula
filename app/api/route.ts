@@ -246,6 +246,15 @@ export async function POST(req: NextRequest) {
     const r: RecordTrip = current.data,
       t = r.trip;
     const m = t.members.find((x) => x.id === r.users[user.id]);
+    // Only return a committed, member-filtered snapshot on explicit request.
+    function result() {
+      if (action === "update" && d.returnTrip === true && m)
+        return NextResponse.json(
+          { id: t.id, trip: memberView(r.trip, m) },
+          { headers: { "Cache-Control": "private, no-store" } },
+        );
+      return NextResponse.json({ id: t.id });
+    }
     const safety = safetyAction(r, user.id, action, d);
     if (action === "join") {
       if (!validInvite(t, code))
@@ -298,7 +307,7 @@ export async function POST(req: NextRequest) {
         await sweep(t).catch(() => console.warn("Photo cleanup deferred"));
         return NextResponse.json({ src });
       }
-      if (op && r.ops?.includes(op)) return NextResponse.json({ id: t.id });
+      if (op && r.ops?.includes(op)) return result();
       if (op) r.ops = [op, ...(r.ops || [])].slice(0, 128);
       if (t.revision !== d.revision) return conflict();
       if (action === "deleteTrip") {
@@ -399,7 +408,7 @@ export async function POST(req: NextRequest) {
       await removePhotos(t, r.trip).catch(() =>
         console.warn("Photo cleanup deferred"),
       );
-    return NextResponse.json({ id: t.id });
+    return result();
   } catch (e) {
     if (
       e instanceof z.ZodError ||

@@ -103,7 +103,17 @@ try {
       .getByText(text, { exact: true })
       .waitFor({ timeout: 6000 });
   }
+  const actions = [];
+  function recordAction(request) {
+    if (request.method() === "POST" && new URL(request.url()).pathname === "/api")
+      actions.push(request.postDataJSON().action);
+  }
+  desktop.on("request", recordAction);
   await send(desktop, mobile, "Meet at the bridge");
+  await desktop.getByRole("log").getByText("Meet at the bridge").waitFor();
+  desktop.off("request", recordAction);
+  assert.ok(actions.includes("update"));
+  assert.ok(!actions.includes("load"), "Sending a message reloaded all trips");
   const click = (page, name) =>
     page.getByRole("button", { name, exact: true }).click();
   await click(mobile, "Message actions");

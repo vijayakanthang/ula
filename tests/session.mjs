@@ -55,7 +55,20 @@ const message = {
   time: new Date().toISOString(),
   text: "Meet at the station",
 };
-await b("update", { id, revision: t.revision, patch: { messages: [message] } });
+const edit = {
+  id,
+  op: crypto.randomUUID(),
+  returnTrip: true,
+  revision: t.revision,
+  patch: { messages: [message] },
+};
+const updated = await b("update", edit);
+assert.equal(updated.trip.self, guest);
+assert.equal(updated.trip.code, undefined);
+assert.equal(updated.trip.claims, undefined);
+assert.deepEqual(updated.trip.messages, [message]);
+assert.deepEqual(await b("update", edit), updated);
+assert.deepEqual(updated.trip, await get(b));
 await a("update", { id, revision: t.revision, patch: { notes: [] } }, 409);
 t = await get(a);
 assert.deepEqual(t.messages, [message]);
