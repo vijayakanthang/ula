@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { listingDetails, readDetails } from "../app/open-listing";
+import { listingDetails, readDetails } from "@/lib/domain/open-listing";
 
 test("expectations round-trip as public text without private itinerary fields", () => {
   const form = new FormData();

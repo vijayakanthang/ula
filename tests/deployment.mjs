@@ -5,7 +5,7 @@ assert.equal(page.status, 200, "Homepage unavailable at " + base);
 const html = await page.text();
 assert.match(html, /Where to|Explore/);
 assert.doesNotMatch(html, /ula-preview/);
-for (const path of ["/hills-mobile.webp", "/manifest.webmanifest"]) {
+for (const path of ["/assets/images/heroes/hills-mobile.webp", "/manifest.webmanifest"]) {
   const asset = await fetch(new URL(path, base));
   assert.equal(asset.status, 200, path);
   await asset.arrayBuffer();

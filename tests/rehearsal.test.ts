@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { demo } from "../app/seed";
+import { demo } from "@/lib/domain/seed";
 import { collect, reconcile, sandbox } from "../scripts/rehearsal";
 
 test("relational staging checks parity, rollback, source drift and RLS", async () => {

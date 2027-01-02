@@ -27,7 +27,7 @@ for (const width of [320, 390]) {
       await button("Add photos").click();
       await page
         .locator("input[type=file]")
-        .setInputFiles(["public/hills.webp", "public/hills-mobile.webp"]);
+        .setInputFiles(["public/assets/images/heroes/hills.webp", "public/assets/images/heroes/hills-mobile.webp"]);
       await page
         .getByRole("combobox", { name: "Day", exact: true })
         .selectOption("4");

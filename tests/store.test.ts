@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { blobFetch } from "../app/api/store";
+import { blobFetch } from "@/server/store";
 
 test(
   "Blob misses and conflicts drain cloned responses without blocking the SDK",

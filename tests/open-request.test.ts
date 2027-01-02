@@ -4,8 +4,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NextRequest } from "next/server";
-import { POST } from "../app/api/route";
-import { GET } from "../app/api/discovery/route";
+import { POST } from "@/app/api/route";
+import { GET } from "@/app/api/discovery/route";
 
 test("Open trips require host approval with SMS disabled and enforce verification when configured", async (t) => {
   assert.notEqual(process.env.ULA_STORE, "netlify");

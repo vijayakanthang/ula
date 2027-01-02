@@ -6,7 +6,7 @@ import {
   stayWarnings,
   noteChanged,
   personalItems,
-} from "../app/planning";
+} from "@/lib/domain/planning";
 
 test("night conflicts include nested stays and allow same-day turnover", () => {
   const stay = (id: string, day: number, checkout?: string) => ({

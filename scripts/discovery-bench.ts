@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { performance } from "node:perf_hooks";
 import { NextRequest } from "next/server";
-import { GET } from "../app/api/discovery/route";
-import { save } from "../app/api/store";
+import { GET } from "../src/app/api/discovery/route";
+import { save } from "../src/server/store";
 import assert from "node:assert/strict";
 async function run() {
   assert(process.env.NETLIFY !== "true" && process.env.ULA_STORE !== "netlify");

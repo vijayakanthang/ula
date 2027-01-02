@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { demo } from "../app/seed";
-import { apply } from "../app/access";
-import { visibleLedger } from "../app/ledger";
-import { balances, expensesCsv, groupSpending } from "../app/finance";
+import { demo } from "@/lib/domain/seed";
+import { apply } from "@/lib/domain/access";
+import { visibleLedger } from "@/lib/domain/ledger";
+import { balances, expensesCsv, groupSpending } from "@/lib/domain/finance";
 
 test("private purchases merge by owner without changing shared balances or history", () => {
   const t = demo();

@@ -8,8 +8,8 @@ import {
   paise,
   suggestions,
   sum,
-} from "../app/finance";
-import type { Member, Trip } from "../app/model";
+} from "@/lib/domain/finance";
+import type { Member, Trip } from "@/lib/domain/model";
 
 const members: Member[] = [
   "Vijayakanthan",

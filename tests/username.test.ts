@@ -4,7 +4,7 @@ import { join } from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
-import { accounts, accountKey, identify } from "../app/api/accounts";
+import { accounts, accountKey, identify } from "@/server/accounts";
 
 test("Case-insensitive usernames are separate from email and display names", async (t) => {
   assert.notEqual(process.env.ULA_STORE, "netlify");

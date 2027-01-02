@@ -1,9 +1,9 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { discard, read, saveVariant, sizes, variant } from "../app/api/store";
-import { stage, photoBytes, attachPhotos } from "../app/api/media";
-import type { Trip } from "../app/model";
+import { discard, read, saveVariant, sizes, variant } from "@/server/store";
+import { stage, photoBytes, attachPhotos } from "@/server/media";
+import type { Trip } from "@/lib/domain/model";
 
 test("private storage mirrors and verifies access paths, handles older photos and recovers interrupted stages", async (t) => {
   const previous = { ...process.env };

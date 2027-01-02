@@ -1,5 +1,5 @@
 // Cache the public shell only. Never store account responses or invite URLs.
-const version = "ula-shell-v4";
+const version = "ula-shell-v5";
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches.open(version).then(async (c) => {
@@ -12,7 +12,7 @@ self.addEventListener("install", (e) =>
           (match) => match[1],
         ),
       );
-      await c.addAll([...paths, "/icon.svg", "/hills-mobile.webp"]);
+      await c.addAll([...paths, "/icon.svg", "/assets/images/heroes/hills-mobile.webp"]);
       await c.put("/", page);
     }),
   ),
@@ -34,7 +34,8 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(fetch(e.request).catch(() => caches.match("/")));
   } else if (
     u.pathname.startsWith("/_next/static/") ||
-    u.pathname.endsWith(".webp")
+    u.pathname.endsWith(".webp") ||
+    u.pathname === "/icon.svg"
   ) {
     e.respondWith(
       caches.open(version).then(async (c) => {

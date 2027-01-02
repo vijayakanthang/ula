@@ -45,7 +45,7 @@ for (const width of [390, 1366]) {
       page.getByRole("button", { name, exact: true });
     // Explore should load neither the home hero preload nor the hidden filter form.
     await expect(
-      page.locator('link[rel="preload"][media][href^="/hills"]'),
+      page.locator('link[rel="preload"][media][href^="/assets/images/heroes/hills"]'),
     ).toHaveCount(0);
     await expect(page.locator('dialog input[type="range"]')).toHaveCount(0);
     await search.fill("Kodai");

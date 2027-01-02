@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Trip } from "../app/model";
+import type { Trip } from "../src/lib/domain/model";
 
 // Whitelist nested JSON as well as columns. Never spread untrusted source rows
 // into SQL inserts, including message metadata, receipts, invites or UPI IDs.

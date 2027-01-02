@@ -4,10 +4,10 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NextRequest } from "next/server";
-import { hash, identify, matches, passwordFields } from "../app/api/accounts";
-import { read, save } from "../app/api/store";
-import { requestReset, redeemReset } from "../app/api/resetEmail";
-import { POST } from "../app/api/verify/route";
+import { hash, identify, matches, passwordFields } from "@/server/accounts";
+import { read, save } from "@/server/store";
+import { requestReset, redeemReset } from "@/server/resetEmail";
+import { POST } from "@/app/api/verify/route";
 
 test("Only verified addresses can receive one-use resets and prior sessions are revoked", async (t) => {
   assert.notEqual(process.env.ULA_STORE, "netlify");

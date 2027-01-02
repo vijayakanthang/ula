@@ -18,7 +18,7 @@ async function run() {
     });
   } else if (process.env.NETLIFY === "true") throw Error();
   process.env.ULA_STORE = source;
-  const store = await import("../app/api/store.ts");
+  const store = await import("../src/server/store.ts");
   const { batch, skipped, checkSource, blockedByInlineMedia } = await collect(
     store,
     mode === "rehearse",

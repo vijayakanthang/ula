@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { demo } from "../app/seed";
+import { demo } from "@/lib/domain/seed";
 import { tripRows } from "../scripts/tripRows";
 
 function fixture() {

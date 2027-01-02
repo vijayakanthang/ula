@@ -4,9 +4,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NextRequest } from "next/server";
-import { accounts, hash, identify, passwordFields } from "../app/api/accounts";
-import { read, save } from "../app/api/store";
-import { POST, GET } from "../app/api/identity/route";
+import { accounts, hash, identify, passwordFields } from "@/server/accounts";
+import { read, save } from "@/server/store";
+import { POST, GET } from "@/app/api/identity/route";
 
 test("Linked Google and SMS sign-in require valid one-use challenges", async (t) => {
   assert.notEqual(process.env.ULA_STORE, "netlify");

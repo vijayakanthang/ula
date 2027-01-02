@@ -4,10 +4,10 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NextRequest } from "next/server";
-import { GET } from "../app/api/chat/route";
-import { hash } from "../app/api/accounts";
-import { read, save } from "../app/api/store";
-import { demo } from "../app/seed";
+import { GET } from "@/app/api/chat/route";
+import { hash } from "@/server/accounts";
+import { read, save } from "@/server/store";
+import { demo } from "@/lib/domain/seed";
 
 test("invalidation streams are private, opt-in, payload-free and stop on revocation", async (t) => {
   assert.notEqual(process.env.NETLIFY, "true");

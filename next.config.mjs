@@ -23,6 +23,34 @@ export default {
         source: "/api/:path*",
         headers: [{ key: "Cache-Control", value: "private, no-store" }],
       },
+      {
+        source: "/sw.js",
+        headers: [{ key: "Cache-Control", value: "no-cache" }],
+      },
+    ];
+  },
+  async rewrites() {
+    return [
+      {
+        source: "/samples/:path*",
+        destination: "/assets/images/samples/:path*",
+      },
+      {
+        source: "/hills.webp",
+        destination: "/assets/images/heroes/hills.webp",
+      },
+      {
+        source: "/hills-mobile.webp",
+        destination: "/assets/images/heroes/hills-mobile.webp",
+      },
+      {
+        source: "/coast.svg",
+        destination: "/assets/images/heroes/coast.svg",
+      },
+      {
+        source: "/:avatar(12|22|32|44|68|75).webp",
+        destination: "/assets/images/avatars/:avatar.webp",
+      },
     ];
   },
   experimental: { cpus: 2 },

@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { safetyAction, publicVisible, collectListing } from "../app/api/safety";
-import type { Trip } from "../app/model";
-import type { Listing, Session } from "../app/contracts";
+import { safetyAction, publicVisible, collectListing } from "@/server/safety";
+import type { Trip } from "@/lib/domain/model";
+import type { Listing, Session } from "@/lib/domain/contracts";
 
 function fixture() {
   const listing: Listing = {

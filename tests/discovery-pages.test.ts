@@ -4,8 +4,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NextRequest } from "next/server";
-import { GET } from "../app/api/discovery/route";
-import { save } from "../app/api/store";
+import { GET } from "@/app/api/discovery/route";
+import { save } from "@/server/store";
 
 test("discovery cursor skips hidden stories and full details only travel by ID", async (t) => {
   assert.notEqual(process.env.ULA_STORE, "netlify");
@@ -64,8 +64,8 @@ test("upcoming shortcut only returns a current member's minimal trip summary", a
     process.chdir(cwd);
     rmSync(dir, { recursive: true, force: true });
   });
-  const { upcoming } = await import("../app/api/discovery/upcoming");
-  const { indexMember } = await import("../app/api/lookups");
+  const { upcoming } = await import("@/server/upcoming");
+  const { indexMember } = await import("@/server/lookups");
   const signal = new AbortController().signal;
   for (const [id, stage] of [
     ["first", "Planning"],

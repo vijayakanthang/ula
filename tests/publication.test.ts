@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { demo } from "../app/seed";
-import { publish, projection } from "../app/api/publication";
+import { demo } from "@/lib/domain/seed";
+import { publish, projection } from "@/server/publication";
 
 test("Published values stay frozen while revocation removes shared photos and names", () => {
   const trip = demo();

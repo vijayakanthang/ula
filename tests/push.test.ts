@@ -6,8 +6,8 @@ import {
   notifyChat,
   devices,
   vapid,
-} from "../app/api/pushService";
-import { save } from "../app/api/store";
+} from "@/server/pushService";
+import { save } from "@/server/store";
 import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -109,8 +109,8 @@ test("chat push targets only current, signed-in recipients and drops expired sub
 
 test("push opt-in requires a signed-in same-site user and can be revoked", async (ctx) => {
   const { NextRequest } = await import("next/server");
-  const { POST, GET } = await import("../app/api/push/route");
-  const { hash } = await import("../app/api/accounts");
+  const { POST, GET } = await import("@/app/api/push/route");
+  const { hash } = await import("@/server/accounts");
   const cwd = process.cwd(),
     dir = mkdtempSync(join(tmpdir(), "ula-push-api-"));
   process.chdir(dir);

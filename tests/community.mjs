@@ -67,7 +67,7 @@ async function exercise(viewport) {
       .waitFor();
     await nav("Memories");
     await button("Add photos").click();
-    await page.locator('input[type="file"]').setInputFiles("public/hills.webp");
+    await page.locator('input[type="file"]').setInputFiles("public/assets/images/heroes/hills.webp");
     await page.getByLabel("Caption").fill("Tea fields");
     assert.equal(await page.getByLabel(/Allow the leader/).isChecked(), false);
     await button("Save to album").click();

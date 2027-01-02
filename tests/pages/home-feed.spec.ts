@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
             place: "Kodaikanal",
             story: {
               title: "Five days by the lake",
-              photos: ["/hills.webp"],
+              photos: ["/assets/images/heroes/hills.webp"],
               text: "Mountain walks",
               cost: 500000,
               plan: [{ day: 5, title: "Lake" }],

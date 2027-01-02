@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { demo } from "../app/seed";
-import { membership, validInvite, canTransition } from "../app/membership";
-import { outstanding } from "../app/finance";
+import { demo } from "@/lib/domain/seed";
+import { membership, validInvite, canTransition } from "@/lib/domain/membership";
+import { outstanding } from "@/lib/domain/finance";
 
 function setup() {
   const trip = demo();

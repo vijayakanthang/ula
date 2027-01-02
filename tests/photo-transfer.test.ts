@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { stagePhotos } from "../app/upload";
+import { stagePhotos } from "@/lib/client/upload";
 
 function batch() {
   return {

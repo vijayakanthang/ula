@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { read, save } from "../app/api/store";
+import { read, save } from "@/server/store";
 import { NextRequest } from "next/server";
-import { POST as auth } from "../app/api/route";
-import { GET, POST } from "../app/api/community/route";
-import { GET as ideas, POST as discuss } from "../app/api/ideas/route";
+import { POST as auth } from "@/app/api/route";
+import { GET, POST } from "@/app/api/community/route";
+import { GET as ideas, POST as discuss } from "@/app/api/ideas/route";
 test("profile consent, private notifications, follows and blocking", async (t) => {
   assert.notEqual(process.env.ULA_STORE, "netlify");
   assert.notEqual(process.env.NETLIFY, "true");

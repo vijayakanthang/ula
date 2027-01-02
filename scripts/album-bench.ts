@@ -1,8 +1,8 @@
 // Synthetic, isolated benchmark. No external services or stored user records.
 import { performance } from "node:perf_hooks";
 import assert from "node:assert/strict";
-import { demo } from "../app/seed";
-import { publish, projection } from "../app/api/publication";
+import { demo } from "../src/lib/domain/seed";
+import { publish, projection } from "../src/server/publication";
 for (const size of [50, 250, 500]) {
   const trip = demo();
   trip.photos = Array.from({ length: size }, (_, i) => ({

@@ -13,9 +13,9 @@ if (!fixture) {
     token: process.env.NETLIFY_AUTH_TOKEN,
   });
 }
-const { read } = await import("../app/api/store.ts");
+const { read } = await import("../src/server/store.ts");
 const { samples, sampleRows, sampleCopy } =
-  await import("../app/api/sampleFeed.ts");
+  await import("../src/server/sampleFeed.ts");
 async function query(query, read_only = true) {
   const res = await fetch(
     "https://api.supabase.com/v1/projects/qhhburqsuqcbphksvkav/database/query",

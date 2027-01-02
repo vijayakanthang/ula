@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { demo } from "../app/seed";
-import { passport } from "../app/passport";
+import { demo } from "@/lib/domain/seed";
+import { passport } from "@/lib/domain/passport";
 test("passport aggregates completed membership without demos, guest identities or departures", () => {
   const trip = {
     ...demo(),

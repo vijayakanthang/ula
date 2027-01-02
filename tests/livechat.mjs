@@ -133,7 +133,7 @@ try {
   await click(mobile, "Photo");
   await mobile
     .getByLabel("Upload photo")
-    .setInputFiles("public/hills-mobile.webp");
+    .setInputFiles("public/assets/images/heroes/hills-mobile.webp");
   await mobile.getByLabel("Remove attachment").waitFor();
   await click(mobile, "Send message");
   await desktop.getByAltText("View trip photo").waitFor();

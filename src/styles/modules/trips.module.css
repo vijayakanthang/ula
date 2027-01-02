@@ -1,0 +1,382 @@
+.wizard {
+  width: min(100%, 560px);
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+.split,
+.trip,
+.progress,
+.join h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.split {
+  flex-wrap: wrap;
+}
+.progress {
+  position: relative;
+  margin-top: 10px;
+  gap: 4px;
+}
+.progress svg {
+  position: absolute;
+  top: -21px;
+  color: light-dark(#ad390d, #ffb285);
+  transform: translateX(-100%);
+  transition: left 0.34s cubic-bezier(0.25, 0.8, 0.3, 1);
+}
+.progress span {
+  transition: background-color 0.24s ease;
+  height: 4px;
+  border-radius: 3px;
+  flex: 1;
+  background: light-dark(#eee7dc, #422f24);
+}
+.progress [data-filled="true"] {
+  background: #c2410c;
+}
+.layout,
+.dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.layout {
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 34%);
+  align-items: start;
+  gap: 24px;
+}
+.join {
+  grid-column: 2;
+  grid-row: 1;
+}
+.join h3 {
+  justify-content: flex-start;
+}
+.review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  background: linear-gradient(
+    120deg,
+    light-dark(#fff2d7, #422f24),
+    light-dark(#fff9ef, #1a2522)
+  );
+  color: light-dark(#193b32, #83e3d4);
+  padding: 16px;
+  border: 1px solid light-dark(#ead6b4, #445751);
+  border-radius: 18px;
+  animation: ticketIn 0.26s ease-out;
+  overflow-wrap: anywhere;
+}
+.ticketHead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: light-dark(#913608, #ffb285);
+}
+.review h3 {
+  font-family: Georgia, serif;
+  font-size: 24px;
+}
+.ticketDate {
+  font-size: 14px;
+  font-weight: 650;
+  border-top: 1px dashed light-dark(#bca785, #79968b);
+  padding-top: 10px;
+  margin-top: 4px;
+}
+@keyframes ticketIn {
+  from {
+    opacity: 0.6;
+    transform: translateY(7px) rotate(-0.6deg);
+  }
+}
+button.trip {
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+  justify-content: space-between;
+}
+.trip > span {
+  min-width: 0;
+  gap: 6px;
+  align-items: flex-start;
+}
+.trip svg {
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+.trip small {
+  color: light-dark(#c2410c, #ffb285);
+}
+.trip strong {
+  font-size: 1.25rem;
+}
+.demo {
+  justify-self: start;
+}
+@media (max-width: 700px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .join {
+    grid-column: 1;
+  }
+}
+@media (max-width: 480px) {
+  .dates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.libraryHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding: clamp(18px, 4vw, 40px);
+  border-radius: 24px;
+  background: linear-gradient(
+    115deg,
+    light-dark(#ffedcb, #422f24),
+    light-dark(#ffdcc5, #422f24)
+  );
+}
+.libraryHead h2 {
+  font-size: clamp(28px, 4vw, 40px);
+}
+.libraryHead p {
+  margin-top: 6px;
+  color: light-dark(#624735, #bccac4);
+}
+.group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+}
+.group h3 {
+  grid-column: 1/-1;
+  margin-top: 10px;
+}
+.group button.trip {
+  border-top: 4px solid light-dark(#e57443, #79968b);
+}
+.group button.trip:nth-of-type(3n + 2) {
+  border-color: light-dark(#deded4, #445751);
+  border-top-color: light-dark(#298363, #79968b);
+}
+.group button.trip:nth-of-type(3n) {
+  border-top-color: light-dark(#6e66bc, #79968b);
+}
+.group button.trip:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px #3133120d;
+}
+.joinOnly h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 26px;
+}
+.joinOnly h3 svg {
+  color: light-dark(var(--orange), #ffad80);
+}
+.back {
+  justify-self: start;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+@media (max-width: 430px) {
+  .libraryHead button {
+    font-size: 13px;
+    padding: 9px;
+    gap: 5px;
+  }
+}
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.actions button:last-child {
+  flex: 1;
+}
+.library button,
+.wizard button {
+  min-height: 44px;
+}
+.wizard input,
+.wizard textarea {
+  font-size: 16px;
+}
+.wizard input {
+  min-height: 48px;
+}
+.wizard label,
+.libraryHead > div {
+  min-width: 0;
+}
+.wizard h2:focus {
+  outline: none;
+}
+.trip small {
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: light-dark(#ffede0, #422f24);
+  color: light-dark(#94380d, #ffb285);
+  font-weight: 700;
+}
+@media (max-width: 600px) {
+  .libraryHead .actions {
+    width: 100%;
+  }
+  .wizard {
+    gap: 14px;
+  }
+}
+@media (max-width: 359px) {
+  .libraryHead .actions button {
+    flex: 1 0 100%;
+  }
+}
+.readiness {
+  display: flex;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: light-dark(#29554c, #83e3d4);
+  align-items: center;
+}
+.readiness b {
+  background: light-dark(#def6ed, #203e31);
+  border-radius: 18px;
+  padding: 5px 9px;
+  color: light-dark(#105d4e, #83e3d4);
+}
+.libraryHead {
+  background:
+    linear-gradient(
+      95deg,
+      light-dark(#ffefcf, #2a3734) 8%,
+      light-dark(#ffefcfe8, #2a3734ef) 45%,
+      transparent 100%
+    ),
+    url(/assets/images/heroes/hills.webp) right center/cover;
+}
+.libraryHead .actions {
+  padding: 6px;
+  border-radius: 24px;
+  background: light-dark(#fffefaeb, #10251ceb);
+  box-shadow: 0 6px 20px #1c211714;
+}
+.libraryHead .actions button {
+  border-radius: 20px;
+  white-space: normal;
+}
+.libraryHead p {
+  max-width: 23ch;
+}
+.crew,
+.crew > span,
+.filters,
+.hostMode label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.crew {
+  width: 100%;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.crew > span {
+  gap: 0;
+  padding-left: 8px;
+}
+.crew :global(.face) {
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+  margin-left: -8px;
+  border: 2px solid var(--night-panel);
+  background-color: light-dark(#e2f3ee, #214239);
+  color: light-dark(#15584d, #90e5cd);
+}
+.filters {
+  padding: 5px;
+  overflow-x: auto;
+  width: fit-content;
+  max-width: 100%;
+  background: light-dark(#efede6, #1a2926);
+  border-radius: 28px;
+}
+.filters button {
+  border-radius: 24px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 10px 16px;
+}
+.filters button[aria-pressed="true"] {
+  background: var(--night-panel);
+  box-shadow: 0 3px 10px #13261c14;
+}
+.group button.trip {
+  border-radius: 22px;
+  box-shadow: 0 5px 18px #192f2310;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+.requests {
+  font-size: 13px;
+  color: light-dark(#913609, #ffd4ae);
+}
+.hostMode {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 16px;
+  background: light-dark(#e4f6f1, #183a32);
+}
+.hostMode label {
+  flex-direction: row;
+  cursor: pointer;
+}
+.hostMode input[type="checkbox"] {
+  min-height: 20px;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: #096e65;
+}
+@media (max-width: 650px) {
+  .libraryHead {
+    padding: 16px;
+    gap: 12px;
+    background:
+      linear-gradient(
+        90deg,
+        light-dark(#ffefcf, #2a3734) 14%,
+        light-dark(#ffefcfee, #2a3734ee) 47%,
+        transparent 82%
+      ),
+      url(/assets/images/heroes/hills-mobile.webp) right top/auto 100% no-repeat,
+      light-dark(#ffefcf, #2a3734);
+  }
+  .libraryHead p {
+    max-width: 16ch;
+  }
+}
+.wizard .actions button { white-space: normal; }

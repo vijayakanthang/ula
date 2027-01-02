@@ -57,10 +57,10 @@ if (local) {
     token: process.env.NETLIFY_AUTH_TOKEN,
   });
 }
-const { read, save, discard, variant } = await import("../app/api/store.ts");
-const { stage } = await import("../app/api/media.ts");
-const { photoURL } = await import("../app/api/view.ts");
-const { projection } = await import("../app/api/publication.ts");
+const { read, save, discard, variant } = await import("../src/server/store.ts");
+const { stage } = await import("../src/server/media.ts");
+const { photoURL } = await import("../src/server/view.ts");
+const { projection } = await import("../src/server/publication.ts");
 const owner = "ula-sample-gallery-v1";
 const root = process.cwd();
 const scratch = local ? mkdtempSync(join(tmpdir(), "ula-fixtures-")) : null;
@@ -148,7 +148,7 @@ async function run(operation) {
       const photos = [];
       for (let j = 0; j < 6; j++) {
         const src = new URL(
-          "../public/samples/" + (gallery[id].first + j) + ".webp",
+          "../public/assets/images/samples/" + (gallery[id].first + j) + ".webp",
           import.meta.url,
         );
         const jpeg = await sharp(readFileSync(src))

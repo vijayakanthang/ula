@@ -6,9 +6,9 @@ import {
   stage,
   removePhotos,
   photoBytes,
-} from "../app/api/media";
-import { stagePhotos } from "../app/upload";
-import type { Trip } from "../app/model";
+} from "@/server/media";
+import { stagePhotos } from "@/lib/client/upload";
+import type { Trip } from "@/lib/domain/model";
 
 const jpeg =
   "data:image/jpeg;base64," +

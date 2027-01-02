@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { demo } from "../app/seed";
+import { demo } from "@/lib/domain/seed";
 import {
   samples,
   reconcile,
   sampleCopy,
   cachedSample,
-} from "../app/api/sampleFeed";
+} from "@/server/sampleFeed";
 
 test("only exact, visible sample copies with a current source version can replace a read", async () => {
   const entries = samples.map((id, i) => {

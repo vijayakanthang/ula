@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { apply } from "../app/access";
-import { demo } from "../app/seed";
+import { apply } from "@/lib/domain/access";
+import { demo } from "@/lib/domain/seed";
 test("trip access and private fields", () => {
   const t = demo(),
     m = t.members[1];
