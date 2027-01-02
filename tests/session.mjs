@@ -3,11 +3,11 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 function client() {
   let cookie = "";
-  return async (action, data = {}, expected = 200) => {
-    const res = await fetch("http://127.0.0.1:3000/api", {
+  return async (action, data = {}, expected = 200, suffix = "") => {
+    const res = await fetch("http://127.0.0.1:3000/api" + suffix, {
       method: "POST",
       headers: { "Content-Type": "application/json", cookie },
-      body: JSON.stringify({ action, data }),
+      body: JSON.stringify(suffix ? { action, ...data } : { action, data }),
     });
     cookie = res.headers.get("set-cookie")?.split(";")[0] ?? cookie;
     const body = await res.json();
@@ -143,6 +143,16 @@ const listing = (await outside("load")).listings.find((x) => x.id === id);
 assert.deepEqual(listing.story.photos, [photoURL]);
 assert(!JSON.stringify(listing).includes(photo.title));
 assert.equal((await readPhoto()).status, 200);
+const discussion = "/ideas?kind=story&trip=" + id + "&thread=" + id;
+await b("interest", {}, 200, discussion);
+await b("reply", { text: "Great route!" }, 200, discussion);
+const publicThread = () => fetch("http://127.0.0.1:3000/api" + discussion);
+const { posts } = await (await publicThread()).json();
+assert.equal(posts[0].count, 1);
+assert.equal(posts[0].replies[0].text, "Great route!");
+assert.equal(posts[0].replies[0].author, undefined);
 await publish(null);
+assert.equal((await publicThread()).status, 404);
+await b("reply", { text: "Hidden" }, 404, discussion);
 assert.equal((await readPhoto()).status, 404);
 console.log("Private image, publication and revocation passed");

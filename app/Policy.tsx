@@ -17,7 +17,7 @@ export default function Policy({
           <img src="/icon.svg" width="32" height="32" alt="" />
           Ula
         </a>
-        <a href="/#Account">
+        <a href="/profile">
           <UserRound size={18} />
           Account
         </a>

@@ -25,13 +25,17 @@ async function handle(req: NextRequest) {
   const { user } = await identify(req);
   const uid: string | undefined = user?.id;
   const trip = req.nextUrl.searchParams.get("trip");
+  const story = !!trip && req.nextUrl.searchParams.get("kind") === "story";
   const mine = uid ? await social(uid) : initial();
   let leader: string | undefined;
   let host = false;
   if (trip !== null) {
     if (!uuid.safeParse(trip).success) return fail("Invalid trip");
     const record = (await read("trip-" + trip))?.data;
-    if (!record?.trip?.open || !publicVisible(record, uid))
+    if (
+      !record?.trip?.[story ? "story" : "open"] ||
+      !publicVisible(record, uid)
+    )
       return fail("Listing unavailable", 404);
     const lead = record.trip.members.find(
       (m: { role: string }) => m.role === "Leader",
@@ -48,7 +52,11 @@ async function handle(req: NextRequest) {
       );
   }
   const keyFor = (id: string) =>
-    trip ? "discussion-trip-" + trip : "discussion-idea-" + id;
+    story
+      ? "discussion-story-" + trip
+      : trip
+        ? "discussion-trip-" + trip
+        : "discussion-idea-" + id;
   const empty: Thread = {
     id: trip || "",
     author: "",
@@ -182,7 +190,7 @@ async function handle(req: NextRequest) {
   if (action === "reply") {
     if (post.replies.length >= 60) return fail("This conversation is full.");
     post.replies.push(entry);
-  } else if (action === "interest" && !trip) {
+  } else if (action === "interest" && (!trip || story)) {
     post.interested = post.interested.includes(uid)
       ? post.interested.filter((v) => v !== uid)
       : [...post.interested, uid];
@@ -204,7 +212,7 @@ async function handle(req: NextRequest) {
       (action === "interest" && post.interested.includes(uid)))
   ) {
     await notify(recipient, {
-      kind: trip ? "question" : action,
+      kind: story ? "story" : trip ? "question" : action,
       thread: trip || post.id,
       time: Date.now(),
       by: uid,
