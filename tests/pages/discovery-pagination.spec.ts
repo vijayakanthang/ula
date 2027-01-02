@@ -3,15 +3,13 @@ test("search includes later pages, manual pagination retains saved trips", async
   page,
 }) => {
   // The client fixture must not mix with server-rendered listings from another test.
-  await page
-    .context()
-    .addCookies([
-      {
-        name: "ula",
-        value: "expired-test-session",
-        url: process.env.TEST_URL || "http://localhost:3000",
-      },
-    ]);
+  await page.context().addCookies([
+    {
+      name: "ula",
+      value: "expired-test-session",
+      url: process.env.TEST_URL || "http://localhost:3000",
+    },
+  ]);
   await page.route("**/api/discovery*", (route) => {
     const second = new URL(route.request().url()).searchParams.has("cursor");
     const place = second ? "Kochi" : "Ooty";
@@ -45,7 +43,7 @@ test("search includes later pages, manual pagination retains saved trips", async
   await expect(
     page.getByRole("button", { name: /Save trip · Ooty/ }),
   ).toHaveAttribute("aria-pressed", "true");
-  await page.reload();
+  await page.goto("/explore");
   await expect(more).toBeVisible();
   await page.getByRole("searchbox").fill("Kochi");
   await expect(page.getByText("Kochi weekend", { exact: true })).toBeVisible();

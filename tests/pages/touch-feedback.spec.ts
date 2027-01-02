@@ -5,16 +5,28 @@ test("touch feedback follows the control and Create opens quickly", async ({
   page,
   browserName,
 }) => {
-  await page.goto("/");
+  const res = await page.request.post("/api", {
+    data: {
+      action: "register",
+      data: {
+        name: "Tester",
+        username: "u" + crypto.randomUUID().slice(0, 14),
+        password: crypto.randomUUID(),
+        birth_date: "1990-01-01",
+      },
+    },
+  });
+  expect(res.ok()).toBeTruthy();
+  await page.goto("/trips");
   const dock = page.getByRole("navigation", { name: "Main navigation" });
-  const create = dock.getByRole("button", { name: "Create" });
+  const create = page.getByRole("button", { name: "Create", exact: true });
   await expect(create).toBeVisible();
   if (browserName !== "firefox") {
     for (const target of [
       create,
       dock.locator("a").first(),
       create.locator("svg"),
-      page.locator("main input").first(),
+      dock.getByRole("link", { name: "Chat" }),
     ]) {
       await expect(target).toHaveCSS(
         "-webkit-tap-highlight-color",

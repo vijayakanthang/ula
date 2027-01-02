@@ -11,14 +11,16 @@ import {
   Compass,
   ChevronRight,
   House,
-  Users,
+  Settings,
+  Heart,
   BriefcaseBusiness,
   Menu,
   X,
   UserRound,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
-import GlassNav from "./GlassNav";
+import QuickCalc from "./QuickCalc";
+import GlassNav, { CreateMenu } from "./GlassNav";
 import Home from "./Home";
 import { recordLedger } from "./ledger";
 import { outbox, canQueue, overlay, type Pending } from "./outbox";
@@ -34,6 +36,7 @@ function Opening() {
 }
 const pages = {
   Notifications,
+  Inbox: dynamic(() => import("./Inbox")),
   Welcome: dynamic(() => import("./Welcome")),
   Moderation: dynamic(() => import("./Explore").then((m) => m.Moderation)),
   Home,
@@ -49,6 +52,7 @@ const pages = {
 
 const inside = ["Home", "Plan", "Chat", "Money", "Memories", "Members"];
 const protectedPages = [
+  "Inbox",
   "Create",
   "Join",
   "Trips",
@@ -65,6 +69,7 @@ const label = (s: string) =>
   (
     ({
       Home: "Trip home",
+      Inbox: "Chat",
       Trips: "My trips",
       Create: "Create trip",
       Join: "Join trip",
@@ -139,6 +144,7 @@ export default function App({
       : page === "Packing"
         ? "Plan"
         : page;
+  const swipe = useRef<{ x: number; y: number } | undefined>(undefined);
   const inTrip = inside.includes(current);
   const chat = current === "Chat";
   const Page =
@@ -733,15 +739,17 @@ export default function App({
     );
   };
   const active =
-    current === "Account"
-      ? pathname === "/settings"
-        ? "Settings"
-        : "Profile"
-      : current === "Explore"
-        ? "Explore"
-        : current === "Notifications"
-          ? "Activity"
-          : "My Trips";
+    current === "Inbox"
+      ? "Chat"
+      : current === "Account"
+        ? pathname === "/settings"
+          ? "Settings"
+          : "Profile"
+        : current === "Explore"
+          ? "Explore"
+          : current === "Notifications"
+            ? "Activity"
+            : "My Trips";
   return (
     <div
       className={"app" + (chat ? " chatMode" : "") + (menu ? " menuOpen" : "")}
@@ -781,10 +789,76 @@ export default function App({
           )}
         </nav>
       </aside>
-      <main inert={menu}>
+      <main
+        inert={menu}
+        onTouchStart={(e) => {
+          swipe.current = undefined;
+          if (
+            !inTrip ||
+            current === "Members" ||
+            saving ||
+            e.touches.length !== 1 ||
+            document.querySelector("dialog[open]")
+          )
+            return;
+          const t = e.touches[0];
+          if (t.clientX < 28 || t.clientX > innerWidth - 28) return;
+          let el = e.target as HTMLElement;
+          if (
+            el.closest(
+              "input,textarea,select,button,a,video,canvas,[draggable=true],[role=slider],[role=dialog]",
+            )
+          )
+            return;
+          while (el && el !== e.currentTarget) {
+            if (
+              el.scrollWidth > el.clientWidth + 2 &&
+              /auto|scroll/.test(getComputedStyle(el).overflowX)
+            )
+              return;
+            el = el.parentElement!;
+          }
+          swipe.current = { x: t.clientX, y: t.clientY };
+        }}
+        onTouchCancel={() => {
+          swipe.current = undefined;
+        }}
+        onTouchEnd={(e) => {
+          const start = swipe.current;
+          swipe.current = undefined;
+          if (
+            !start ||
+            saving ||
+            e.changedTouches.length !== 1 ||
+            window.getSelection()?.toString()
+          )
+            return;
+          const t = e.changedTouches[0],
+            dx = t.clientX - start.x;
+          const index = inside.indexOf(current) + (dx < 0 ? 1 : -1);
+          if (
+            index >= 0 &&
+            index < 5 &&
+            Math.abs(dx) > 78 &&
+            Math.abs(t.clientY - start.y) < Math.abs(dx) * 0.38
+          )
+            go(inside[index]);
+        }}
+      >
         <header className="top">
+          {current === "Money" && <QuickCalc />}
+          {current === "Home" && (
+            <button
+              aria-label="Trip members"
+              title="Trip settings and members"
+              onClick={() => go("Members")}
+            >
+              <Settings size={21} />
+            </button>
+          )}
+
           <button
-            className="mobile"
+            className={inTrip ? "mobile tripMenu" : "mobile"}
             onClick={() => setMenu(true)}
             aria-label="Menu"
             aria-expanded={menu}
@@ -818,12 +892,20 @@ export default function App({
               Exit demo
             </button>
           )}
-          {inTrip && (
+          {inTrip && current !== "Home" && (
             <button aria-label="Trip members" onClick={() => go("Members")}>
-              <Users size={21} />
+              <Settings size={21} />
             </button>
           )}
-          {owner && (
+          {owner && current === "Trips" && (
+            <button
+              aria-label="Saved trips"
+              onClick={() => location.assign("/saved")}
+            >
+              <Heart />
+            </button>
+          )}
+          {owner && !inTrip && (
             <button
               aria-label="Notifications"
               className="bell"
@@ -832,7 +914,9 @@ export default function App({
               <Bell />
             </button>
           )}
-          {current === "Account" && !owner ? (
+          {inTrip ||
+          current === "Trips" ||
+          current === "Inbox" ? null : current === "Account" && !owner ? (
             <button className="loginLink" onClick={() => go("Explore")}>
               Back to Explore
             </button>
@@ -853,6 +937,9 @@ export default function App({
             </button>
           )}
         </header>
+        {current === "Trips" && owner && !menu && (
+          <CreateMenu trips={session.trips} />
+        )}
         {inTrip && (
           <nav className="tripTools" aria-label="Trip tools">
             {inside.filter((k) => k !== "Members").map((k) => link(k))}

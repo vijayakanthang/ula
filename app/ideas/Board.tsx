@@ -27,6 +27,11 @@ export default function Board({ trip }: { trip?: string }) {
   const [data, set] = useState<Data>();
   const [error, warn] = useState("");
   const [busy, lock] = useState(false);
+  const [question, ask] = useState(false);
+  useEffect(
+    () => ask(new URLSearchParams(location.search).get("question") === "1"),
+    [],
+  );
   const [query, search] = useState("");
   const url = "/api/ideas" + (trip ? "?trip=" + trip : "");
   const login =
@@ -209,12 +214,16 @@ export default function Board({ trip }: { trip?: string }) {
                 />
               </label>
               <label>
-                Your idea
+                {question ? "Your travel question" : "Your idea"}
                 <textarea
                   name="text"
                   maxLength={320}
                   required
-                  placeholder="A long weekend in February, ₹4,000 each. Who’s up for surfing?"
+                  placeholder={
+                    question
+                      ? "What would you like to know?"
+                      : "A long weekend in February, ₹4,000 each. Who’s up for surfing?"
+                  }
                 />
               </label>
               <small>
@@ -223,7 +232,7 @@ export default function Board({ trip }: { trip?: string }) {
                 and exact plans private.
               </small>
               <button className={s.primary} disabled={busy}>
-                Post idea
+                {question ? "Post question" : "Post idea"}
               </button>
             </form>
           ) : (

@@ -1,0 +1,99 @@
+.panel {
+  max-width: 630px;
+  margin: auto;
+}
+.panel p {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 16px 0;
+}
+.panel button,
+.panel label,
+.panel form,
+.entry,
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.panel button,
+.panel input {
+  border: none;
+  background: none;
+  color: inherit;
+  min-height: 46px;
+  padding: 8px;
+}
+.panel label,
+.panel form {
+  background: var(--night-panel);
+  border: 1px solid var(--line);
+  padding: 2px 14px;
+  border-radius: 24px;
+}
+.panel input {
+  flex: 1;
+  min-width: 0;
+}
+.tabs {
+  margin-bottom: 20px;
+}
+.tabs button {
+  flex: 1;
+  justify-content: center;
+  border-bottom: 2px solid var(--line);
+  border-radius: 0;
+}
+.tabs button[aria-pressed="true"] {
+  color: var(--sea);
+  border-color: currentColor;
+  font-weight: 750;
+}
+.panel .entry {
+  width: 100%;
+  text-decoration: none;
+  color: var(--ink);
+  font-weight: 700;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  padding: 16px 4px;
+  border-radius: 0;
+  overflow-wrap: anywhere;
+}
+.entry span:last-child {
+  min-width: 0;
+}
+.entry small,
+.log small {
+  display: block;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 12px;
+  margin-top: 4px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.entry img {
+  width: 50px;
+  height: 50px;
+  object-fit: cover;
+  border-radius: 16px;
+}
+.log {
+  height: clamp(180px, 52dvh, 620px);
+  overflow: auto;
+}
+.log p {
+  padding: 12px 16px;
+  background: var(--night-panel);
+  border-radius: 18px;
+  width: fit-content;
+  max-width: 85%;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.log .mine {
+  margin-left: auto;
+  background: var(--sea-tint);
+}

@@ -936,14 +936,8 @@
     border-radius: 15px;
     padding: 0 12px;
     justify-content: flex-start;
-    background:
-      linear-gradient(
-        90deg,
-        light-dark(#ffedc7, #422f24) 35%,
-        light-dark(#ffedc7ed, #422f24ed) 57%,
-        transparent 94%
-      ),
-      url(/hills.webp) right 58% / cover;
+    color: var(--tint);
+    background: color-mix(in srgb, var(--bubble) 53%, var(--night-panel));
   }
   .dayStrip small {
     color: light-dark(#514026, #ffb285);
@@ -958,11 +952,22 @@
     padding: 3px;
   }
   .thread {
-    border: 1px solid var(--line);
-    border-bottom: 0;
-    border-radius: 22px 22px 0 0;
+    border: none;
     overflow: hidden;
+    background: var(--night-page);
+  }
+  .chat .mine,
+  .chat .other {
+    max-width: 94%;
+    padding: 8px 12px 12px;
+    margin-bottom: 10px;
     background: var(--night-panel);
+    border-radius: 18px 18px 18px 4px;
+  }
+  .chat .mine {
+    margin-left: auto;
+    background: var(--bubble);
+    border-radius: 18px 18px 4px 18px;
   }
   .feed {
     padding-block: 8px;
@@ -972,9 +977,7 @@
   }
   .other,
   .mine {
-    padding: 8px 4px;
     gap: 8px;
-    margin-bottom: 4px;
   }
   .feed :global(.face) {
     width: 32px;

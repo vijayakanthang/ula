@@ -70,8 +70,8 @@ test("a host publishes, a visitor asks and applies, membership stays private", a
     });
     try {
       const desktop = await fresh.newPage();
-      await desktop.goto("/");
-      await desktop.getByText("Saved to account", { exact: true }).click();
+      await desktop.goto("/explore");
+      await desktop.getByRole("button", { name: "Saved to account" }).click();
       await expect(bookmark(desktop)).toHaveAttribute("aria-pressed", "true");
       await desktop.goto("/explore?mode=open");
       await bookmark(desktop).click();

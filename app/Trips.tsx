@@ -2,12 +2,16 @@
 import { useEffect, useRef, useState } from "react";
 import {
   TrainFront,
+  Archive,
+  ArchiveRestore,
   ArrowRight,
   CalendarDays,
   Users,
   Plus,
   Ticket,
 } from "lucide-react";
+import { paise } from "./finance";
+import { coverFor } from "./cover";
 import { Face } from "./Home";
 import { dayMs, tripDay } from "./planning";
 import type { Trip } from "./model";
@@ -20,12 +24,23 @@ const blank = {
   start: "",
   end: "",
   friends: "",
+  origin: "",
+  budget: "",
+  transport: "",
+  stay: "",
+  style: "",
   step: 0,
   hosting: false,
 };
+function status(t: Trip) {
+  if (t.stage === "Active") return "Ongoing";
+  if (t.stage === "Planning" && Date.parse(t.start) >= tripDay(t).today)
+    return "Upcoming";
+  return t.stage;
+}
 const groups = [
   ["Ongoing", "Active", "Settling"],
-  ["Upcoming", "Planning"],
+  ["Upcoming & planning", "Planning"],
   ["Past", "Completed", "Cancelled"],
 ];
 const date = (value: string) =>
@@ -80,6 +95,30 @@ function Library({
   const editing = initial === "Create";
   const joining = initial === "Join";
   const [filter, setFilter] = useState("All");
+  const archiveKey = "ula.archive." + user?.id;
+  const [archived, setArchived] = useState<string[]>([]);
+  const [archiveError, setArchiveError] = useState(false);
+  useEffect(() => {
+    try {
+      const ids: unknown = JSON.parse(localStorage.getItem(archiveKey) || "[]");
+      if (Array.isArray(ids))
+        setArchived(ids.filter((id) => typeof id === "string"));
+    } catch {
+      setArchiveError(true);
+    }
+  }, [archiveKey]);
+  function toggleArchive(id: string) {
+    const next = archived.includes(id)
+      ? archived.filter((v) => v !== id)
+      : [...archived, id];
+    try {
+      localStorage.setItem(archiveKey, JSON.stringify(next));
+      setArchived(next);
+      setArchiveError(false);
+    } catch {
+      setArchiveError(true);
+    }
+  }
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(true);
   const [code, setCode] = useState(invite);
@@ -163,6 +202,18 @@ function Library({
           : Date.parse(end) - Date.parse(start) > 365 * 86400000
             ? "Trips can last up to 366 days."
             : "";
+  const perPerson = paise(draft.budget);
+  const budgetPaise = perPerson * (1 + guests.length);
+  const invalidBudget =
+    !!draft.budget.trim() && !(perPerson > 0 && budgetPaise <= 1e11);
+  const planningNote = [
+    draft.origin.trim() && "From: " + draft.origin.trim(),
+    draft.transport.trim() && "Transport: " + draft.transport.trim(),
+    draft.stay.trim() && "Stay: " + draft.stay.trim(),
+    draft.style.trim() && "Style: " + draft.style.trim(),
+  ]
+    .filter(Boolean)
+    .join("\n");
   const valid = name.trim() && place.trim() && !dateError;
   const tooMany = guests.length > 80 || guests.some((g) => g.length > 80);
   const duplicate =
@@ -193,7 +244,8 @@ function Library({
           e.preventDefault();
           if (!valid) return change({ step: 0 });
           if (step > 0 && (duplicate || tooMany)) return change({ step: 1 });
-          if (step < 2) return change({ step: step + 1 });
+          if (step >= 2 && invalidBudget) return change({ step: 2 });
+          if (step < 3) return change({ step: step + 1 });
           void run("create", {
             ...(draft.hosting && { page: "Members" }),
             name: name.trim(),
@@ -201,11 +253,13 @@ function Library({
             start,
             end,
             guests,
+            budgetPaise: budgetPaise || undefined,
+            planningNote: planningNote || undefined,
           });
         }}
       >
         <div className={s.split}>
-          <strong>Step {step + 1} of 3</strong>
+          <strong>Step {step + 1} of 4</strong>
           <button type="button" disabled={busy} onClick={() => go("Trips")}>
             Close
           </button>
@@ -215,20 +269,27 @@ function Library({
           role="progressbar"
           aria-label="Trip setup"
           aria-valuemin={0}
-          aria-valuemax={3}
+          aria-valuemax={4}
           aria-valuenow={step + 1}
         >
           <TrainFront
             size={20}
             aria-hidden
-            style={{ left: ((step + 1) * 100) / 3 + "%" }}
+            style={{ left: ((step + 1) * 100) / 4 + "%" }}
           />
-          {[0, 1, 2].map((i) => (
+          {[0, 1, 2, 3].map((i) => (
             <span key={i} data-filled={i <= step} />
           ))}
         </div>
         <h2 key={"title-" + step} ref={title} tabIndex={-1}>
-          {["Trip details", "Who’s coming?", "Review your trip"][step]}
+          {
+            [
+              "Trip details",
+              "Who’s coming?",
+              "Preferences",
+              "Review your trip",
+            ][step]
+          }
         </h2>
         {step === 0 ? (
           <>
@@ -240,6 +301,15 @@ function Library({
                 value={name}
                 onChange={(e) => change({ name: e.target.value })}
                 placeholder="A weekend in the hills"
+              />
+            </label>
+            <label>
+              Starting city (optional)
+              <input
+                maxLength={80}
+                value={draft.origin}
+                onChange={(e) => change({ origin: e.target.value })}
+                placeholder="Bengaluru"
               />
             </label>
             <label>
@@ -307,8 +377,45 @@ function Library({
               </div>
             )}
           </>
+        ) : step === 2 ? (
+          <>
+            <label>
+              Budget per person (₹)
+              <input
+                inputMode="decimal"
+                maxLength={14}
+                value={draft.budget}
+                onChange={(e) => change({ budget: e.target.value })}
+                placeholder="Optional"
+              />
+            </label>
+            {invalidBudget && (
+              <small role="alert" className="negative">
+                Enter a positive amount with up to two decimals. The total must
+                be ₹1 billion or less.
+              </small>
+            )}
+            <small>
+              Money starts with this proposal for {guests.length + 1}{" "}
+              travellers. Choose how to split each expense when adding it.
+            </small>
+            {(["transport", "stay", "style"] as const).map((key, index) => (
+              <label key={key}>
+                {["Transport", "Accommodation", "Travel style"][index]}
+                <input
+                  maxLength={80}
+                  value={draft[key]}
+                  placeholder={["Train and taxi", "Homestay", "Relaxed"][index]}
+                  onChange={(e) => change({ [key]: e.target.value })}
+                />
+              </label>
+            ))}
+            <small>
+              Optional preferences and starting city are shared in Plan → Notes.
+            </small>
+          </>
         ) : null}
-        {(step === 2 || draft.hosting) && (
+        {(step === 3 || draft.hosting) && (
           <div className={s.hostMode}>
             <label>
               <input
@@ -331,7 +438,7 @@ function Library({
           >
             <small className={s.ticketHead}>
               <Ticket size={16} aria-hidden />{" "}
-              {step === 2 ? "Trip summary" : "Draft ticket"}
+              {step === 3 ? "Trip summary" : "Draft ticket"}
             </small>
             <h3>{name.trim() || "Your trip"}</h3>
             <span>{place.trim() || "Destination undecided"}</span>
@@ -342,8 +449,17 @@ function Library({
                   ? date(start) + " – " + date(end)
                   : "Dates flexible"}
             </span>
-            {step === 2 ? (
+            {step === 3 ? (
               <>
+                {budgetPaise > 0 && (
+                  <span>
+                    Total budget · ₹
+                    {(budgetPaise / 100).toLocaleString("en-IN")}
+                  </span>
+                )}
+                {planningNote && (
+                  <span style={{ whiteSpace: "pre-line" }}>{planningNote}</span>
+                )}
                 <span>Leader · {user.name}</span>
                 <span>Guests · {guests.join(", ") || "None yet"}</span>
               </>
@@ -370,11 +486,16 @@ function Library({
           <button
             key={step}
             className="primary"
-            disabled={busy || !valid || (step > 0 && (duplicate || tooMany))}
+            disabled={
+              busy ||
+              !valid ||
+              (step >= 2 && invalidBudget) ||
+              (step > 0 && (duplicate || tooMany))
+            }
           >
             {busy
               ? "Creating…"
-              : step === 2
+              : step === 3
                 ? draft.hosting
                   ? "Create trip & review listing"
                   : "Create trip"
@@ -495,10 +616,18 @@ function Library({
       </section>
     );
   const hasDraft = Object.values(draft).some(Boolean);
+  const visible = trips.filter((t) => {
+    if (filter === "Archived") return archived.includes(t.id);
+    if (archived.includes(t.id)) return false;
+    const hosts = t.members.some(
+      (m) => m.id === t.self && (m.role === "Leader" || m.role === "Co-leader"),
+    );
+    return filter === "All" || (filter === "Hosting" ? hosts : !hosts);
+  });
   const sections = groups
     .map(([title, ...stages]) => ({
       title,
-      items: trips
+      items: visible
         .filter((t) => stages.includes(t.stage))
         .sort((a, b) =>
           title === "Past"
@@ -507,12 +636,13 @@ function Library({
         ),
     }))
     .filter((group) => group.items.length);
-  const selected = sections.some((group) => group.title === filter)
-    ? filter
-    : "All";
   return (
     <section className={"stack " + s.library}>
-      <div className={s.libraryHead}>
+      <div
+        className={s.libraryHead}
+        data-populated={!!trips.length}
+        data-draft={hasDraft}
+      >
         <div>
           <h2>My trips</h2>
           <p>
@@ -549,12 +679,12 @@ function Library({
               </button>
             </div>
           )}
-          {sections.length > 1 && (
+          {trips.length > 0 && (
             <div role="group" className={s.filters} aria-label="Filter trips">
-              {["All", ...sections.map((g) => g.title)].map((label) => (
+              {["All", "Hosting", "Joined", "Archived"].map((label) => (
                 <button
                   key={label}
-                  aria-pressed={label === selected}
+                  aria-pressed={label === filter}
                   onClick={() => setFilter(label)}
                 >
                   {label}
@@ -562,33 +692,56 @@ function Library({
               ))}
             </div>
           )}
+          {archiveError && (
+            <small role="alert">
+              Local archive unavailable. Check device storage.
+            </small>
+          )}
+          {filter === "Archived" && (
+            <small>
+              Archived on this device only. Restore a trip to return it to your
+              list.
+            </small>
+          )}
+          {!!trips.length && !visible.length && (
+            <p role="status">No trips here yet.</p>
+          )}
           {sections.map(({ title, items }) => {
             return (
-              (selected === "All" || title === selected) && (
-                <div key={title} className={s.group}>
-                  <h3>{title}</h3>
-                  {items.map((t) => {
-                    const crew = t.members.filter(
-                      (m) => !t.departed?.includes(m.id),
-                    );
-                    return (
+              <div key={title} className={s.group}>
+                <h3>{title}</h3>
+                {items.map((t) => {
+                  const crew = t.members.filter(
+                    (m) => !t.departed?.includes(m.id),
+                  );
+                  return (
+                    <div key={t.id} className={s.tripRow}>
                       <button
-                        className={"card " + s.trip}
+                        className={s.trip}
                         disabled={busy}
-                        key={t.id}
                         onClick={() => run("select", { id: t.id })}
                       >
+                        <img
+                          className={s.thumb}
+                          alt=""
+                          loading="lazy"
+                          src={
+                            t.photos[0]?.src?.startsWith("/api?")
+                              ? t.photos[0].src + "&size=thumb"
+                              : coverFor(t.place)
+                          }
+                        />
                         <span className="stack">
+                          <strong>{t.name}</strong>
                           <span className={s.crew}>
-                            <small>{t.stage}</small>
+                            <small data-status={status(t)}>{status(t)}</small>
                             <span aria-hidden="true">
                               {crew.slice(0, 4).map((m) => (
                                 <Face key={m.id} member={m} />
                               ))}
                             </span>
                           </span>
-                          <strong>{t.name}</strong>
-                          {t.place}
+                          {t.place !== t.name && t.place}
                           <span className="muted">
                             <CalendarDays size={15} />{" "}
                             {t.start
@@ -609,12 +762,26 @@ function Library({
                             </b>
                           )}
                         </span>
-                        <ArrowRight size={20} />
                       </button>
-                    );
-                  })}
-                </div>
-              )
+                      <button
+                        type="button"
+                        aria-label={
+                          (filter === "Archived" ? "Restore " : "Archive ") +
+                          t.name +
+                          " on this device"
+                        }
+                        onClick={() => toggleArchive(t.id)}
+                      >
+                        {filter === "Archived" ? (
+                          <ArchiveRestore size={18} />
+                        ) : (
+                          <Archive size={18} />
+                        )}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
             );
           })}
           <button

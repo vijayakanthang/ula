@@ -1,6 +1,6 @@
 .plan {
   display: grid;
-  gap: 15px;
+  gap: 0;
   grid-template-columns: minmax(0, 1fr);
   overflow-wrap: anywhere;
 }
@@ -18,17 +18,12 @@
 .header {
   justify-content: space-between;
 }
-.plan > .header {
+.panel > .header {
   flex-wrap: wrap;
 }
 .plan h3,
-.modal h2,
-.plan .tabs {
+.modal h2 {
   margin: 0;
-}
-.plan .tabs {
-  max-width: 100%;
-  overflow: auto;
 }
 .days {
   overflow-x: auto;
@@ -209,10 +204,6 @@
   grid-template-columns: 1.4fr 1fr;
 }
 @media (max-width: 560px) {
-  .plan .tabs button {
-    padding-inline: 9px;
-    font-size: 13px;
-  }
   .stop {
     grid-template-columns: 28px minmax(0, 1fr);
     gap: 8px;
@@ -295,26 +286,6 @@
 }
 .modal details[open] summary {
   margin-bottom: 10px;
-}
-.plan .tabs {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  background: light-dark(#f1ede3, #422f24);
-  border-radius: 16px;
-  padding: 4px;
-  width: min(100%, 480px);
-}
-.plan .tabs button {
-  background: transparent;
-  padding: 8px 2px;
-  min-height: 44px;
-  border: none;
-  border-radius: 12px;
-}
-.plan .tabs button[aria-pressed="true"] {
-  color: light-dark(#08645c, #83e3d4);
-  background: var(--night-panel);
-  box-shadow: 0 1px 5px #37342e18;
 }
 .plan h2 {
   display: flex;
@@ -471,4 +442,45 @@
 .timeline .body {
   border-radius: 18px;
   box-shadow: 0 4px 12px #172e240b;
+}
+
+.section {
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.plan .trigger {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  text-align: left;
+  align-items: center;
+  gap: 14px;
+  font: 650 17px var(--title);
+  padding: 14px 5px;
+  white-space: normal;
+  border: 0;
+  background: transparent;
+  border-radius: 10px;
+  scroll-margin-block: 100px;
+}
+.trigger small {
+  display: block;
+  font:
+    500 13px/1.5 "Plus Jakarta Sans Variable",
+    sans-serif;
+  margin-top: 3px;
+  color: var(--muted);
+}
+.trigger svg:first-child,
+.trigger[aria-expanded="true"] {
+  color: light-dark(#096e65, #83e3d4);
+}
+.trigger[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 15px;
+  padding: 8px 0 20px;
 }

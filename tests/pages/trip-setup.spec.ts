@@ -48,6 +48,10 @@ for (const width of [320, 1366]) {
     await button("Close").click();
     await button("Resume draft").click();
     await button("Skip").click();
+    await page.getByLabel("Budget per person").fill("1200.50");
+    await page.getByLabel("Transport", { exact: true }).fill("Train");
+    await button("Continue").click();
+    await expect(ticket).toContainText("Transport: Train");
     await expect(page.getByText("Weekend getaway")).toBeVisible();
     await fits();
     await button("Create trip").click();
@@ -63,7 +67,22 @@ for (const width of [320, 1366]) {
     await page.goBack();
     await expect(page.locator(".tripTools [aria-current]")).toHaveText("Plan");
     await page.goto("/trips");
-    await button("Join trip").click();
+    await button("Hosting").click();
+    await button("Archive Weekend getaway on this device").click();
+    await button("Archived").click();
+    await button("Restore Weekend getaway on this device").click();
+    await button("All").click();
+    await fits();
+    const data = await (
+      await page.request.post("/api", { data: { action: "load" } })
+    ).json();
+    expect(data.trips[0].budget.amount).toBe(120050);
+    expect(data.trips[0].notes[0].text).toContain("Transport: Train");
+    await button("Create").click();
+    await page
+      .getByRole("dialog")
+      .getByRole("link", { name: /Join with a code/ })
+      .click();
     const field = page.getByLabel("Invite code", { exact: true });
     await field.fill("abc");
     await expect(button("Join trip")).toBeDisabled();
@@ -114,6 +133,7 @@ test("host intent opens the listing editor but does not publish automatically", 
     page.getByRole("button", { name, exact: true });
   await button("Continue").click();
   await button("Skip").click();
+  await button("Continue").click();
   await button("Create trip & review listing").click();
   await expect(button("Publish listing")).toBeVisible();
   const data = await (

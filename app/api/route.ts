@@ -161,6 +161,8 @@ export async function POST(req: NextRequest) {
           start: z.union([z.iso.date(), z.literal("")]),
           end: z.union([z.iso.date(), z.literal("")]),
           guests: z.array(name).max(80),
+          budgetPaise: z.number().int().positive().max(1e11).optional(),
+          planningNote: z.string().trim().max(600).optional(),
         })
         .parse(d);
       check(
@@ -182,10 +184,20 @@ export async function POST(req: NextRequest) {
         members: [leader, ...v.guests.map(guest)],
         expenses: [],
         payments: [],
-        budget: null,
+        budget: v.budgetPaise
+          ? { amount: v.budgetPaise, version: 1, by: leader.id, votes: {} }
+          : null,
         stops: [],
         items: [],
-        notes: [],
+        notes: v.planningNote
+          ? [
+              {
+                id: crypto.randomUUID(),
+                title: "Trip preferences",
+                text: v.planningNote,
+              },
+            ]
+          : [],
         messages: [],
         photos: [],
         requests: [],

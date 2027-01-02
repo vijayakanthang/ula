@@ -37,6 +37,7 @@ try {
   await host.getByLabel("Destination").fill("Coorg");
   await button(host, "Continue").click();
   await button(host, "Skip").click();
+  await button(host, "Continue").click();
   await button(host, "Create trip").click();
   await host.locator(".hero").waitFor();
   const snapshot = await host.request.post("/api", {

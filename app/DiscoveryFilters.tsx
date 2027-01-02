@@ -159,7 +159,13 @@ export default function DiscoveryFilters({
             value={filters.sort}
             onChange={(e) => setFilters({ ...filters, sort: e.target.value })}
           >
-            {["Newest", "Popular", "Lowest budget"].map((label) => (
+            {[
+              "Newest",
+              "Popular",
+              "Lowest budget",
+              "Lowest total",
+              "Shortest first",
+            ].map((label) => (
               <option key={label}>{label}</option>
             ))}
           </select>

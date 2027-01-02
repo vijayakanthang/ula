@@ -17,13 +17,13 @@ export async function upcoming(uid: string, signal: AbortSignal) {
     if (!member || !trip?.members.some((m) => m.id === member)) continue;
     if (
       trip.stage !== "Active" &&
-      !(trip.stage === "Planning" && trip.start && trip.end >= today)
+      !(trip.stage === "Planning" && (!trip.start || trip.end >= today))
     )
       continue;
     if (
       next &&
       (next.stage === trip.stage
-        ? next.start <= trip.start
+        ? (next.start || "9999") <= (trip.start || "9999")
         : next.stage === "Active")
     )
       continue;

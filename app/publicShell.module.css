@@ -221,3 +221,20 @@
     }
   }
 }
+.mobileTheme {
+  display: none;
+}
+@media (max-width: 1023px) {
+  .mobileTheme {
+    display: block;
+  }
+  .shell > header {
+    border-bottom: none;
+    padding-inline: 20px;
+    height: 64px;
+    gap: 4px;
+  }
+  .shell > main {
+    padding-inline: clamp(14px, 5vw, 20px);
+  }
+}

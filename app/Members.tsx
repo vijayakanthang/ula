@@ -155,12 +155,22 @@ export default function Members({ trip, me, update, act, go }: Shared) {
   useEffect(() => {
     if (!m || !leader || m.id === me.id) manage.current?.close();
   }, [m, leader, me.id]);
+  const settings = useRef<HTMLElement>(null);
+  const requests = useRef<HTMLElement>(null);
   const nominee = current.find((m) => m.id === trip.transferTo);
   const run = (action: string, member?: string) =>
     act(action, { member }).catch(() => {});
 
   return (
     <div className="stack">
+      <div className={s.jump}>
+        <button onClick={() => settings.current?.focus()}>Trip settings</button>
+        {admin && trip.requests.length > 0 && (
+          <button onClick={() => requests.current?.focus()}>
+            Join requests · {trip.requests.length}
+          </button>
+        )}
+      </div>
       <section className="card stack">
         <div className={s.heading}>
           <h2>
@@ -593,7 +603,7 @@ export default function Members({ trip, me, update, act, go }: Shared) {
         </dialog>
       )}
       {admin && trip.requests.length > 0 && (
-        <section className="card stack">
+        <section className="card stack" ref={requests} tabIndex={-1}>
           <h2>Join requests</h2>
           {!open?.seats && (
             <p>
@@ -621,7 +631,7 @@ export default function Members({ trip, me, update, act, go }: Shared) {
         </section>
       )}
 
-      <section className="card stack">
+      <section className="card stack" ref={settings} tabIndex={-1}>
         <div className={s.heading}>
           <h2>Trip settings</h2>
           {admin && !edit && (

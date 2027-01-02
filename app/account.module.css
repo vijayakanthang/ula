@@ -663,3 +663,58 @@
   display: block;
   margin-top: 12px;
 }
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 14px 0;
+  border-block: 1px solid var(--line);
+  color: var(--muted);
+  text-align: center;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.stats b {
+  display: block;
+  color: var(--ink);
+  font: 700 22px var(--title);
+}
+.stats span + span {
+  border-inline-start: 1px solid var(--line);
+}
+.single > .search input[type="search"] {
+  background: var(--night-panel);
+  border-color: var(--line);
+  min-height: 52px;
+}
+@media (max-width: 700px) {
+  .member {
+    margin-top: 0;
+  }
+  .layout.single {
+    gap: 14px;
+  }
+  .single .person,
+  .single .panel {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    gap: 14px;
+    box-shadow: none;
+  }
+  .single .cover {
+    margin: 0 0 -44px;
+    border-radius: 20px;
+    height: 144px;
+  }
+  .single .introRow {
+    padding-inline: 12px;
+  }
+  .single .links a {
+    background: transparent;
+    color: var(--ink);
+    min-height: 52px;
+  }
+  .single .actions button {
+    background: transparent;
+  }
+}

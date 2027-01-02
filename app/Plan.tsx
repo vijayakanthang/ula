@@ -12,6 +12,8 @@ import {
   ChevronDown,
   ClipboardList,
   MapPin,
+  Route,
+  FileText,
   NotebookPen,
   Pencil,
   Plus,
@@ -34,7 +36,36 @@ import {
   noteChanged,
 } from "./planning";
 type Draft = Stop | Note | Item;
-const tabs = ["Days", "Stays", "Notes", "Packing"] as const;
+const tabs = [
+  "Days",
+  "Route",
+  "Transport",
+  "Stays",
+  "Places",
+  "Packing",
+  "Documents",
+  "Notes",
+] as const;
+type Section = (typeof tabs)[number];
+function inSection(tab: Section | undefined, stop: Stop, day: number) {
+  switch (tab) {
+    case "Days":
+      return stop.day === day;
+    case "Route":
+      return true;
+    case "Transport":
+      return stop.type === "Transport";
+    case "Stays":
+      return stop.type === "Stay";
+    case "Places":
+      return !["Stay", "Transport"].includes(stop.type);
+    case "Documents":
+      return ["Transport", "Stay"].includes(stop.type);
+    default:
+      return false;
+  }
+}
+
 function newStop(day: number, stay = false): Stop {
   return {
     id: "",
@@ -70,12 +101,14 @@ export default function Plan({
       ? (history.state.plan ?? {})
       : {},
   );
-  const [tab, setTab] = useState<(typeof tabs)[number]>(
+  const [tab, setTab] = useState<Section | undefined>(
     initial === "Packing"
       ? "Packing"
       : target.tab && tabs.includes(target.tab)
         ? target.tab
-        : "Days",
+        : target.day || target.add || target.stopId
+          ? "Days"
+          : undefined,
   );
 
   const [personal, setPersonal] = useState<Item[]>();
@@ -113,7 +146,7 @@ export default function Plan({
   }, [day, tab]);
   useEffect(() => {
     history.replaceState(
-      { ...history.state, plan: { day, tab, stopId: expanded } },
+      { ...history.state, plan: tab ? { day, tab, stopId: expanded } : {} },
       "",
     );
   }, [day, expanded, tab]);
@@ -163,9 +196,55 @@ export default function Plan({
     }
   }
   const stays = tab === "Stays";
-  const visible = stops.filter((stop) =>
-    stays ? stop.type.toLowerCase() === "stay" : stop.day === day,
-  );
+  const visible = stops
+    .filter((stop) => inSection(tab, stop, day))
+    .sort((a, b) => a.day - b.day);
+  const daily = tab === "Days";
+  const sections = {
+    Days: [
+      CalendarDays,
+      "Itinerary",
+      duration +
+        (duration === 1 ? " day" : " days") +
+        " · " +
+        stops.length +
+        " stops",
+    ],
+    Route: [Route, "Route & map", "Directions and travel times"],
+    Transport: [Car, "Transport", "Trains, flights and transfers"],
+    Stays: [BedDouble, "Stays", "Check-in and check-out"],
+    Places: [MapPin, "Places & activities", "Food, sights and experiences"],
+    Packing: [ClipboardList, "Packing", "Shared and personal checklists"],
+    Documents: [FileText, "Documents", "Offline copy of booking details"],
+    Notes: [
+      NotebookPen,
+      "Notes",
+      notes.length + " shared " + (notes.length === 1 ? "note" : "notes"),
+    ],
+  } as const;
+  const exportBookings = () => {
+    const lines = visible.map((stop) =>
+      [
+        stop.title,
+        "Day " + stop.day,
+        dayLabel(stop.day),
+        stop.time,
+        stop.place,
+        stop.checkout && "Check out " + stop.checkout,
+        stop.details,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    );
+    const file = new Blob([[trip.name, ...lines].join("\n\n")], {
+      type: "text/plain",
+    });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(file);
+    link.download = "ula-bookings.txt";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
   const packed = items.filter((item) => item.done).length;
   const noun =
     tab === "Packing"
@@ -180,6 +259,8 @@ export default function Plan({
     if (tab === "Packing")
       setDraft({ id: "", title: "", done: false, owner: "" });
     else if (tab === "Notes") setDraft({ id: "", title: "", text: "" });
+    else if (tab === "Transport")
+      setDraft({ ...newStop(day), type: "Transport" });
     else setDraft(newStop(day, stays));
   }
 
@@ -187,7 +268,7 @@ export default function Plan({
   const [dropId, setDropId] = useState("");
   function move(stop: Stop, offset: number) {
     const index = visible.indexOf(stop);
-    if (stays || index < 0 || !offset || !visible[index + offset]) return;
+    if (!daily || index < 0 || !offset || !visible[index + offset]) return;
     const reordered = [...visible];
     reordered.splice(index, 1);
     reordered.splice(index + offset, 0, stop);
@@ -275,7 +356,7 @@ export default function Plan({
         }
         setDay(entry.day);
         setExpanded(entry.id);
-        if (stays && entry.type !== "Stay") setTab("Days");
+        if (!inSection(tab, entry, entry.day)) setTab("Days");
       } else if ("done" in draft) {
         if (
           !storeItems(
@@ -345,23 +426,21 @@ export default function Plan({
         : stays
           ? BedDouble
           : CalendarDays;
-  return (
-    <section className={s.plan}>
-      <div className={s.header}>
-        <div className={"tabs " + s.tabs}>
-          {tabs.map((name) => (
-            <button
-              key={name}
-              className={tab === name ? "active" : ""}
-              aria-pressed={tab === name}
-              onClick={() => setTab(name)}
-            >
-              {name}
+  const content = tab && (
+    <div className={s.panel}>
+      {tab === "Documents" && (
+        <div>
+          <p>
+            Stay and transport details saved in your itinerary. Keep the
+            downloaded copy private.
+          </p>
+          {visible.length > 0 && (
+            <button className={s.add} onClick={exportBookings}>
+              Download details
             </button>
-          ))}
+          )}
         </div>
-      </div>
-
+      )}
       {tab === "Days" && (
         <div className={s.days}>
           {days.map((number) => (
@@ -399,9 +478,11 @@ export default function Plan({
                 : visible.length}
           </span>
         </h2>
-        <button className={s.add} onClick={add}>
-          <Plus size={17} /> Add {noun}
-        </button>
+        {tab !== "Documents" && (
+          <button className={s.add} onClick={add}>
+            <Plus size={17} /> Add {noun}
+          </button>
+        )}
       </div>
       {tab === "Packing" && (
         <div className={s.line}>
@@ -481,7 +562,7 @@ export default function Plan({
         </div>
       )}
 
-      {(tab === "Days" || stays) && (
+      {tab !== "Packing" && tab !== "Notes" && (
         <div className={s.timeline} key={tab + day}>
           {visible.map((stop, index) => {
             const src = mapUrl(stop);
@@ -500,13 +581,13 @@ export default function Plan({
                 data-type={stop.type}
                 data-drop={dropId === stop.id}
                 onDragOver={(e) => {
-                  if (!dragging.current || stays) return;
+                  if (!dragging.current || !daily) return;
                   e.preventDefault();
                   e.dataTransfer.dropEffect = "move";
                   if (dropId !== stop.id) setDropId(stop.id);
                 }}
                 onDrop={(e) => {
-                  if (!dragging.current || stays) return;
+                  if (!dragging.current || !daily) return;
                   e.preventDefault();
                   const from = visible.findIndex(
                     (item) => item.id === dragging.current,
@@ -519,9 +600,9 @@ export default function Plan({
               >
                 <div
                   className={s.marker}
-                  draggable={!stays && visible.length > 1}
+                  draggable={daily && visible.length > 1}
                   title={
-                    !stays && visible.length > 1
+                    daily && visible.length > 1
                       ? "Drag to reorder, or open the stop for move buttons"
                       : undefined
                   }
@@ -547,7 +628,8 @@ export default function Plan({
                   >
                     <span className={s.line}>
                       <strong>
-                        {stays && dayLabel(stop.day)} {stop.time || "Flexible"}
+                        {!daily && (dayLabel(stop.day) || "Day " + stop.day)}{" "}
+                        {stop.time || "Flexible"}
                       </strong>
                       <span className="muted">{stop.type}</span>
                     </span>
@@ -604,7 +686,7 @@ export default function Plan({
                           </p>
                         )}
                       {stop.details && <p>{stop.details}</p>}
-                      {!stays && visible.length > 1 && (
+                      {daily && visible.length > 1 && (
                         <div className={s.reorder}>
                           <button
                             disabled={!index}
@@ -641,12 +723,54 @@ export default function Plan({
                 ? "No stays planned"
                 : tab === "Packing"
                   ? "Your packing list is empty"
-                  : "No shared notes yet"}
+                  : tab === "Notes"
+                    ? "No shared notes yet"
+                    : tab === "Documents"
+                      ? "No bookings yet"
+                      : "No stops here yet"}
           </h3>
-          <p className="muted">Use Add {noun} above to get started.</p>
+          <p className="muted">
+            {tab === "Documents"
+              ? "Add a stay or transport stop to your itinerary."
+              : "Use Add " + noun + " above to get started."}
+          </p>
         </div>
       )}
-
+    </div>
+  );
+  return (
+    <section className={s.plan}>
+      {tabs.map((name) => {
+        const [Icon, title, caption] = sections[name];
+        const open = tab === name;
+        return (
+          <div key={name} className={s.section}>
+            <button
+              className={s.trigger}
+              aria-expanded={open}
+              aria-pressed={open}
+              aria-label={title}
+              onClick={(e) => {
+                setTab(open ? undefined : name);
+                setExpanded(undefined);
+                setMap("");
+                const button = e.currentTarget;
+                requestAnimationFrame(() =>
+                  button.scrollIntoView({ block: "nearest" }),
+                );
+              }}
+            >
+              <Icon size={21} />
+              <span>
+                {title}
+                <small>{caption}</small>
+              </span>
+              <ChevronDown size={18} />
+            </button>
+            {open && content}
+          </div>
+        );
+      })}
       <dialog
         className={s.modal}
         aria-labelledby="plan-editor-title"
