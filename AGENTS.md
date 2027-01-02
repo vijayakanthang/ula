@@ -15,3 +15,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Ula team
+
+Start with [.agents/rules/ula.md](.agents/rules/ula.md) and [docs/TASKS.md](docs/TASKS.md).
+Use [ula-start](.agents/workflows/ula-start.md) to scope work,
+[ula-check](.agents/workflows/ula-check.md) to verify it and
+[ula-handoff](.agents/workflows/ula-handoff.md) to prepare independent review.
+These Markdown files can also be followed directly if your IDE lacks slash commands.
