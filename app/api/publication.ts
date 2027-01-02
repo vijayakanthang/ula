@@ -2,6 +2,26 @@ import type { Listing } from "../contracts";
 import type { Trip } from "../model";
 import { photoURL } from "./view";
 
+// Intersect current consent with the frozen publication in the host's order.
+function album(
+  t: Trip,
+  ids: string[],
+  published?: string[],
+  coverOnly = false,
+) {
+  const allowed = new Set(t.photos.filter((p) => p.consent).map((p) => p.id));
+  const snapshot = published && new Set(published);
+  const urls: string[] = [];
+  for (const id of ids) {
+    if (!allowed.delete(id)) continue;
+    const url = photoURL(t, id);
+    if (snapshot && !snapshot.has(url)) continue;
+    urls.push(url);
+    if (coverOnly) break;
+  }
+  return urls;
+}
+
 // This projection is persisted atomically with publication in the same blob.
 // It contains no financial rows, member ids, dates, messages or private stops.
 export function publish(t: Trip): Listing | undefined {
@@ -27,10 +47,7 @@ export function publish(t: Trip): Listing | undefined {
       text: s.text,
       cost: s.cost,
       plan: s.plan,
-      photos: t.photos
-        .filter((p) => p.consent && s.photoIds.includes(p.id))
-        .sort((a, b) => s.photoIds.indexOf(a.id) - s.photoIds.indexOf(b.id))
-        .map((p) => photoURL(t, p.id)),
+      photos: album(t, s.photoIds),
       names: t.members
         .filter((m) => t.nameConsent?.[m.id] && !t.departed?.includes(m.id))
         .map((m) => m.name),
@@ -59,6 +76,7 @@ export function projection(
   },
   uid?: string,
   kind?: string | null,
+  coverOnly = false,
 ): Listing {
   const t = record.trip;
   // Older blobs already hold a publish-only copy in story/open. They do not
@@ -117,16 +135,12 @@ export function projection(
           (name) =>
             !record.published_trips || copy.story?.names?.includes(name),
         ),
-      photos: t.photos
-        .filter((p) => p.consent && t.story.photoIds.includes(p.id))
-        .sort(
-          (a, b) =>
-            t.story.photoIds.indexOf(a.id) - t.story.photoIds.indexOf(b.id),
-        )
-        .map((p) => photoURL(t, p.id))
-        .filter(
-          (url) => !record.published_trips || copy.story?.photos?.includes(url),
-        ),
+      photos: album(
+        t,
+        t.story.photoIds,
+        record.published_trips ? (copy.story.photos ?? []) : undefined,
+        coverOnly,
+      ),
     };
   }
   if (kind !== "public" && t.open && copy.open) {

@@ -63,3 +63,18 @@ test("Open projections never include private stops, dates, unapproved fields or 
     /PRIVATE|members|stops|start|messages/,
   );
 });
+
+test("cover respects published order, revoked consent and frozen photo scope", () => {
+  const trip = demo();
+  trip.photos = ["A", "B", "C", "D"].map((id) => ({ id, consent: true }));
+  trip.story = { title: "Album", cost: 0, plan: [], photoIds: ["C", "B", "A"] };
+  const record = { trip, published_trips: publish(trip), pending: {} };
+  trip.photos[2].consent = false;
+  trip.story.photoIds.unshift("D");
+  const full = projection(record).story!;
+  assert.equal(full.photos.length, 2);
+  assert.ok(full.photos[0].endsWith("photo=B"));
+  assert.deepEqual(projection(record, undefined, null, true).story?.photos, [
+    full.photos[0],
+  ]);
+});

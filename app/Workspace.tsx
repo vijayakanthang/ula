@@ -223,6 +223,24 @@ export default function App({
     }
     navigate(target, "push");
   }
+  function mergeTrip(updated: Trip) {
+    // Invalidate any earlier background load that could replace this snapshot.
+    generation.current++;
+    setSession((prev) =>
+      prev.user?.id !== owner
+        ? prev
+        : {
+            ...prev,
+            trips: prev.trips.map((t) =>
+              t.id === updated.id &&
+              t.self === updated.self &&
+              (t.revision ?? 0) < (updated.revision ?? 0)
+                ? updated
+                : t,
+            ),
+          },
+    );
+  }
   async function refresh(membersOnly = false) {
     const n = ++generation.current;
     const s = await api(
@@ -449,20 +467,7 @@ export default function App({
           refresh().catch(() => {});
           return;
         }
-        // Invalidate any earlier background load that could replace this snapshot.
-        generation.current++;
-        setSession((prev) =>
-          prev.user?.id !== owner
-            ? prev
-            : {
-                ...prev,
-                trips: prev.trips.map((t) =>
-                  t.id === id && (t.revision ?? 0) < (updated.revision ?? 0)
-                    ? updated
-                    : t,
-                ),
-              },
-        );
+        mergeTrip(updated);
       };
     }
     connect();
@@ -592,7 +597,15 @@ export default function App({
                 cancel: () => controller.abort(),
               }),
           }).finally(() => setUploading(undefined));
-          await api("update", staged);
+          const saved = await api("update", { ...staged, returnTrip: true });
+          if (
+            saved.trip?.id === trip.id &&
+            saved.trip.self === trip.self &&
+            saved.trip.revision > edit.revision
+          ) {
+            mergeTrip(saved.trip);
+            return;
+          }
         } catch (e) {
           if (e instanceof DOMException && e.name === "AbortError")
             throw Error("Upload cancelled. No photos added.");
@@ -600,7 +613,10 @@ export default function App({
           setPending(await outbox(owner, edit));
           return;
         }
-        await refresh().catch(() => setNotice("Saved. Reconnect to refresh."));
+        // Older deployments acknowledge writes with the ID only.
+        await refresh(true).catch(() =>
+          setNotice("Saved. Reconnect to refresh."),
+        );
         return;
       }
       if (waiting.length && !["logout", "select"].includes(action))
