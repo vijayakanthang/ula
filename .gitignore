@@ -4,7 +4,12 @@ node_modules/
 .env*
 *.tsbuildinfo
 next-env.d.ts
-.agents/
+/.agents/*
+!/.agents/rules/
+!/.agents/workflows/
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/ula-review/
 skills-lock.json
 
 .netlify/
