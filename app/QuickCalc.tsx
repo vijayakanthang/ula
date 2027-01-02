@@ -33,6 +33,10 @@ export default function QuickCalc() {
     const b = Number(value);
     if (key === "±" || key === "%") {
       set(String(key === "±" ? -b : b / 100));
+      if (replace) {
+        stage(undefined);
+        next(false);
+      }
       return;
     }
     if (replace && pending) {
